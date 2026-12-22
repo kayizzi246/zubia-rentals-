@@ -40,16 +40,29 @@ const String _apiBase = 'http://localhost:3001';
 // ═══════════════════════════════════════════════════════════════
 const Color _white = Color(0xFFFFFFFF);
 const Color _bg = Color(0xFFFFFFFF);
-const Color _ink = Color(0xFF10291F);
-const Color _inkSoft = Color(0xFF3B4A42);
-const Color _mid = Color(0xFF6B6560);
-const Color _light = Color(0xFFA8A29B);
-const Color _hairline = Color(0xFFE8E3DB);
-const Color _tile = Color(0xFFFAF8F5);
-const Color _brand = Color(0xFF1A6B4A);
-const Color _brandDark = Color(0xFF11513A);
-const Color _brandPale = Color(0xFFEDF6F1);
-const Color _mint = Color(0xFF74CCA4);
+const Color _ink = Color(0xFF0D1B2A);
+const Color _inkSoft = Color(0xFF2E3C4A);
+const Color _mid = Color(0xFF5A6B7C);
+const Color _light = Color(0xFF94A3B2);
+const Color _hairline = Color(0xFFE2E8F0);
+const Color _tile = Color(0xFFF7F9FB);
+const Color _brand = Color(0xFF0A58A2);
+const Color _brandDark = Color(0xFF084785);
+const Color _brandPale = Color(0xFFEAF2FB);
+
+/// The action colour, and the point of this palette.
+///
+/// Blue carries the brand: links, trust marks, the selected filter.
+/// Amber carries one thing only - the button you are meant to press.
+/// If it is amber it is an action; if it is not an action it is not
+/// amber. That rule is worth more than the hue.
+///
+/// It takes ink text, never white: white on this amber measures
+/// 3.46:1 and fails. Ink on it is 5.46:1.
+const Color _action = Color(0xFFD97706);
+/// Pale blue, for marks that sit on a dark photo overlay, where the
+/// brand blue is too close to the dark behind it to read.
+const Color _sky = Color(0xFF8FC2F0);
 const Color _clay = Color(0xFFA8441F);
 const Color _clayPale = Color(0xFFFBF1EC);
 const Color _ember = Color(0xFFC0392B);
@@ -116,7 +129,7 @@ BoxDecoration _liquid({
     fill = [_white.withOpacity(0.30), _white.withOpacity(0.12)];
     rim = _white.withOpacity(0.42);
   } else {
-    fill = const [_white, Color(0xFFF3F1ED)];
+    fill = const [_white, Color(0xFFF1F4F7)];
     rim = _ink.withOpacity(0.10);
   }
   return BoxDecoration(
@@ -715,10 +728,10 @@ class _ZubiaListingState extends State<ZubiaListing> {
                         height: 46,
                         padding: const EdgeInsets.symmetric(horizontal: 22),
                         alignment: Alignment.center,
-                        decoration: _liquid(tint: _brand, radius: 23),
+                        decoration: _liquid(tint: _action, radius: 23),
                         child: Text('Try again',
                             style: _txt(15,
-                                weight: FontWeight.w600, color: _white)),
+                                weight: FontWeight.w700, color: _ink)),
                       ),
                     ),
                   ],
@@ -827,7 +840,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
                         ? Icons.favorite_rounded
                         : Icons.favorite_border_rounded,
                     onDark: true,
-                    colour: saved ? _mint : _white,
+                    colour: saved ? _sky : _white,
                     onTap: () => _SavedStore().toggle(l.id),
                   );
                 },
@@ -1110,16 +1123,16 @@ class _ZubiaListingState extends State<ZubiaListing> {
                 height: 52,
                 padding: const EdgeInsets.symmetric(horizontal: 22),
                 alignment: Alignment.center,
-                decoration: _liquid(tint: _brand, radius: 26),
+                decoration: _liquid(tint: _action, radius: 26),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(Icons.chat_bubble_outline_rounded,
-                        size: 18, color: _white),
+                        size: 18, color: _ink),
                     const SizedBox(width: 8),
                     Text('Enquire',
                         style: _txt(15,
-                            weight: FontWeight.w600, color: _white)),
+                            weight: FontWeight.w700, color: _ink)),
                   ],
                 ),
               ),
@@ -1313,24 +1326,24 @@ class _EnquirySheetState extends State<_EnquirySheet> {
                           height: 52,
                           width: double.infinity,
                           alignment: Alignment.center,
-                          decoration: _liquid(tint: _brand, radius: 26),
+                          decoration: _liquid(tint: _action, radius: 26),
                           child: _sending
                               ? const SizedBox(
                                   width: 20,
                                   height: 20,
                                   child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: _white),
+                                      strokeWidth: 2, color: _ink),
                                 )
                               : Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     const Icon(Icons.send_rounded,
-                                        size: 18, color: _white),
+                                        size: 18, color: _ink),
                                     const SizedBox(width: 8),
                                     Text('Send enquiry',
                                         style: _txt(15,
-                                            weight: FontWeight.w600,
-                                            color: _white)),
+                                            weight: FontWeight.w700,
+                                            color: _ink)),
                                   ],
                                 ),
                         ),

@@ -109,7 +109,7 @@ const double _mapLift = 18;
 /// gives a lurid negative where grass is magenta.
 ///
 /// Applied to the tile layer only. Filtering the whole map would invert
-/// the pins too and turn every green one magenta.
+/// the pins too and turn every amber one blue.
 ColorFilter get _mapFilter {
   const lr = 0.213, lg = 0.715, lb = 0.072;
   const s = _mapColour;
@@ -171,34 +171,50 @@ const String _apiBase = 'http://localhost:3001';
 //  rules instead of boxes, bold section headings, generous air, one
 //  accent colour. Nothing frosted; the tab bar floats on a soft lift.
 //
-//  The accent is Zubia's green, not the blue those apps use, so the
-//  phone and web/app/globals.css stay the same product.
+//  Blue brand, amber for actions, taken value for value from
+//  web/app/globals.css so the phone and the website stay one product.
+//
+//  The rule matters more than the hue: if it is amber it is an action;
+//  if it is not an action it is not amber. Blue carries links, trust
+//  marks and the selected filter. Clay stays muted for the move-in
+//  cost, so it never competes with the amber.
 // ═══════════════════════════════════════════════════════════════
 const Color _white = Color(0xFFFFFFFF);
 const Color _bg = Color(0xFFFFFFFF);
 
 /// Headings and prices.
-const Color _ink = Color(0xFF0E1C16);
+const Color _ink = Color(0xFF0D1B2A);
 
 /// Body copy and the facts line.
-const Color _body = Color(0xFF2F3A34);
+const Color _body = Color(0xFF2E3C4A);
 
 /// Captions, addresses, anything secondary.
-const Color _mid = Color(0xFF6E7873);
+const Color _mid = Color(0xFF5A6B7C);
 
 /// Placeholders and disabled glyphs. Never load-bearing.
-const Color _light = Color(0xFFA0A8A4);
+const Color _light = Color(0xFF94A3B2);
 
 /// The hairline. Does the work a card border used to.
-const Color _line = Color(0xFFE4E6E5);
+const Color _line = Color(0xFFE2E8F0);
 
 /// The thick grey band that separates one block of content from the
 /// next, instead of a card edge round each.
-const Color _band = Color(0xFFF1F3F2);
+const Color _band = Color(0xFFEEF3F8);
 
-const Color _tile = Color(0xFFF6F7F6);
-const Color _brand = Color(0xFF1A6B4A);
-const Color _brandPale = Color(0xFFEAF4EF);
+const Color _tile = Color(0xFFF7F9FB);
+const Color _brand = Color(0xFF0A58A2);
+const Color _brandPale = Color(0xFFEAF2FB);
+
+/// The action colour, and the point of this palette.
+///
+/// Blue carries the brand: links, trust marks, the selected filter.
+/// Amber carries one thing only - the button you are meant to press.
+/// If it is amber it is an action; if it is not an action it is not
+/// amber. That rule is worth more than the hue.
+///
+/// It takes ink text, never white: white on this amber measures
+/// 3.46:1 and fails. Ink on it is 5.46:1.
+const Color _action = Color(0xFFD97706);
 const Color _clay = Color(0xFFA8441F);
 const Color _clayPale = Color(0xFFFBF1EC);
 
@@ -310,7 +326,7 @@ class _PressState extends State<_Press> {
       );
 }
 
-/// The one primary button: a full-width green pill. Used for the main
+/// The one primary button: a full-width amber pill. Used for the main
 /// action on a screen and nothing else.
 class _PillButton extends StatelessWidget {
   const _PillButton({
@@ -335,11 +351,12 @@ class _PillButton extends StatelessWidget {
           padding: expand ? null : const EdgeInsets.symmetric(horizontal: 24),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: _brand,
+            color: _action,
             borderRadius: BorderRadius.circular(height / 2),
           ),
+          // Ink, not white. White on this amber is 3.46:1 and fails.
           child: Text(label,
-              style: _txt(16, weight: FontWeight.w600, color: _white)),
+              style: _txt(16, weight: FontWeight.w700, color: _ink)),
         ),
       );
 }
@@ -400,7 +417,7 @@ class _CircleBtn extends StatelessWidget {
       );
 }
 
-/// A selectable pill. Flat, not glass: pale green with a green rule
+/// A selectable pill. Flat, not glass: pale blue with a blue rule
 /// when on, white with a hairline when off.
 class _Chip extends StatelessWidget {
   const _Chip({
@@ -1275,7 +1292,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
       ),
       children: [
         // The filter wraps the tiles only, never the whole map:
-        // inverting the pins too would turn every green one magenta.
+        // inverting the pins too would turn every amber one blue.
         ColorFiltered(
           colorFilter: _mapFilter,
           child: TileLayer(
@@ -2454,8 +2471,17 @@ class _MapPin extends StatelessWidget {
               curve: _ease,
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
               decoration: BoxDecoration(
-                // Chosen flips to white-on-ink, so it reads as "this
-                // one" on a dark map and a light one alike.
+                /*
+                  Brand blue, matching .zb-pin on the website.
+
+                  A pin looks like an action, but it is the same object
+                  on both surfaces, so it takes the same colour on both:
+                  blue with white text, flipping to white with ink text
+                  when chosen. Amber stays reserved for buttons.
+
+                  The fill does not have to out-contrast the basemap --
+                  the white border and the drop shadow do that work.
+                */
                 color: selected ? _white : _brand,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
@@ -2468,12 +2494,16 @@ class _MapPin extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (saved) ...[
+                    // Clay reads on the white fill but barely on the
+                    // blue one, so the chosen pin keeps clay and the
+                    // rest take white, like the label beside them.
                     Icon(Icons.favorite_rounded,
                         size: 11, color: selected ? _clay : _white),
                     const SizedBox(width: 4),
                   ],
                   Text(
                     label,
+                    // White on primary 7.17:1; ink on white 17.40:1.
                     style: _txt(12.5,
                         weight: FontWeight.w700,
                         color: selected ? _ink : _white,
@@ -2589,7 +2619,7 @@ class _PriceHistogram extends StatelessWidget {
                   // the row reads as a range rather than as gaps.
                   height: (counts[i] / peak * 52).clamp(3.0, 52.0),
                   decoration: BoxDecoration(
-                    // Bars inside the chosen range are green, the rest
+                    // Bars inside the chosen range are blue, the rest
                     // grey, so the slider and the shape agree at a
                     // glance.
                     color: _inRange(i) ? _brand : _line,

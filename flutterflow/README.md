@@ -77,20 +77,27 @@ tile source, credit that one instead — do not simply delete it.
 ### Tuning the map's colour
 
 Raw OSM tiles are bright: green parks, yellow trunk roads, pink
-motorways. A green price pin lands on them invisibly, so the tiles are
-muted through a saturation filter and the pins carry the only strong
-colour on the screen — which is how every property app does it.
+motorways. A price pin lands on them invisibly, so the tiles go through
+a colour matrix and the pins carry the only strong colour on screen —
+which is how every property app does it.
 
-Two constants at the top of `search.dart` control it:
+Three constants at the top of `search.dart` control it:
 
 ```dart
-const double _mapColour = 0.3;  // 0 = grey, 1 = OSM's own palette
-const double _mapLift = 18;     // nudges the tiles toward white
+const _MapStyle _mapStyle = _MapStyle.dark;  // dark | standard
+const double _mapColour = 0.25;  // 0 = grey, 1 = OSM's own palette
+const double _mapLift = 18;      // offset applied to every channel
 ```
+
+`_mapStyle.dark` inverts the tiles, which is what turns a daylight
+basemap into a night one; there is no dark tile server behind it. The
+website does the same thing with a CSS filter
+(`.zb-map--dark .leaflet-tile-pane` in `web/app/globals.css`), so the
+two stay in step — change one, change the other.
 
 Turn `_mapColour` up if you want more of the city legible, down for a
 quieter backdrop. The filter is applied to the tile layer only, never
-to the whole map — filtering the markers too would wash the price green
+to the whole map — filtering the markers too would wash the price pins
 out along with everything else.
 
 `cached_network_image` matters more than it looks: photos are the
@@ -345,10 +352,16 @@ five.
 
 - **Flat by default.** No shadows, no card borders. Glass only on what
   floats above the content: the tab bar, sheets, buttons over a photo.
-- **Colours** are Zubia's, matching `web/app/globals.css` — one green at
-  three depths (`#1A6B4A` / `#11513A` / `#EDF6F1`), warm neutrals, clay
-  (`#A8441F`) as the single supporting hue, ember reserved for
-  destructive actions so it keeps its meaning.
+- **Colours** are Zubia's, matching `web/app/globals.css` — a trust blue
+  at three depths (`#0A58A2` / `#084785` / `#EAF2FB`), cool neutrals,
+  clay (`#A8441F`) as the supporting hue, ember reserved for destructive
+  actions so it keeps its meaning.
+- **Amber (`#D97706`) means action, and nothing else.** Blue carries the
+  brand — links, trust marks, the selected filter, map pins. Amber
+  carries only the button you are meant to press. If it is amber it is
+  an action; if it is not an action it is not amber. The rule matters
+  more than the hue. Amber always takes ink text: white on it measures
+  3.46:1 and fails WCAG AA, ink on it is 5.46:1.
 - **Type** carries optical tracking: the larger it is, the tighter it
   sets. SF Pro on Apple platforms, the platform default elsewhere — no
   downloaded font, which would be a tax on the first launch.
