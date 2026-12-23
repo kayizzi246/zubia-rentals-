@@ -219,6 +219,21 @@ export async function signUpUser(
   const { token, expiresAt } = await createSession(userId, await requestMeta());
   await setSessionCookie(token, expiresAt);
 
+  /*
+    In a modal the caller stays put.
+
+    A redirect here would close the dialog by navigating the page,
+    which is the opposite of what a join-in-place flow is for — the
+    person came from /pricing to start a plan, and landing them on a
+    listings page instead loses the thing they were buying.
+
+    The session cookie is already set either way, so the caller is
+    signed in whichever branch runs.
+  */
+  if (String(formData.get("inModal") ?? "") === "1") {
+    return { ok: true, message: wantsAgent ? "agent" : "user" };
+  }
+
   redirect(wantsAgent ? "/account/listings" : "/account");
 }
 

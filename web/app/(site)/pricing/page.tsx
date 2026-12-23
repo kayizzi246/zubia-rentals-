@@ -2,7 +2,7 @@ import { Camera, Check, FileSearch, Rocket } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { isPesapalConfigured } from "@/lib/billing/pesapal";
-import { PlanCheckoutButton } from "@/components/account/PlanCheckoutButton";
+import { PlanCtaButton } from "@/components/account/PlanCtaButton";
 
 export const metadata: Metadata = {
   title: "Pricing: list your property | Zubia",
@@ -183,33 +183,24 @@ export default function PricingPage() {
             </ul>
 
             {/*
-              A paid plan goes to checkout; the free one still goes to
-              the contact form, because there is nothing to charge for.
-              The button sends only the plan id — the price is read from
-              the plans table server-side.
+              Opens the join flow in place rather than navigating away.
+
+              The paid plans used to post straight to Pesapal checkout,
+              which cannot work for somebody who has no account yet —
+              and nobody reading a pricing page does. The free plan
+              went to the contact form. Both ended the journey
+              somewhere other than "you are now on this plan".
             */}
-            {plan.planId ? (
-              <PlanCheckoutButton
-                planId={plan.planId}
-                label={plan.cta}
-                className={`flex h-12 w-full items-center justify-center gap-2 rounded-lg text-[14px] font-bold transition-colors disabled:opacity-60 ${
-                  plan.highlight
-                    ? "bg-action text-ink hover:bg-action-dark hover:text-white"
-                    : "border-2 border-primary text-primary hover:bg-primary-tint"
-                }`}
-              />
-            ) : (
-              <Link
-                href={`/contact?topic=${plan.topic}&plan=${encodeURIComponent(plan.name)}`}
-                className={`flex h-12 items-center justify-center rounded-lg text-[14px] font-semibold transition-colors ${
-                  plan.highlight
-                    ? "bg-primary text-white hover:bg-primary-dark"
-                    : "border border-primary text-primary hover:bg-primary-tint"
-                }`}
-              >
-                {plan.cta}
-              </Link>
-            )}
+            <PlanCtaButton
+              planId={plan.planId}
+              planName={plan.name}
+              label={plan.cta}
+              className={`flex h-12 w-full items-center justify-center rounded-lg text-[14px] font-bold transition-colors ${
+                plan.highlight
+                  ? "bg-action text-ink hover:bg-action-dark hover:text-white"
+                  : "border-2 border-primary text-primary hover:bg-primary-tint"
+              }`}
+            />
           </div>
         ))}
       </section>
