@@ -107,7 +107,7 @@ export function FeaturedCarousel({
         ref={trackRef}
         role="region"
         aria-label={label}
-        className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+        className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-1 pr-8 sm:-mx-6 sm:px-6 sm:pr-10 lg:-mx-8 lg:px-8 lg:pr-12"
       >
         {/*
           Cards are sized to the viewport on a phone, fixed from sm up.
@@ -126,6 +126,20 @@ export function FeaturedCarousel({
             <ListingCard listing={listing} anchor />
           </div>
         ))}
+
+        {/*
+          A real element, not padding.
+
+          Trailing padding on a horizontal scroll container is dropped
+          at the end of the scroll in several browsers, so the last
+          card ended flush against the edge of the screen while the
+          first one sat comfortably inside the gutter. A zero-width
+          spacer with its own margin cannot be collapsed away.
+
+          aria-hidden and shrink-0: it is a piece of spacing, and it
+          must not be squeezed to nothing by the flex row.
+        */}
+        <div aria-hidden="true" className="w-px shrink-0" />
       </div>
 
       {scrolls && (

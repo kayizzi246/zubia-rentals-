@@ -319,7 +319,7 @@ export default async function HomePage() {
         stop working.
       */}
       {recommended.length > 0 && (
-        <section className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-8 pt-8 md:pt-10">
+        <section className="mx-auto max-w-[1500px] px-4 pt-12 sm:px-6 md:pt-14 lg:px-8">
           <SectionHead
             title="Recommended"
             action={{ href: "/search", label: "Browse everything" }}
@@ -329,7 +329,7 @@ export default async function HomePage() {
       )}
 
       {affordable.length > 0 && (
-        <section className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-8 pt-10 md:pt-12">
+        <section className="mx-auto max-w-[1500px] px-4 pt-12 sm:px-6 md:pt-14 lg:px-8">
           <SectionHead
             title="Cheapest rentals"
             action={{ href: "/search?type=rent", label: "All rentals" }}
@@ -339,7 +339,7 @@ export default async function HomePage() {
       )}
 
       {checked.length > 0 && (
-        <section className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-8 pt-10 md:pt-12">
+        <section className="mx-auto max-w-[1500px] px-4 pt-12 sm:px-6 md:pt-14 lg:px-8">
           <SectionHead
             title="Title checked"
             action={{ href: "/search?title=1", label: "All title-checked" }}
