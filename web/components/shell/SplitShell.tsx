@@ -35,7 +35,10 @@ export function SplitShell({
 
         {/* Centred in the column, not pinned to the top: a short form
             marooned under a logo looks unfinished. */}
-        <div className="flex flex-1 items-center py-10">
+        {/* justify-center as well as items-center: the column is half
+            a wide screen, and a form pinned to its left edge sits oddly
+            far from the panel it belongs with. */}
+        <div className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-md">{children}</div>
         </div>
 

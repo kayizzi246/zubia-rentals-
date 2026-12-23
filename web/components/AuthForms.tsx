@@ -2,13 +2,14 @@
 
 import { Loader2, Phone } from "lucide-react";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { StepBar } from "@/components/shell/SplitShell";
 import {
   signInUser,
   signUpUser,
   startPhoneSignIn,
   verifyPhoneCode,
   type AuthResult,
-} from "@/app/(site)/sign-in/actions";
+} from "@/app/(auth)/sign-in/actions";
 import { formatPhone, normalizeUgPhone } from "@/lib/format";
 
 /*
@@ -107,7 +108,7 @@ export function AuthForms({ googleEnabled, smsEnabled }: AuthFormsProps) {
 
 /** The one working method: email and password against Postgres. */
 function EmailPassword({ mode }: { mode: "in" | "up" }) {
-  return mode === "in" ? <SignInForm /> : <SignUpForm />;
+  return mode === "in" ? <SignInForm /> : <SignUpWizard />;
 }
 
 function SignInForm() {
@@ -122,62 +123,195 @@ function SignInForm() {
   );
 }
 
-function SignUpForm() {
+/*
+  Signing up is onboarding, not a form.
+
+  Five stacked fields ask for everything before you have given
+  anything, and the first thing a new agent sees is work. One question
+  at a time is the same shape as adding a listing, which is the next
+  thing they will do — so the pattern is learned once.
+
+  The server action is untouched. Answers accumulate and submit as the
+  same FormData at the end, so validation, the agent/user allow-list
+  and the trial grant all stay exactly where they were. Per-step
+  checks only ask "is this answered"; the server decides what is
+  acceptable, and its errors come back onto the step that owns them.
+*/
+const SIGNUP_STEPS = 4;
+
+function SignUpWizard() {
   const [state, action, pending] = useActionState(signUpUser, null);
+  const [step, setStep] = useState(1);
+
   const [isAgent, setIsAgent] = useState(false);
+  const [agencyName, setAgencyName] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+
+  const err = state?.errors ?? {};
+
+  const canContinue =
+    step === 1
+      ? !isAgent || agencyName.trim().length >= 2
+      : step === 2
+        ? fullName.trim().length >= 2
+        : step === 3
+          ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+          : password.length >= 10;
+
+  function submit() {
+    const data = new FormData();
+    data.set("accountType", isAgent ? "agent" : "user");
+    data.set("agencyName", agencyName);
+    data.set("fullName", fullName);
+    data.set("email", email);
+    data.set("phone", phone);
+    data.set("password", password);
+    startTransition(() => action(data));
+  }
 
   return (
-    <form onSubmit={submitWith(action)} className="space-y-3" noValidate>
-      {/*
-        Asked once, at signup, because it decides what the account can
-        do. A normal account that later wants to list would otherwise
-        need an upgrade path, and there isn't one yet.
+    <div className="space-y-5">
+      <StepBar
+        step={step}
+        total={SIGNUP_STEPS}
+        onBack={step > 1 ? () => setStep((v) => v - 1) : undefined}
+      />
 
-        Submitted as a hidden field rather than read from React state on
-        the server: the action takes FormData, and the server treats
-        anything that is not exactly "agent" as a normal user.
-      */}
-      <input type="hidden" name="accountType" value={isAgent ? "agent" : "user"} />
-      <fieldset className="space-y-2">
-        <legend className="mb-1.5 text-[13px] font-bold text-ink">I am</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {[
-            { agent: false, label: "Looking for a place", hint: "Save homes and enquire" },
-            { agent: true, label: "An agent or owner", hint: "List property for others" },
-          ].map((o) => (
-            <button
-              key={o.label}
-              type="button"
-              onClick={() => setIsAgent(o.agent)}
-              aria-pressed={isAgent === o.agent}
-              className={`rounded-lg border-2 px-3 py-2.5 text-left transition-colors ${
-                isAgent === o.agent
-                  ? "border-primary bg-primary/10"
-                  : "border-line bg-white hover:border-ink/30"
-              }`}
-            >
-              <span className="block text-[13px] font-bold text-ink">{o.label}</span>
-              <span className="block text-[11.5px] text-subtle">{o.hint}</span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (step < SIGNUP_STEPS) {
+            setStep((v) => v + 1);
+            return;
+          }
+          submit();
+        }}
+        className="space-y-4"
+      >
+        {step === 1 && (
+          <>
+            <Ask
+              title="What brings you to Zubia?"
+              hint="It decides what your account can do. Say agent if you will be listing property."
+            />
+            <div className="grid gap-2 sm:grid-cols-2">
+              {[
+                { agent: false, label: "Looking for a place", hint: "Save homes and enquire" },
+                { agent: true, label: "An agent or owner", hint: "List property, 14 days free" },
+              ].map((o) => (
+                <button
+                  key={o.label}
+                  type="button"
+                  onClick={() => setIsAgent(o.agent)}
+                  aria-pressed={isAgent === o.agent}
+                  className={`rounded-lg border-2 px-4 py-3 text-left transition-colors ${
+                    isAgent === o.agent
+                      ? "border-primary bg-primary/10"
+                      : "border-line bg-white hover:border-ink/30"
+                  }`}
+                >
+                  <span className="block text-[14px] font-bold text-ink">{o.label}</span>
+                  <span className="block text-[12.5px] text-subtle">{o.hint}</span>
+                </button>
+              ))}
+            </div>
+            {isAgent && (
+              <TextField
+                id="agencyName"
+                label="Name buyers will see"
+                hint="Your agency, or your own name if you work alone."
+                value={agencyName}
+                onChange={(e) => setAgencyName(e.target.value)}
+                error={err.agencyName}
+              />
+            )}
+          </>
+        )}
 
-      <TextField id="fullName" label="Your name" autoComplete="name" error={state?.errors?.fullName} />
-      {isAgent && (
-        <TextField
-          id="agencyName"
-          label="Name buyers will see"
-          hint="Your agency, or your own name if you work alone."
-          error={state?.errors?.agencyName}
-        />
-      )}
-      <TextField id="email" label="Email" type="email" autoComplete="email" error={state?.errors?.email} />
-      <TextField id="phone" label="Phone (optional)" type="tel" autoComplete="tel" hint="e.g. 0772 123 456" error={state?.errors?.phone} />
-      <TextField id="password" label="Password" type="password" autoComplete="new-password" hint="At least 10 characters." error={state?.errors?.password} />
-      <Feedback state={state} />
-      <SubmitButton pending={pending}>Create account</SubmitButton>
-    </form>
+        {step === 2 && (
+          <>
+            <Ask title="What is your name?" hint="So Zubia knows who to speak to." />
+            <TextField
+              id="fullName"
+              label="Your name"
+              autoComplete="name"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              error={err.fullName}
+            />
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            <Ask
+              title="How do we reach you?"
+              hint="Your email signs you in. A number means someone can call you back."
+            />
+            <TextField
+              id="email"
+              label="Email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              error={err.email}
+            />
+            <TextField
+              id="phone"
+              label="Phone (optional)"
+              type="tel"
+              autoComplete="tel"
+              hint="e.g. 0772 123 456"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              error={err.phone}
+            />
+          </>
+        )}
+
+        {step === 4 && (
+          <>
+            <Ask title="Pick a password" hint="At least 10 characters. Longer is better than clever." />
+            <TextField
+              id="password"
+              label="Password"
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              error={err.password}
+            />
+          </>
+        )}
+
+        <Feedback state={state} />
+
+        <button
+          type="submit"
+          disabled={!canContinue || pending}
+          className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-action text-[15px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-action disabled:hover:text-ink"
+        >
+          {pending && <Loader2 className="size-5 animate-spin" />}
+          {step < SIGNUP_STEPS ? "Continue" : "Create account"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function Ask({ title, hint }: { title: string; hint: string }) {
+  return (
+    <div>
+      <h2 className="font-display text-[22px] font-black leading-tight tracking-[-0.02em] text-ink">
+        {title}
+      </h2>
+      <p className="mt-1.5 text-[13.5px] leading-relaxed text-subtle">{hint}</p>
+    </div>
   );
 }
 
