@@ -32,27 +32,32 @@ const HERO_TYPE_LABELS: Record<ListingType, string> = {
 
 
 /*
-  One colour each, at full strength: the card is the colour, with white
-  type on it and a white button. Primary green, clay and ink - three
-  depths rather than three hues, so the row reads as one family. White
-  clears 4.5:1 on all three (6.47, 5.98 and 15.45).
+  Three photographic category cards, in the same language as the hero:
+  a real place, a dark bottom-up gradient, white type over it, and the
+  same hover zoom-and-lift the listing cards carry. The old flat tint
+  bands read as a separate, calmer design the moment the hero became a
+  photograph; these tie the page together top to bottom.
+
+  Each photo is decorative, so its alt is empty and the gradient does
+  not have to clear AA over the image - only over the bottom band where
+  the text sits, which from-ink/92 does with room to spare.
 */
 const TILES = [
   {
     title: "Buy a home",
-    body: "Tenure and title status, on every one.",
+    body: "Tenure and title status on every one.",
     cta: "Browse homes",
     href: "/search?type=buy",
     icon: "M4 11 12 4l8 7v9H4z M10 20v-5h4v5",
-    band: "bg-primary-tint text-primary",
+    photo: "/sample/photos/house-2.webp",
   },
   {
     title: "Rent a home",
-    body: "Single rooms to family houses.",
+    body: "Single rooms to whole family houses.",
     cta: "Find rentals",
     href: "/search?type=rent",
     icon: "M5 20V6h14v14 M9 10h2 M13 10h2 M9 14h2 M13 14h2",
-    band: "bg-clay-tint text-clay",
+    photo: "/sample/photos/apartment-1.webp",
   },
   {
     title: "Sell or list",
@@ -60,7 +65,7 @@ const TILES = [
     cta: "See plans",
     href: "/pricing",
     icon: "M4 20h16 M6 20V9l6-5 6 5v11 M12 9v6 M9 12h6",
-    band: "bg-sand text-ink",
+    photo: "/sample/photos/house-6.webp",
   },
 ];
 
@@ -354,52 +359,70 @@ export default async function HomePage() {
       )}
 
       {/*
-        Buy / Rent / Sell, third attempt and the reasoning behind it.
+        Buy / Rent / Sell as photographic category cards.
 
-        Full-colour blocks shouted over each other. A thin coloured
-        spine on a white card solved that and went too far the other
-        way: the cards read as flat rows and the stripe looked like a
-        rendering artifact rather than a decision.
-
-        A tinted head band is the middle. The colour has enough area to
-        actually code the three apart, the icon sits in it at a size
-        you can see, and the white body below keeps the text calm. It
-        also gives the card height, which the spine version lacked —
-        three short rows looked like a table of contents.
+        These went through full-colour blocks, a coloured spine, and a
+        tinted head band - each a way to code three choices apart on a
+        white page. The page is not white at the top any more: the hero
+        is a photograph, and against it a flat tinted card read as a
+        leftover from an earlier design. So they match the hero now - a
+        real place behind each, the same gradient, the same hover
+        zoom-and-lift the listing cards carry. The frosted icon chip
+        does the apart-coding the tint band used to.
       */}
-      <section className="mx-auto max-w-[1500px] px-4 pb-16 pt-6 sm:px-6 md:pb-20 md:pt-8 lg:px-8">
+      <section className="mx-auto max-w-[1500px] px-4 pb-16 pt-12 sm:px-6 md:pb-20 md:pt-14 lg:px-8">
+        <SectionHead
+          title="Buy, rent"
+          accent="or list."
+          blurb="Whichever side of the deal you are on, start here."
+        />
         <div className="grid gap-5 md:grid-cols-3">
           {TILES.map((tile) => (
             <Link
               key={tile.title}
               href={tile.href}
-              className="group flex flex-col overflow-hidden rounded-card bg-white shadow-[0_1px_2px_rgb(16_41_31/0.08),0_10px_24px_-10px_rgb(16_41_31/0.22)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_2px_6px_rgb(16_41_31/0.10),0_24px_48px_-14px_rgb(16_41_31/0.30)]"
+              className="group relative flex h-72 flex-col justify-end overflow-hidden rounded-card shadow-[0_1px_2px_rgb(16_41_31/0.08),0_10px_24px_-10px_rgb(16_41_31/0.22)] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_3px_6px_rgb(16_41_31/0.10),0_26px_50px_-14px_rgb(16_41_31/0.34)]"
             >
+              <Image
+                src={tile.photo}
+                alt=""
+                fill
+                sizes="(min-width: 768px) 33vw, 100vw"
+                quality={70}
+                className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+              />
+              {/* Bottom-up gradient: dark where the words are, clear up top. */}
               <span
-                className={`flex h-28 items-center justify-center ${tile.band}`}
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-ink/92 via-ink/45 to-ink/5"
+              />
+
+              {/* A frosted category chip, so the three read apart at a glance. */}
+              <span
+                aria-hidden="true"
+                className="absolute left-4 top-4 flex size-11 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/30 backdrop-blur-sm"
               >
                 <svg
                   viewBox="0 0 24 24"
-                  className="size-11 transition-transform duration-300 group-hover:scale-110"
+                  className="size-6"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.5"
+                  strokeWidth="1.6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  aria-hidden="true"
                 >
                   <path d={tile.icon} />
                 </svg>
               </span>
 
-              <span className="flex flex-1 flex-col p-5">
-                <span className="font-display text-[18px] font-extrabold tracking-[-0.02em] text-ink">
+              <span className="relative p-5">
+                <span className="block font-display text-[21px] font-extrabold tracking-[-0.02em] text-white">
                   {tile.title}
                 </span>
-                <span className="mt-1.5 text-[13.5px] leading-relaxed text-subtle">
+                <span className="mt-1 block text-[13.5px] leading-relaxed text-white/85">
                   {tile.body}
                 </span>
-                <span className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-bold text-primary">
+                <span className="mt-3.5 inline-flex items-center gap-1.5 text-[14px] font-bold text-white">
                   {tile.cta}
                   <ArrowRight
                     className="size-4 transition-transform duration-300 group-hover:translate-x-1"
