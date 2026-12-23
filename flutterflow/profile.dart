@@ -50,16 +50,6 @@ const Color _tile = Color(0xFFF6FAF6);
 const Color _brand = Color(0xFF1C771D);
 const Color _brandPale = Color(0xFFEDF7ED);
 
-/// The action colour, and the point of this palette.
-///
-/// Green carries the brand: links, trust marks, the selected filter.
-/// Amber carries one thing only - the button you are meant to press.
-/// If it is amber it is an action; if it is not an action it is not
-/// amber. That rule is worth more than the hue.
-///
-/// It takes ink text, never white: white on this amber measures
-/// 3.19:1 and fails. Ink on it is 4.85:1.
-const Color _action = Color(0xFFD97706);
 const Color _clay = Color(0xFFA8441F);
 const Color _clayPale = Color(0xFFFBF1EC);
 const Color _ember = Color(0xFFC0392B);
@@ -874,24 +864,27 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
                     height: 52,
                     width: double.infinity,
                     alignment: Alignment.center,
-                    decoration: _liquid(tint: _action, radius: 26),
+                    decoration: BoxDecoration(
+                      color: _brand,
+                      borderRadius: BorderRadius.circular(26),
+                    ),
                     child: _busy
                         ? const SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: _ink),
+                                strokeWidth: 2, color: _white),
                           )
                         : Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               const Icon(Icons.login_rounded,
-                                  size: 18, color: _ink),
+                                  size: 18, color: _white),
                               const SizedBox(width: 8),
                               Text('Sign in',
                                   style: _txt(15,
                                       weight: FontWeight.w700,
-                                      color: _ink)),
+                                      color: _white)),
                             ],
                           ),
                   ),

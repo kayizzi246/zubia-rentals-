@@ -61,16 +61,6 @@ const Color _brand = Color(0xFF1C771D);
 const Color _brandDark = Color(0xFF124E13);
 const Color _brandPale = Color(0xFFEDF7ED);
 
-/// The action colour, and the point of this palette.
-///
-/// Green carries the brand: links, trust marks, the selected filter.
-/// Amber carries one thing only - the button you are meant to press.
-/// If it is amber it is an action; if it is not an action it is not
-/// amber. That rule is worth more than the hue.
-///
-/// It takes ink text, never white: white on this amber measures
-/// 3.19:1 and fails. Ink on it is 4.85:1.
-const Color _action = Color(0xFFD97706);
 /// Mint, for marks that sit on a dark photo overlay, where the brand
 /// green is too close to the dark behind it to read.
 const Color _mint = Color(0xFF9BD79C);
@@ -822,10 +812,13 @@ class _ZubiaListingState extends State<ZubiaListing> {
                         height: 46,
                         padding: const EdgeInsets.symmetric(horizontal: 22),
                         alignment: Alignment.center,
-                        decoration: _liquid(tint: _action, radius: 23),
+                        decoration: BoxDecoration(
+                          color: _brand,
+                          borderRadius: BorderRadius.circular(23),
+                        ),
                         child: Text('Go to Search',
                             style: _txt(15,
-                                weight: FontWeight.w700, color: _ink)),
+                                weight: FontWeight.w700, color: _white)),
                       ),
                     ),
                   ],
@@ -873,10 +866,13 @@ class _ZubiaListingState extends State<ZubiaListing> {
                         height: 46,
                         padding: const EdgeInsets.symmetric(horizontal: 22),
                         alignment: Alignment.center,
-                        decoration: _liquid(tint: _action, radius: 23),
+                        decoration: BoxDecoration(
+                          color: _brand,
+                          borderRadius: BorderRadius.circular(23),
+                        ),
                         child: Text('Try again',
                             style: _txt(15,
-                                weight: FontWeight.w700, color: _ink)),
+                                weight: FontWeight.w700, color: _white)),
                       ),
                     ),
                   ],
@@ -1863,24 +1859,27 @@ class _EnquirySheetState extends State<_EnquirySheet> {
                           height: 52,
                           width: double.infinity,
                           alignment: Alignment.center,
-                          decoration: _liquid(tint: _action, radius: 26),
+                          decoration: BoxDecoration(
+                            color: _brand,
+                            borderRadius: BorderRadius.circular(26),
+                          ),
                           child: _sending
                               ? const SizedBox(
                                   width: 20,
                                   height: 20,
                                   child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: _ink),
+                                      strokeWidth: 2, color: _white),
                                 )
                               : Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     const Icon(Icons.send_rounded,
-                                        size: 18, color: _ink),
+                                        size: 18, color: _white),
                                     const SizedBox(width: 8),
                                     Text('Send enquiry',
                                         style: _txt(15,
                                             weight: FontWeight.w700,
-                                            color: _ink)),
+                                            color: _white)),
                                   ],
                                 ),
                         ),

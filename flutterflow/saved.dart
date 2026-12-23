@@ -50,16 +50,6 @@ const Color _tile = Color(0xFFF6FAF6);
 const Color _brand = Color(0xFF1C771D);
 const Color _brandPale = Color(0xFFEDF7ED);
 
-/// The action colour, and the point of this palette.
-///
-/// Green carries the brand: links, trust marks, the selected filter.
-/// Amber carries one thing only - the button you are meant to press.
-/// If it is amber it is an action; if it is not an action it is not
-/// amber. That rule is worth more than the hue.
-///
-/// It takes ink text, never white: white on this amber measures
-/// 3.19:1 and fails. Ink on it is 4.85:1.
-const Color _action = Color(0xFFD97706);
 /// Mint, for marks that sit on a dark photo overlay, where the brand
 /// green is too close to the dark behind it to read.
 const Color _clay = Color(0xFFA8441F);
@@ -744,10 +734,13 @@ class _ZubiaSavedState extends State<ZubiaSaved> {
                   height: 46,
                   padding: const EdgeInsets.symmetric(horizontal: 22),
                   alignment: Alignment.center,
-                  decoration: _liquid(tint: _action, radius: 23),
+                  decoration: BoxDecoration(
+                    color: _brand,
+                    borderRadius: BorderRadius.circular(23),
+                  ),
                   child: Text('Find a place',
                       style:
-                          _txt(15, weight: FontWeight.w700, color: _ink)),
+                          _txt(15, weight: FontWeight.w700, color: _white)),
                 ),
               ),
             ],
