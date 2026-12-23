@@ -589,27 +589,7 @@ class _SavedStore extends ChangeNotifier {
 /// Takes no parameters. It shows [ZubiaListing.openId], which whichever
 /// page was tapped sets just before navigating here.
 class ZubiaListing extends StatefulWidget {
-  const ZubiaListing({
-    super.key,
-    this.width,
-    this.height,
-    this.listingId,
-  });
-
-  /*
-    A listing id set from the FlutterFlow canvas.
-
-    Add it in the custom widget's Parameters panel as listingId, type
-    String, not required. Then a page can show one particular listing
-    without any code - which is the only way to preview this screen in
-    Test Mode, where nothing has navigated here and so nothing has set
-    openId.
-
-    It takes priority over openId when both are present: a parameter is
-    an explicit instruction on this instance, where the static is
-    whatever the last navigation happened to leave behind.
-  */
-  final String? listingId;
+  const ZubiaListing({super.key, this.width, this.height});
 
   /// Which listing to show, e.g. "zb-046".
   ///
@@ -674,10 +654,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
 
       So this returns early, and the page says that instead.
     */
-    final id = (widget.listingId?.trim().isNotEmpty == true
-            ? widget.listingId!
-            : ZubiaListing.openId)
-        .trim();
+    final id = ZubiaListing.openId.trim();
     if (id.isEmpty) {
       setState(() {
         _noListing = true;
@@ -832,9 +809,8 @@ class _ZubiaListingState extends State<ZubiaListing> {
                     Text('No listing chosen', style: _title(19)),
                     const SizedBox(height: 8),
                     Text(
-                      'This page shows one place. Open it from Search, or '
-                      'set the listingId parameter on this widget in '
-                      'FlutterFlow to preview one.',
+                      'This page shows one place. Open one from Search and '
+                      'it will load here.',
                       textAlign: TextAlign.center,
                       style: _txt(13.5, color: _mid, height: 1.5),
                     ),

@@ -108,27 +108,26 @@ The rest:
 ### Previewing the listing page in Test Mode
 
 `ZubiaListing` shows ONE listing, and whoever navigates to it decides
-which. Opened on its own — which is what Test Mode does when you
-preview its page — nothing has set anything, so there is no listing.
+which, by setting `ZubiaListing.openId` just before the push. Opened on
+its own — which is what Test Mode does when you preview its page —
+nothing has set it, so there is no listing to show.
 
 It used to ask the server for `/api/v1/listings/` with the id missing
 and a trailing slash. Next answers that with a 308 redirect to the
 collection, and in a browser a redirect has to pass the CORS check
-itself; that one carries no headers, so the request died and the
-screen said **"Can't reach Zubia. Check your connection."** Which sent
-me looking at the network, the deployment and the API — none of which
-were wrong.
+itself; that one carries no headers, so the request died and the screen
+said **"Can't reach Zubia. Check your connection."** Which sent me
+looking at the network, the deployment and the API — none of which were
+wrong.
 
-Now it says "No listing chosen" and offers Search. To preview a real
-one, add a parameter to the widget in FlutterFlow:
+Now it says "No listing chosen" and offers Search. **Open a listing by
+tapping a card in Search**, which sets the id and navigates; that is the
+path the app actually uses, and it works in Test Mode.
 
-| Name | Type | Required |
-|---|---|---|
-| `listingId` | String | no |
-
-Set it to any live id, e.g. `zb-021`, and that page loads that
-listing. Leave it empty everywhere else: opening a listing from Search
-sets the id itself, and the parameter only wins when it is filled in.
+The widget takes no listing parameter on purpose: every constructor
+parameter has to be declared by hand in FlutterFlow's Parameters panel,
+and one that is left out fails the save with *Parameter "x" not found*.
+The static costs nothing to paste.
 
 ### Dart version: no repeated `_` parameters
 
