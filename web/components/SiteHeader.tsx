@@ -101,21 +101,56 @@ export function SiteHeader() {
             ))}
           </nav>
 
-          {/* <details> opens without JavaScript, so it works on slow phones. */}
-          <details className="group relative xl:hidden">
+          {/*
+            A drawer, still built on <details>.
+
+            A Radix sheet would be less code, but it cannot open until
+            JavaScript has loaded — and on the connections this site is
+            for, the gap between first paint and hydration is exactly
+            when somebody taps the menu. <details> works in that gap,
+            and works with scripting off entirely.
+
+            The one thing pure CSS cannot do is close on a backdrop
+            tap, because that needs toggling the open attribute. So the
+            panel and the backdrop start BELOW the header (top-16),
+            which leaves the hamburger visible and tappable to close
+            it. That is why this is not a full-screen overlay.
+          */}
+          <details className="group xl:hidden" name="site-menu">
             <summary
               aria-label="Menu"
-              className="flex size-11 cursor-pointer list-none items-center justify-center rounded-lg hover:bg-surface [&::-webkit-details-marker]:hidden"
+              className="flex size-11 cursor-pointer list-none items-center justify-center rounded-lg text-ink transition-colors hover:bg-surface group-open:bg-surface [&::-webkit-details-marker]:hidden"
             >
-              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M4 7h16M4 12h16M4 17h16" />
+              {/* Turns into a cross when open, so the control says what
+                  it will do next rather than what it did. */}
+              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h16" className="group-open:hidden" />
+                <path d="M6 6l12 12M18 6L6 18" className="hidden group-open:block" />
               </svg>
             </summary>
+
+            <div
+              aria-hidden="true"
+              className="fixed inset-x-0 bottom-0 top-16 z-40 bg-ink/40 backdrop-blur-[2px]"
+            />
+
             <nav
               aria-label="Menu"
-              className="absolute left-0 top-12 w-64 rounded-card border border-line bg-white p-2 shadow-xl"
+              className="fixed bottom-0 left-0 top-16 z-50 flex w-[86%] max-w-xs flex-col overflow-y-auto border-r border-line bg-white px-3 py-4 shadow-2xl"
             >
-              {[...LEFT_LINKS, ...RIGHT_LINKS].map((link) => (
+              <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-subtle">
+                Browse
+              </p>
+              {LEFT_LINKS.map((link) => (
+                <Link key={link.label} href={link.href} className={`${linkClass} w-full`}>
+                  {link.label}
+                </Link>
+              ))}
+
+              <p className="mt-4 border-t border-line px-3 pb-2 pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-subtle">
+                Your account
+              </p>
+              {RIGHT_LINKS.map((link) => (
                 <Link key={link.label} href={link.href} className={`${linkClass} w-full`}>
                   {link.label}
                 </Link>
@@ -123,6 +158,14 @@ export function SiteHeader() {
               <Suspense fallback={<SignInFallback />}>
                 <AccountLink />
               </Suspense>
+
+              {/* The action lives at the bottom, where a thumb is. */}
+              <Link
+                href="/pricing"
+                className="mt-auto flex min-h-12 items-center justify-center rounded-lg bg-action px-4 font-display text-[15px] font-black tracking-[-0.02em] text-ink transition-colors hover:bg-action-dark hover:text-white"
+              >
+                List a property
+              </Link>
             </nav>
           </details>
         </div>
