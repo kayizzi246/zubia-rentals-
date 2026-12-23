@@ -67,7 +67,20 @@ export function Dropdown({
     >
       <SelectTrigger
         aria-label={ariaLabel}
-        className={`h-11 w-full rounded-lg border-2 border-line bg-white px-3 text-[14px] font-medium text-ink data-[state=open]:border-primary ${triggerClassName ?? ""} ${className ?? ""}`}
+        /*
+          data-[size=default]:h-auto is doing real work.
+
+          shadcn's SelectTrigger sets its height with a variant class,
+          data-[size=default]:h-8. That is an attribute selector, so it
+          outranks a plain h-11 or h-14 in specificity no matter what
+          order the classes are written in or what tailwind-merge does
+          with them — the trigger came out 32px tall inside a 56px
+          search bar, a short pill floating in a band of amber.
+
+          Cancelling the variant once here lets every caller set the
+          height the ordinary way.
+        */
+        className={`h-11 w-full rounded-lg border-2 border-line bg-white px-3 text-[14px] font-medium text-ink data-[size=default]:h-auto data-[state=open]:border-primary ${triggerClassName ?? ""} ${className ?? ""}`}
       >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>

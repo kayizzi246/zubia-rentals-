@@ -30,8 +30,8 @@ separate decisions.
 
 | Name | Hex | Token | Use |
 |---|---|---|---|
-| Primary Green | `#1A6B4A` | `primary` | House icon, buttons, links, trust marks |
-| Deep Green | `#11513A` | `primary-dark` | Hovers, nav accents, secondary house details |
+| Primary Green | `#375d2d` | `primary` | House icon, buttons, links, trust marks |
+| Deep Green | `#284320` | `primary-dark` | Hovers, nav accents, secondary house details |
 | Ink | `#10291F` | `ink` | Wordmark, headlines, key text, admin sidebar |
 | Warm Gray | `#6B6560` | `subtle` | Taglines, secondary text |
 | White | `#FFFFFF` | `background` | Backgrounds and whitespace |
@@ -50,7 +50,7 @@ blue.
 
 Two supporting tokens are derived from the above, not part of the core palette:
 
-- `mint` (`#74CCA4`) — a lighter green for accents on `primary-dark` or `ink`
+- `mint` (`#9dbf92`) — a lighter green for accents on `primary-dark` or `ink`
   backgrounds, where the primary doesn't have enough contrast (4.83:1 on
   `primary-dark`, 8.03:1 on `ink`).
 - `warning` (`#B45309`) — semantic only, for the "pending" listing status and

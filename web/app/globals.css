@@ -20,23 +20,23 @@
     heading are obviously the same colour rather than three decisions.
 
     Every pair below was measured, not judged by eye:
-      white on primary        6.47:1
-      white on primary-dark   9.28:1
-      primary on white        6.47:1
-      primary on surface      6.05:1
-      primary on primary-tint 5.87:1
-      ink on white           15.46:1
+      white on primary        7.59:1
+      white on primary-dark  10.97:1
+      primary on white        7.59:1
+      primary on surface      7.04:1
+      primary on primary-tint 6.73:1
+      ink on white           15.45:1
       ink on action           4.85:1
       subtle on white         5.62:1
-      mint on primary-dark    4.82:1
+      mint on primary-dark    5.38:1
 
     Note the action row: amber takes ink text, not white. White on this
     amber is 3.19:1 and fails. A button nobody can read is not a button.
   */
-  --zubia-primary: #1a6b4a;      /* Brand, links, trust marks           */
-  --zubia-primary-dark: #11513a; /* Hovers, nav, deep panels            */
+  --zubia-primary: #375d2d;      /* Brand, links, trust marks           */
+  --zubia-primary-dark: #284320; /* Hovers, nav, deep panels            */
   --zubia-ink: #10291f;          /* Wordmark, headlines, key text       */
-  --zubia-mint: #74cca4;         /* Accents on the dark green panels    */
+  --zubia-mint: #9dbf92;         /* Accents on the dark green panels    */
   --zubia-gray: #5c6b62;         /* Taglines, secondary text            */
 
   /*
@@ -68,8 +68,8 @@
     green, which is the same mistake in the other direction.
   */
   --zubia-subtle: #5c6b62;
-  --zubia-surface: #f5f8f6;
-  --zubia-line: #e3e9e5;
+  --zubia-surface: #f5f7f3;
+  --zubia-line: #e5e9e1;
 
   --background: #ffffff;
   --foreground: var(--zubia-ink);
@@ -89,19 +89,19 @@
   --border: var(--zubia-line);
   --input: var(--zubia-line);
   --ring: var(--zubia-primary);
-  --chart-1: #1a6b4a;
-  --chart-2: #11513a;
+  --chart-1: #375d2d;
+  --chart-2: #284320;
   --chart-3: #10291f;
-  --chart-4: #74cca4;
+  --chart-4: #9dbf92;
   --chart-5: #d97706;
   --radius: 0.75rem;
   --sidebar: var(--zubia-ink);
-  --sidebar-foreground: #d9e9df;
+  --sidebar-foreground: #dfe8da;
   --sidebar-primary: var(--zubia-primary);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #16402f;
+  --sidebar-accent: #1f3519;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1d5742;
+  --sidebar-border: #35502b;
   --sidebar-ring: var(--zubia-mint);
 }
 
@@ -111,14 +111,14 @@
     second name for primary-dark and for ink, and two names for one
     colour is how a palette drifts apart.
   */
-  --color-primary-dark: #11513a;
+  --color-primary-dark: #284320;
   --color-ink: #10291f;
   /* Greens-in-the-grey - keep in step with the --zubia-* values above. */
   --color-subtle: #5c6b62;
-  --color-surface: #f5f8f6;
-  --color-line: #e3e9e5;
+  --color-surface: #f5f7f3;
+  --color-line: #e5e9e1;
   /* Derived from the primary, for accents on the dark green panels. */
-  --color-mint: #74cca4;
+  --color-mint: #9dbf92;
 
   /*
     The action colour. Buttons and nothing else — see the note on
@@ -137,11 +137,11 @@
     primary, and two greens that close together read as one colour
     applied inconsistently. It is gone; trust marks use the primary.
   */
-  --color-primary-tint: #edf6f1;
+  --color-primary-tint: #edf3ea;
   --color-clay: #a8441f;
   --color-clay-tint: #fbf1ec;
   /* A soft band that separates from white without going to ink. */
-  --color-sand: #eef3ef;
+  --color-sand: #eff2ea;
 
   /* Semantic only (pending status, caution notes) - not a brand colour. */
   --color-warning: #b45309;

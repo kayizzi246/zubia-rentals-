@@ -232,15 +232,15 @@ const Color _mid = Color(0xFF5C6B62);
 const Color _light = Color(0xFF9BA8A0);
 
 /// The hairline. Does the work a card border used to.
-const Color _line = Color(0xFFE3E9E5);
+const Color _line = Color(0xFFE5E9E1);
 
 /// The thick grey band that separates one block of content from the
 /// next, instead of a card edge round each.
-const Color _band = Color(0xFFEEF3EF);
+const Color _band = Color(0xFFEFF2EA);
 
-const Color _tile = Color(0xFFF5F8F6);
-const Color _brand = Color(0xFF1A6B4A);
-const Color _brandPale = Color(0xFFEDF6F1);
+const Color _tile = Color(0xFFF5F7F3);
+const Color _brand = Color(0xFF375D2D);
+const Color _brandPale = Color(0xFFEDF3EA);
 
 /// The action colour, and the point of this palette.
 ///

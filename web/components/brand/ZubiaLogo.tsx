@@ -18,15 +18,15 @@ type Tone = "brand" | "light";
   separate planes at 32px. Primary against ink keeps the shading
   legible and stays inside the palette.
 
-  The original pair was this green #1A6B4A with a flat blue #004BBB.
+  The original pair was this green #375D2D with a flat blue #004BBB.
   The blue face is gone, so the mark no longer carries a hue that
   appears nowhere else on the site.
 
   The light tone is for dark backgrounds, where ink would disappear.
 */
-const ROOF_LEFT = { brand: "#1A6B4A", light: "#74CCA4" };
+const ROOF_LEFT = { brand: "#375D2D", light: "#9DBF92" };
 const ROOF_RIGHT = { brand: "#10291F", light: "#FFFFFF" };
-const WINDOW = { brand: "#1A6B4A", light: "#74CCA4" };
+const WINDOW = { brand: "#375D2D", light: "#9DBF92" };
 
 export function ZubiaMark({
   className = "size-7",

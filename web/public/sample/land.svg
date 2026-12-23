@@ -6,7 +6,7 @@
     <line x1="220" y1="360" x2="220" y2="440"/>
     <line x1="580" y1="350" x2="580" y2="430"/>
   </g>
-  <line x1="220" y1="380" x2="580" y2="370" stroke="#74CCA4" stroke-width="5" stroke-dasharray="14 10"/>
+  <line x1="220" y1="380" x2="580" y2="370" stroke="#9DBF92" stroke-width="5" stroke-dasharray="14 10"/>
   <circle cx="660" cy="150" r="45" fill="#FFC53D"/>
   <text x="28" y="572" text-anchor="start" font-family="sans-serif" font-size="26" fill="#7D7C7C">Sample photo</text>
 </svg>

@@ -34,10 +34,10 @@ const Color _ink = Color(0xFF10291F);
 const Color _inkSoft = Color(0xFF26443A);
 const Color _mid = Color(0xFF5C6B62);
 const Color _light = Color(0xFF9BA8A0);
-const Color _hairline = Color(0xFFE3E9E5);
-const Color _tile = Color(0xFFF5F8F6);
-const Color _brand = Color(0xFF1A6B4A);
-const Color _brandPale = Color(0xFFEDF6F1);
+const Color _hairline = Color(0xFFE5E9E1);
+const Color _tile = Color(0xFFF5F7F3);
+const Color _brand = Color(0xFF375D2D);
+const Color _brandPale = Color(0xFFEDF3EA);
 
 /// The action colour, and the point of this palette.
 ///
@@ -127,7 +127,7 @@ BoxDecoration _liquid({
     fill = [_white.withOpacity(0.30), _white.withOpacity(0.12)];
     rim = _white.withOpacity(0.42);
   } else {
-    fill = const [_white, Color(0xFFF1F5F2)];
+    fill = const [_white, Color(0xFFF1F4EF)];
     rim = _ink.withOpacity(0.10);
   }
   return BoxDecoration(
