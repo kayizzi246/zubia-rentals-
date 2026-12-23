@@ -101,13 +101,22 @@ export function FeaturedCarousel({
       {/*
         snap-mandatory is what makes a "start" position exist: however
         the strip is moved - arrow or swipe - it comes to rest with a
-        card flush to the left edge.
+        card at the gutter.
+
+        scroll-pl-* is what keeps that gutter. A snap point is measured
+        against the scrollport edge, NOT the padding box, so the engine
+        scrolled the strip by exactly the padding (16px, measured) to
+        pull the first card flush against the screen edge - the left
+        gutter was there in the layout and then scrolled straight away
+        again. Matching the scroll padding to the real padding makes
+        every snap position, the resting one included, leave that
+        gutter alone. It is the counterpart of the trailing spacer.
       */}
       <div
         ref={trackRef}
         role="region"
         aria-label={label}
-        className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-1 pr-8 sm:-mx-6 sm:px-6 sm:pr-10 lg:-mx-8 lg:px-8 lg:pr-12"
+        className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-pl-4 gap-4 overflow-x-auto px-4 pb-1 pr-8 sm:-mx-6 sm:scroll-pl-6 sm:px-6 sm:pr-10 lg:-mx-8 lg:scroll-pl-8 lg:px-8 lg:pr-12"
       >
         {/*
           Cards are sized to the viewport on a phone, fixed from sm up.

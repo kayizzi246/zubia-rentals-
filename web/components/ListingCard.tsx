@@ -102,8 +102,17 @@ function PhotoCarousel({ listing }: { listing: Listing }) {
   const [index, setIndex] = useState(0);
   const count = listing.photos.length;
   const go = (step: number) => setIndex((i) => (i + step + count) % count);
+  /*
+    Hover-reveal on a pointer, always-on and thumb-sized on a phone.
+
+    The hover reveal cannot work on touch - there is no hover - so on a
+    phone these were a pair of 32px buttons sitting at opacity 0: the
+    only way to reach another photo on a card, and invisible. max-sm
+    makes them visible and 44px (WCAG 2.5.5) exactly where hover does
+    not exist, and leaves the quiet desktop behaviour alone.
+  */
   const arrow =
-    "absolute top-1/2 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-ink opacity-0 ring-1 ring-line transition-opacity group-hover:opacity-100 focus-visible:opacity-100";
+    "absolute top-1/2 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-ink opacity-0 ring-1 ring-line transition-opacity group-hover:opacity-100 focus-visible:opacity-100 max-sm:size-11 max-sm:opacity-100";
 
   return (
     <div className="relative aspect-[3/2] shrink-0 bg-surface">
@@ -239,7 +248,7 @@ export function ListingCard({
         onClick={() => toggleSaved(listing.id)}
         aria-pressed={saved}
         aria-label={saved ? `Remove ${listing.title} from saved` : `Save ${listing.title}`}
-        className="absolute right-1 top-1 z-10 flex size-9 items-center justify-center rounded-full text-white transition-transform hover:scale-110"
+        className="absolute right-1 top-1 z-10 flex size-9 items-center justify-center rounded-full text-white transition-transform hover:scale-110 max-sm:size-11"
       >
         <svg
           viewBox="0 0 24 24"

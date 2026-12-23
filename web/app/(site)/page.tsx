@@ -208,7 +208,7 @@ export default async function HomePage() {
       <section>
         {/* relative + isolate so the backdrop sits behind the words
             and its z-index cannot escape the band. */}
-        <div className="relative isolate overflow-hidden bg-primary-dark pt-24 pb-16 sm:pb-28 md:pt-32 md:pb-36">
+        <div className="relative isolate overflow-hidden bg-primary-dark pt-24 pb-32 sm:pb-28 md:pt-32 md:pb-36">
           <HeroBackdrop />
           <div className="relative mx-auto w-full max-w-[1500px] px-4 sm:px-6 lg:px-8">
             <h1 className="max-w-3xl font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em] text-white sm:text-[35px] md:text-[42px]">
@@ -238,21 +238,27 @@ export default async function HomePage() {
           JavaScript off, which a GET form already did.
         */}
         {/*
-          The overlap is desktop-only, and z-10 is load-bearing.
+          The bar half-overlaps the band at every width, and z-10 is
+          load-bearing.
 
-          Half-overlapping the band works for a short horizontal bar.
-          Stacked on a phone the bar is about 200px tall, so pulling it
-          up 32px put the green edge straight through its middle, which
-          reads as a mistake rather than a flourish. Below sm it sits
-          under the band instead, with the band's own padding tightened
-          to suit — it no longer has a bar hanging into it.
+          The pull is per-breakpoint because it has to be HALF OF THE
+          BAR, and the bar is a different shape on each: 76px tall in a
+          row on desktop (pull 32px ≈ 42%), 188px tall stacked on a
+          phone (pull 96px ≈ 51%) — both measured in a real browser,
+          not guessed. A single -mt could only be right for one of
+          them, and the earlier flat -mt-8 left the phone bar sitting
+          20px BELOW the band with a gap, overlapping nothing.
 
-          z-10 stays because of the overlap that remains: a positioned
+          The band's bottom padding carries the pull: pb-32 on a phone
+          is 128px against a 96px overlap, so the headline keeps clear
+          air beneath it instead of being crowded by the bar.
+
+          z-10 stays because of that overlap: a positioned
           element paints above its static siblings whatever the DOM
           order, so when the band gained `relative` for the backdrop it
           began painting over the top half of this bar.
         */}
-        <div className="relative z-10 mx-auto mt-5 w-full max-w-[1500px] px-4 sm:-mt-8 sm:px-6 lg:px-8">
+        <div className="relative z-10 mx-auto -mt-24 w-full max-w-[1500px] px-4 sm:-mt-8 sm:px-6 lg:px-8">
           <Form
             action="/search"
             role="search"

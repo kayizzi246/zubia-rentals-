@@ -348,6 +348,34 @@
   filter: saturate(0.45) contrast(0.93) brightness(1.06);
 }
 
+/*
+  Leaflet's own zoom buttons, big enough to hit with a thumb.
+
+  Only the listing-page map (components/listing/LocationMap.tsx) uses
+  them; the search map passes zoomControl: false and draws its own at
+  44px. Leaflet ships `.leaflet-touch .leaflet-bar a` at 30px square,
+  and a touch device gets that class, so on a phone the +/- were the
+  smallest targets on the page - measured at 30x30 in a mobile audit.
+  44px is the WCAG 2.5.5 target size, which the rest of the site's
+  controls already meet.
+
+  line-height has to move with the box or the glyph stops being
+  centred: Leaflet positions the + and - by line-height, not flex.
+
+  The doubled class is for specificity, and it is load-bearing.
+  leaflet.css is imported from a client component, so it lands AFTER
+  this file, and a plain `.leaflet-touch .leaflet-bar a` ties it at
+  (0,2,1) and loses on source order - measured still 30px. Both
+  classes sit on the same element (the container), so chaining them
+  gives (0,3,1) and wins without !important.
+*/
+.leaflet-container.leaflet-touch .leaflet-bar a,
+.leaflet-container .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+}
+
 /* Price pins on the search map (components/search/ListingsMap.tsx). */
 .zb-pin-anchor {
   background: none;
