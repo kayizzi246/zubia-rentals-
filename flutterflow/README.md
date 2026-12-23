@@ -105,6 +105,31 @@ The rest:
 - **`flutter_secure_storage` goes in `ZubiaProfile`'s box.** It is not
   interchangeable with `shared_preferences` — see §5.
 
+### Previewing the listing page in Test Mode
+
+`ZubiaListing` shows ONE listing, and whoever navigates to it decides
+which. Opened on its own — which is what Test Mode does when you
+preview its page — nothing has set anything, so there is no listing.
+
+It used to ask the server for `/api/v1/listings/` with the id missing
+and a trailing slash. Next answers that with a 308 redirect to the
+collection, and in a browser a redirect has to pass the CORS check
+itself; that one carries no headers, so the request died and the
+screen said **"Can't reach Zubia. Check your connection."** Which sent
+me looking at the network, the deployment and the API — none of which
+were wrong.
+
+Now it says "No listing chosen" and offers Search. To preview a real
+one, add a parameter to the widget in FlutterFlow:
+
+| Name | Type | Required |
+|---|---|---|
+| `listingId` | String | no |
+
+Set it to any live id, e.g. `zb-021`, and that page loads that
+listing. Leave it empty everywhere else: opening a listing from Search
+sets the id itself, and the parameter only wins when it is filled in.
+
 ### Dart version: no repeated `_` parameters
 
 FlutterFlow compiles with an older Dart than a current local SDK.

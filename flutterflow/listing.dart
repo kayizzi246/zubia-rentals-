@@ -589,7 +589,27 @@ class _SavedStore extends ChangeNotifier {
 /// Takes no parameters. It shows [ZubiaListing.openId], which whichever
 /// page was tapped sets just before navigating here.
 class ZubiaListing extends StatefulWidget {
-  const ZubiaListing({super.key, this.width, this.height});
+  const ZubiaListing({
+    super.key,
+    this.width,
+    this.height,
+    this.listingId,
+  });
+
+  /*
+    A listing id set from the FlutterFlow canvas.
+
+    Add it in the custom widget's Parameters panel as listingId, type
+    String, not required. Then a page can show one particular listing
+    without any code - which is the only way to preview this screen in
+    Test Mode, where nothing has navigated here and so nothing has set
+    openId.
+
+    It takes priority over openId when both are present: a parameter is
+    an explicit instruction on this instance, where the static is
+    whatever the last navigation happened to leave behind.
+  */
+  final String? listingId;
 
   /// Which listing to show, e.g. "zb-046".
   ///
@@ -617,6 +637,10 @@ class _ZubiaListingState extends State<ZubiaListing> {
   String? _error;
   bool _loading = true;
 
+  /// True when this page was opened without a listing id. A different
+  /// thing from an error, and it needs different words.
+  bool _noListing = false;
+
   int _photo = 0;
 
   /// The warning the server writes, shown on every rental in every
@@ -632,13 +656,44 @@ class _ZubiaListingState extends State<ZubiaListing> {
   }
 
   Future<void> _load() async {
+    /*
+      No id, no request.
+
+      ZubiaListing.openId is set by whoever navigates here. When this
+      page is opened on its own - previewing it in FlutterFlow's Test
+      Mode, or a navigation that forgot to set it - the id is empty and
+      the URL became "/api/v1/listings/" with a trailing slash. Next
+      answers that with a 308 redirect to the collection, and a
+      redirect response has to pass the CORS check itself; that one
+      carries no headers, so in a browser the whole request died and
+      the screen said "Can't reach Zubia. Check your connection."
+
+      Which was a lie, and an expensive one: it sends you to look at
+      the network, the deployment and the API - none of which were
+      wrong - when the real answer is that no listing was chosen.
+
+      So this returns early, and the page says that instead.
+    */
+    final id = (widget.listingId?.trim().isNotEmpty == true
+            ? widget.listingId!
+            : ZubiaListing.openId)
+        .trim();
+    if (id.isEmpty) {
+      setState(() {
+        _noListing = true;
+        _loading = false;
+      });
+      return;
+    }
+
     setState(() {
       _loading = true;
       _error = null;
+      _noListing = false;
     });
 
     try {
-      final data = await _apiGet('/api/v1/listings/${ZubiaListing.openId}');
+      final data = await _apiGet('/api/v1/listings/$id');
 
       /*
         The response is not one object. The listing's own fields are
@@ -714,9 +769,11 @@ class _ZubiaListingState extends State<ZubiaListing> {
             backgroundColor: _tile,
             body: _loading
                 ? _loadingState(mq)
-                : _error != null
-                    ? _errorState(mq)
-                    : _content(mq),
+                : _noListing
+                    ? _noListingState(mq)
+                    : _error != null
+                        ? _errorState(mq)
+                        : _content(mq),
           ),
         ),
       ),
@@ -746,6 +803,68 @@ class _ZubiaListingState extends State<ZubiaListing> {
       ],
     );
   }
+
+  /*
+    Opened with no listing chosen.
+
+    Not an error state: nothing has failed and there is nothing to
+    retry, so there is no "Try again" button to press forever. It names
+    the situation and offers the one thing that resolves it.
+  */
+  Widget _noListingState(MediaQueryData mq) => SafeArea(
+        child: Stack(
+          children: [
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 76,
+                      height: 76,
+                      decoration: const BoxDecoration(
+                          color: _brandPale, shape: BoxShape.circle),
+                      child: const Icon(Icons.home_outlined,
+                          size: 32, color: _brand),
+                    ),
+                    const SizedBox(height: 16),
+                    Text('No listing chosen', style: _title(19)),
+                    const SizedBox(height: 8),
+                    Text(
+                      'This page shows one place. Open it from Search, or '
+                      'set the listingId parameter on this widget in '
+                      'FlutterFlow to preview one.',
+                      textAlign: TextAlign.center,
+                      style: _txt(13.5, color: _mid, height: 1.5),
+                    ),
+                    const SizedBox(height: 20),
+                    _Pressable(
+                      scale: 0.98,
+                      onTap: () => ZubiaSearch.openTab(context, 0),
+                      child: Container(
+                        height: 46,
+                        padding: const EdgeInsets.symmetric(horizontal: 22),
+                        alignment: Alignment.center,
+                        decoration: _liquid(tint: _action, radius: 23),
+                        child: Text('Go to Search',
+                            style: _txt(15,
+                                weight: FontWeight.w700, color: _ink)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              left: _padH,
+              top: 8,
+              child: _circle(Icons.arrow_back_rounded,
+                  onDark: false, onTap: () => Navigator.of(context).maybePop()),
+            ),
+          ],
+        ),
+      );
 
   Widget _errorState(MediaQueryData mq) => SafeArea(
         child: Stack(
