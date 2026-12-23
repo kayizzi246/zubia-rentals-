@@ -1,6 +1,8 @@
 import { Camera, Check, FileSearch, Rocket } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { isPesapalConfigured } from "@/lib/billing/pesapal";
+import { PlanCheckoutButton } from "@/components/account/PlanCheckoutButton";
 
 export const metadata: Metadata = {
   title: "Pricing: list your property | Zubia",
@@ -33,6 +35,8 @@ export const metadata: Metadata = {
 const PLANS = [
   {
     name: "Owner",
+    // The plans table row this sells. Null means nothing to buy.
+    planId: null as string | null,
     audience: "Letting or selling your own place",
     price: "Free",
     unit: "first listing, 30 days",
@@ -48,6 +52,7 @@ const PLANS = [
   },
   {
     name: "Agent Pro",
+    planId: "agent_pro_monthly" as string | null,
     audience: "Independent agents and brokers",
     price: "UGX 120,000",
     unit: "per month",
@@ -65,6 +70,7 @@ const PLANS = [
   },
   {
     name: "Agency & Developer",
+    planId: "agency_monthly" as string | null,
     audience: "Teams, agencies and developers",
     price: "UGX 400,000",
     unit: "per month",
@@ -128,6 +134,8 @@ const PROMISES = [
 ];
 
 export default function PricingPage() {
+  // Said once, from the server, rather than claimed in two places.
+  const paymentsLive = isPesapalConfigured();
   return (
     <main className="flex-1 bg-white">
       <section className="mx-auto max-w-[1500px] px-4 pt-12 text-center md:pt-16">
@@ -174,16 +182,34 @@ export default function PricingPage() {
               ))}
             </ul>
 
-            <Link
-              href={`/contact?topic=${plan.topic}&plan=${encodeURIComponent(plan.name)}`}
-              className={`flex h-12 items-center justify-center rounded-lg text-[14px] font-semibold transition-colors ${
-                plan.highlight
-                  ? "bg-primary text-white hover:bg-primary-dark"
-                  : "border border-primary text-primary hover:bg-primary-tint"
-              }`}
-            >
-              {plan.cta}
-            </Link>
+            {/*
+              A paid plan goes to checkout; the free one still goes to
+              the contact form, because there is nothing to charge for.
+              The button sends only the plan id — the price is read from
+              the plans table server-side.
+            */}
+            {plan.planId ? (
+              <PlanCheckoutButton
+                planId={plan.planId}
+                label={plan.cta}
+                className={`flex h-12 w-full items-center justify-center gap-2 rounded-lg text-[14px] font-bold transition-colors disabled:opacity-60 ${
+                  plan.highlight
+                    ? "bg-action text-ink hover:bg-action-dark hover:text-white"
+                    : "border-2 border-primary text-primary hover:bg-primary-tint"
+                }`}
+              />
+            ) : (
+              <Link
+                href={`/contact?topic=${plan.topic}&plan=${encodeURIComponent(plan.name)}`}
+                className={`flex h-12 items-center justify-center rounded-lg text-[14px] font-semibold transition-colors ${
+                  plan.highlight
+                    ? "bg-primary text-white hover:bg-primary-dark"
+                    : "border border-primary text-primary hover:bg-primary-tint"
+                }`}
+              >
+                {plan.cta}
+              </Link>
+            )}
           </div>
         ))}
       </section>
@@ -239,11 +265,23 @@ export default function PricingPage() {
 
       <section className="mx-auto max-w-[1500px] px-4 pb-20 pt-10 md:pb-24">
         <p className="rounded-2xl bg-surface p-5 text-[13px] leading-relaxed text-ink">
-          <strong className="font-semibold">Online payment is not switched on yet.</strong>{" "}
-          Tap a plan and we will reply on WhatsApp or by email to set up your
-          listing and take payment by Mobile Money. Prices are introductory and
-          may change; anything you have already paid for runs to the end of its
-          term at the price you paid.
+          {paymentsLive ? (
+            <>
+              <strong className="font-semibold">Pay with Mobile Money or card.</strong>{" "}
+              Checkout runs through Pesapal; your payment details never touch
+              Zubia. Prices are introductory and may change; anything you have
+              already paid for runs to the end of its term at the price you
+              paid.
+            </>
+          ) : (
+            <>
+              <strong className="font-semibold">Online payment is not switched on yet.</strong>{" "}
+              Tap a plan and we will reply on WhatsApp or by email to set up
+              your listing and take payment by Mobile Money. Prices are
+              introductory and may change; anything you have already paid for
+              runs to the end of its term at the price you paid.
+            </>
+          )}
         </p>
       </section>
     </main>
