@@ -410,6 +410,13 @@ class _Listing {
   String? get powerLabel => json['powerLabel'] as String?;
   bool? get fenced => json['fenced'] as bool?;
 
+  /// What to check before handing over money, written by the server so
+  /// the website and the app give identical advice. It is different
+  /// for a rental and for a sale, which is why it is not a constant
+  /// in here.
+  List<String> get safety =>
+      ((json['safety'] as List?) ?? const []).cast<String>().toList();
+
   /// "Listed 33 days ago". toLocal() first: the server sends UTC, and
   /// subtracting it from a local now() in Kampala reads three hours
   /// into the future and says "Just listed" all day.
@@ -430,6 +437,28 @@ class _Listing {
 
   Map<String, dynamic>? get moveIn => json['moveIn'] as Map<String, dynamic>?;
   int? get moveInTotal => (moveIn?['totalUGX'] as num?)?.toInt();
+
+  /*
+    Whether the move-in figure is this listing's own terms, or the
+    usual Kampala terms standing in for terms it never gave.
+
+    The server sends this flag and says plainly why: a client that
+    ignores it "will print an invented figure as a quote". This one
+    did. Every sample listing happens to state its terms, so the app
+    looked right in testing and would have started quoting made-up
+    cash the first time a real agent left the fields empty - on the
+    single number a Ugandan renter decides on, for a place they are
+    about to travel across the city to see.
+
+    Defaults to true: if the flag is missing, treat the number as a
+    guess. Wrongly hedging a real figure costs a line of text. Wrongly
+    presenting a guess as a quote costs somebody their fare, or their
+    deposit.
+  */
+  bool get moveInAssumed => moveIn?['assumed'] as bool? ?? true;
+
+  List<String> get moveInWarnings =>
+      ((moveIn?['warnings'] as List?) ?? const []).cast<String>().toList();
 
   /// The lines behind the total, as the server writes them: a label, an
   /// amount, and sometimes a note in plain words ("Refundable when you
@@ -577,7 +606,24 @@ class _ZubiaListingState extends State<ZubiaListing> {
 
     try {
       final data = await _apiGet('/api/v1/listings/${ZubiaListing.openId}');
-      final json = (data['listing'] ?? data) as Map<String, dynamic>;
+
+      /*
+        The response is not one object. The listing's own fields are
+        under 'listing', and moveIn, typicalRent and safety are its
+        siblings at the top level.
+
+        Reading only data['listing'] threw all three away, silently.
+        The effect was that the move-in panel never rendered on any
+        listing - the cash-to-move-in figure, which is the number
+        Ugandan renters actually decide on, and the only reason the
+        server computes a breakdown with notes and warnings at all.
+        The search card showed it and the page it opened did not.
+
+        Merged with the listing's own fields last, so if a name ever
+        appears in both places the listing's value is the one used.
+      */
+      final listing = (data['listing'] as Map<String, dynamic>?) ?? const {};
+      final json = <String, dynamic>{...data, ...listing};
       if (!mounted) return;
       setState(() {
         _listing = _Listing(json);
@@ -770,22 +816,31 @@ class _ZubiaListingState extends State<ZubiaListing> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Text(l.priceLabel,
-                              style: _title(30, weight: FontWeight.w800)),
-                          const SizedBox(width: 10),
-                          if (l.listedAgo != null)
-                            Expanded(
-                              child: Text(l.listedAgo!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: _txt(13,
-                                      weight: FontWeight.w600, color: _mid)),
-                            ),
-                        ],
+
+                      /*
+                        The listing's own name, above the price.
+
+                        It is the only place it appears. It used to be
+                        glued onto the front of the address line, which
+                        on a rental printed "Boys' quarters, Munyonyo,
+                        Munyonyo, Kampala" - the title already carries
+                        the area, so the line said the area twice and
+                        the unit type that the row below it was already
+                        showing.
+
+                        Above the price rather than below it because
+                        for a house for sale it is the only descriptive
+                        thing on the page until "What's special", and
+                        it reads as the heading it is.
+                      */
+                      Text(
+                        l.titleText,
+                        style:
+                            _txt(14.5, weight: FontWeight.w600, color: _mid),
                       ),
+                      const SizedBox(height: 4),
+                      Text(l.priceLabel,
+                          style: _title(30, weight: FontWeight.w800)),
                       const SizedBox(height: 12),
                       _statRow(l),
                       const SizedBox(height: 12),
@@ -798,9 +853,22 @@ class _ZubiaListingState extends State<ZubiaListing> {
                                 size: 16, color: _mid),
                           ),
                           const SizedBox(width: 6),
+                          /*
+                            Where it is, and how old it is, on one
+                            wrapping line.
+
+                            The age sat beside the price before and was
+                            cut off mid-word - "Listed 36 day..." - on
+                            any phone, because a 30px price and a
+                            sentence cannot share one row. Here it has
+                            the width to finish, and wraps rather than
+                            truncating if it runs out.
+                          */
                           Expanded(
                             child: Text(
-                              '${l.titleText}, ${l.area}, ${l.district}',
+                              l.listedAgo == null
+                                  ? '${l.area}, ${l.district}'
+                                  : '${l.area}, ${l.district}  ·  ${l.listedAgo}',
                               style: _txt(14.5, color: _mid, height: 1.4),
                             ),
                           ),
@@ -842,6 +910,37 @@ class _ZubiaListingState extends State<ZubiaListing> {
                     child: Text(l.sellerLabel,
                         style: _txt(15, weight: FontWeight.w600, color: _ink)),
                   ),
+
+                  if (l.safety.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _panel(
+                      title: 'Before you pay anything',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var i = 0; i < l.safety.length; i++) ...[
+                            if (i > 0) const SizedBox(height: 12),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 2),
+                                  child: Icon(Icons.check_circle_outline,
+                                      size: 18, color: _brand),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(l.safety[i],
+                                      style: _txt(14,
+                                          color: _inkSoft, height: 1.5)),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
 
                   if (l.isRent && _viewingFeeWarning.isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -940,7 +1039,9 @@ class _ZubiaListingState extends State<ZubiaListing> {
   /// land has no bedrooms, and "0 beds" is a lie, not a fact.
   Widget _statRow(_Listing l) {
     final stats = <(IconData, String)>[
-      if (l.unitLabel != null) (Icons.home_outlined, l.unitLabel!),
+      // No unitLabel here. Facts & features opens with it a few
+      // hundred pixels below, and the title above already names it -
+      // it was on screen three times.
       if (l.bedrooms != null)
         (Icons.bed_outlined, '${l.bedrooms} ${l.bedrooms == 1 ? 'bed' : 'beds'}'),
       if (l.bathrooms != null)
@@ -1131,17 +1232,56 @@ class _ZubiaListingState extends State<ZubiaListing> {
                       size: 16, color: _brand),
                 ),
                 const SizedBox(width: 10),
-                Text('To move in you need',
+                Expanded(
+                  child: Text(
+                    l.moveInAssumed
+                        ? 'To move in you would usually need'
+                        : 'To move in you need',
                     style:
-                        _txt(13, weight: FontWeight.w600, color: _inkSoft)),
+                        _txt(13, weight: FontWeight.w600, color: _inkSoft),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 12),
             Text(_fullUgx(l.moveInTotal!),
                 style: _title(25, weight: FontWeight.w800, color: _brandDark)),
+
+            // Said once, under the number, in the same words the
+            // website uses. Not buried at the bottom of the panel:
+            // somebody who reads only the big figure has to see it.
+            if (l.moveInAssumed) ...[
+              const SizedBox(height: 6),
+              Text(
+                'This listing did not state its terms. That is the usual '
+                'advance and deposit for Kampala, not a quote - ask the '
+                'landlord what they actually want.',
+                style: _txt(12.5, color: _inkSoft, height: 1.45),
+              ),
+            ],
+
             if (l.moveInLines.isNotEmpty) ...[
               const SizedBox(height: 14),
               for (final line in l.moveInLines) _moveInLine(line),
+            ],
+
+            for (final w in l.moveInWarnings) ...[
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Icon(Icons.warning_amber_rounded,
+                        size: 16, color: _clay),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(w,
+                        style: _txt(12.5, color: _clay, height: 1.45)),
+                  ),
+                ],
+              ),
             ],
           ],
         ),

@@ -376,6 +376,33 @@
   line-height: 44px;
 }
 
+/*
+  The OpenStreetMap credit, made quiet.
+
+  It cannot be removed - the map data is ODbL and attribution is a
+  condition of using it, not decoration - but nothing says how loud it
+  has to be. Leaflet ships it at near body size on an opaque white
+  slab, which on a small map is a visible chip of furniture in the
+  corner. The "Leaflet |" half of it is gone already (lib/map.ts): that
+  part was Leaflet crediting itself, which no licence asks for.
+
+  What is left: smaller, lighter, on a translucent ground, still fully
+  legible and still a real link to the copyright page. Quiet, not
+  hidden - hiding it would be the breach.
+*/
+.leaflet-container .leaflet-control-attribution {
+  background: rgb(255 255 255 / 0.72);
+  color: var(--zubia-subtle, #5C6B62);
+  font-size: 10px;
+  line-height: 1.5;
+  padding: 0 5px;
+  border-radius: 4px 0 0 0;
+}
+.leaflet-container .leaflet-control-attribution a {
+  color: var(--zubia-subtle, #5C6B62);
+  text-decoration: underline;
+}
+
 /* Price pins on the search map (components/search/ListingsMap.tsx). */
 .zb-pin-anchor {
   background: none;
