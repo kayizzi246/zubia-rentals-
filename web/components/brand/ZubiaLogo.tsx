@@ -73,7 +73,17 @@ export function ZubiaLogo({
       <ZubiaMark className={markClassName} tone={tone} />
       <span className="flex flex-col leading-none">
         <span
-          className={`font-wordmark font-bold tracking-tight ${wordClassName} ${
+          /*
+            900, matching the header nav.
+
+            --font-wordmark is Geist, which is loaded across the full
+            100-900 range, so this is a real 900 rather than a request
+            that clamps. tracking-[-0.03em] is tighter than the
+            tracking-tight it replaces: the heavier the cut, the more
+            air sits between the letters, and a wordmark has to read
+            as one object rather than five letters in a row.
+          */
+          className={`font-wordmark font-black tracking-[-0.03em] ${wordClassName} ${
             tone === "light" ? "text-white" : "text-ink"
           }`}
         >

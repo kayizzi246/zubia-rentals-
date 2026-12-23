@@ -112,10 +112,10 @@ function StoreBadge({ store }: { store: "Google Play" | "App Store" }) {
         )}
       </svg>
       <span className="text-left leading-none">
-        <span className="block text-[10px] uppercase tracking-wide text-subtle">
+        <span className="block text-[9.5px] uppercase tracking-wide text-ink">
           Coming soon to
         </span>
-        <span className="text-sm font-semibold">{store}</span>
+        <span className="text-[12.5px] font-semibold text-ink">{store}</span>
       </span>
     </span>
   );
@@ -131,8 +131,8 @@ export async function SiteFooter() {
       <div className="mx-auto max-w-6xl px-4 pt-10">
         {/* About blurb */}
         <div className="mx-auto max-w-4xl text-center">
-          <h2 className="font-semibold text-ink">About Zubia&apos;s listings</h2>
-          <p className="mt-1 text-subtle">
+          <h2 className="text-[14px] font-bold text-ink">About Zubia&apos;s listings</h2>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-ink">
             Every listing shows its tenure and whether its land title has been
             checked, so you know what you are paying for. Always confirm a title
             at the land registry before you send any money.
@@ -143,7 +143,7 @@ export async function SiteFooter() {
         <div className="mt-8 grid border-b border-line pb-6 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-line">
           {groups.map((group) => (
             <details key={group.title} className="group px-4">
-              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-center gap-2 text-lg text-ink [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-center gap-2 text-[14px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
                 {group.title}
                 <Chevron />
               </summary>
@@ -152,7 +152,7 @@ export async function SiteFooter() {
                   <li key={link.label}>
                     <Link
                       href={link.href}
-                      className="inline-flex min-h-11 items-center text-sm text-subtle hover:text-primary hover:underline"
+                      className="inline-flex min-h-11 items-center text-[12.5px] text-ink hover:text-primary hover:underline"
                     >
                       {link.label}
                     </Link>
@@ -170,7 +170,7 @@ export async function SiteFooter() {
               <li key={link.label}>
                 <Link
                   href={link.href}
-                  className="inline-flex min-h-11 items-center text-[14px] text-ink hover:text-primary hover:underline"
+                  className="inline-flex min-h-11 items-center text-[12.5px] text-ink hover:text-primary hover:underline"
                 >
                   {link.label}
                 </Link>
@@ -180,14 +180,14 @@ export async function SiteFooter() {
           {/* TODO: connect to a report form that alerts the Zubia team. */}
           <Link
             href="/contact?topic=report"
-            className="mt-2 inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+            className="mt-2 inline-flex min-h-11 items-center text-[13px] font-semibold text-primary hover:underline"
           >
             Report a suspicious listing →
           </Link>
         </nav>
 
         {/* Small print */}
-        <div className="mx-auto max-w-3xl space-y-3 py-8 text-center text-xs leading-relaxed text-subtle">
+        <div className="mx-auto max-w-3xl space-y-3 py-8 text-center text-[11.5px] leading-relaxed text-ink">
           <p>
             Zubia is a property listing platform. Sellers, brokers, agencies and
             developers are responsible for their own listings. A &quot;Title
@@ -221,7 +221,7 @@ export async function SiteFooter() {
           </Link>
           {SOCIALS.length > 0 && (
           <div className="flex items-center gap-1">
-            <span className="mr-1 text-sm italic text-subtle">Follow us:</span>
+            <span className="mr-1 text-[12.5px] italic text-ink">Follow us:</span>
             {SOCIALS.map((s) => (
               <a
                 key={s.label}
@@ -238,7 +238,7 @@ export async function SiteFooter() {
             ))}
           </div>
           )}
-          <span className="text-sm italic text-subtle">
+          <span className="text-[12.5px] italic text-ink">
             © <CopyrightYear /> Zubia
           </span>
         </div>
