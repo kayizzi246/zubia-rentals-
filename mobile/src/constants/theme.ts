@@ -10,13 +10,13 @@ import { Platform } from 'react-native';
 /** Zubia brand palette - keep in sync with web/public/brand/README.md. */
 export const Brand = {
   /** Primary Green - buttons, highlights, the house icon. */
-  primary: '#375d2d',
+  primary: '#1c771d',
   /** Deep green - secondary house details, navigation accents, hovers. */
-  primaryDark: '#284320',
+  primaryDark: '#124e13',
   /** Ink - the Zubia wordmark, headlines and key text. */
   ink: '#10291F',
   /** Mint - accents on the dark green panels, where primary is too dark. */
-  mint: '#9dbf92',
+  mint: '#9bd79c',
   /** Clay - eyebrows, tags, "featured". */
   clay: '#A8441F',
   /** Warm gray - taglines and secondary text. */

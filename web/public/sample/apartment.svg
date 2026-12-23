@@ -2,7 +2,7 @@
   <rect width="800" height="600" fill="#EEF4FD"/>
   <rect y="460" width="800" height="140" fill="#D6E4F7"/>
   <rect x="300" y="140" width="200" height="330" fill="#10291F"/>
-  <g fill="#9DBF92">
+  <g fill="#9BD79C">
     <rect x="325" y="170" width="45" height="35"/><rect x="430" y="170" width="45" height="35"/>
     <rect x="325" y="235" width="45" height="35"/><rect x="430" y="235" width="45" height="35"/>
     <rect x="325" y="300" width="45" height="35"/><rect x="430" y="300" width="45" height="35"/>

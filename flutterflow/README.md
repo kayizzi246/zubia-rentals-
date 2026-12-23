@@ -367,7 +367,7 @@ five.
 - **Flat by default.** No shadows, no card borders. Glass only on what
   floats above the content: the tab bar, sheets, buttons over a photo.
 - **Colours** are Zubia's, matching `web/app/globals.css` — green at
-  three depths (`#375d2d` / `#284320` / `#edf3ea`), neutrals with a
+  three depths (`#1c771d` / `#124e13` / `#edf7ed`), neutrals with a
   trace of green in them, clay (`#A8441F`) as the supporting hue, ember
   reserved for destructive actions so it keeps its meaning.
 - **Amber (`#D97706`) means action, and nothing else.** Green carries

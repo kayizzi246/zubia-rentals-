@@ -109,7 +109,13 @@ export function AnimatedSearchInput({
       name={name}
       type="search"
       autoComplete="off"
-      placeholder={animate ? `Try "${text}"` : staticPlaceholder}
+      /*
+        Falls back whenever there is nothing typed out yet. The cycle
+        deletes a phrase one letter at a time, so without this the
+        placeholder reads Try "" for a beat between phrases — empty
+        quotes, which looks like a bug rather than an animation.
+      */
+      placeholder={animate && text ? `Try "${text}"` : staticPlaceholder}
       onFocus={stop}
       onInput={stop}
       className={className}

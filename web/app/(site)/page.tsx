@@ -211,7 +211,7 @@ export default async function HomePage() {
       <section>
         {/* relative + isolate so the backdrop sits behind the words
             and its z-index cannot escape the band. */}
-        <div className="relative isolate overflow-hidden bg-primary-dark pt-20 pb-28 md:pt-24 md:pb-32">
+        <div className="relative isolate overflow-hidden bg-primary-dark pt-16 pb-10 sm:pb-28 md:pt-24 md:pb-32">
           <HeroBackdrop />
           <div className="relative mx-auto w-full max-w-[1500px] px-4 sm:px-6 lg:px-8">
             <h1 className="max-w-3xl font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em] text-white sm:text-[35px] md:text-[42px]">
@@ -241,18 +241,21 @@ export default async function HomePage() {
           JavaScript off, which a GET form already did.
         */}
         {/*
-          relative z-10, and it is load-bearing.
+          The overlap is desktop-only, and z-10 is load-bearing.
 
-          The bar overlaps the band by half its height. A positioned
-          element paints above its static siblings regardless of DOM
-          order, so the moment the band above gained `relative` for the
-          backdrop, it started painting over the top half of this bar —
-          cutting the field and its text clean in two. Positioning the
-          bar too, with a z-index, puts the order back under control
-          instead of leaving it to which element happens to be
-          positioned.
+          Half-overlapping the band works for a short horizontal bar.
+          Stacked on a phone the bar is about 200px tall, so pulling it
+          up 32px put the green edge straight through its middle, which
+          reads as a mistake rather than a flourish. Below sm it sits
+          under the band instead, with the band's own padding tightened
+          to suit — it no longer has a bar hanging into it.
+
+          z-10 stays because of the overlap that remains: a positioned
+          element paints above its static siblings whatever the DOM
+          order, so when the band gained `relative` for the backdrop it
+          began painting over the top half of this bar.
         */}
-        <div className="relative z-10 mx-auto -mt-8 w-full max-w-[1500px] px-4 sm:px-6 lg:px-8">
+        <div className="relative z-10 mx-auto mt-5 w-full max-w-[1500px] px-4 sm:-mt-8 sm:px-6 lg:px-8">
           <Form
             action="/search"
             role="search"

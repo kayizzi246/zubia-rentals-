@@ -20,23 +20,31 @@
     heading are obviously the same colour rather than three decisions.
 
     Every pair below was measured, not judged by eye:
-      white on primary        7.59:1
-      white on primary-dark  10.97:1
-      primary on white        7.59:1
-      primary on surface      7.04:1
-      primary on primary-tint 6.73:1
+      white on primary        5.67:1
+      white on primary-dark   9.88:1
+      primary on white        5.67:1
+      primary on surface      5.38:1
+      primary on primary-tint 5.16:1
       ink on white           15.45:1
       ink on action           4.85:1
       subtle on white         5.62:1
-      mint on primary-dark    5.38:1
+      mint on primary-dark    5.93:1
+
+    The primary is a shade off the green that was supplied, and the
+    difference is the whole reason this table exists. The brighter
+    #228F22 measures 4.18:1 against white — under the 4.5 AA needs, so
+    every white button label and every green link on the site would
+    have been below the line. Darkening it until it cleared, then
+    lifting the tints so primary text still reads on them, lands here.
+    Same hue, legible.
 
     Note the action row: amber takes ink text, not white. White on this
     amber is 3.19:1 and fails. A button nobody can read is not a button.
   */
-  --zubia-primary: #375d2d;      /* Brand, links, trust marks           */
-  --zubia-primary-dark: #284320; /* Hovers, nav, deep panels            */
+  --zubia-primary: #1c771d;      /* Brand, links, trust marks           */
+  --zubia-primary-dark: #124e13; /* Hovers, nav, deep panels            */
   --zubia-ink: #10291f;          /* Wordmark, headlines, key text       */
-  --zubia-mint: #9dbf92;         /* Accents on the dark green panels    */
+  --zubia-mint: #9bd79c;         /* Accents on the dark green panels    */
   --zubia-gray: #5c6b62;         /* Taglines, secondary text            */
 
   /*
@@ -68,8 +76,8 @@
     green, which is the same mistake in the other direction.
   */
   --zubia-subtle: #5c6b62;
-  --zubia-surface: #f5f7f3;
-  --zubia-line: #e5e9e1;
+  --zubia-surface: #f6faf6;
+  --zubia-line: #e4eee4;
 
   --background: #ffffff;
   --foreground: var(--zubia-ink);
@@ -89,19 +97,19 @@
   --border: var(--zubia-line);
   --input: var(--zubia-line);
   --ring: var(--zubia-primary);
-  --chart-1: #375d2d;
-  --chart-2: #284320;
+  --chart-1: #1c771d;
+  --chart-2: #124e13;
   --chart-3: #10291f;
-  --chart-4: #9dbf92;
+  --chart-4: #9bd79c;
   --chart-5: #d97706;
   --radius: 0.75rem;
   --sidebar: var(--zubia-ink);
-  --sidebar-foreground: #dfe8da;
+  --sidebar-foreground: #dceadd;
   --sidebar-primary: var(--zubia-primary);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1f3519;
+  --sidebar-accent: #133f14;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #35502b;
+  --sidebar-border: #1e5a1f;
   --sidebar-ring: var(--zubia-mint);
 }
 
@@ -111,14 +119,14 @@
     second name for primary-dark and for ink, and two names for one
     colour is how a palette drifts apart.
   */
-  --color-primary-dark: #284320;
+  --color-primary-dark: #124e13;
   --color-ink: #10291f;
   /* Greens-in-the-grey - keep in step with the --zubia-* values above. */
   --color-subtle: #5c6b62;
-  --color-surface: #f5f7f3;
-  --color-line: #e5e9e1;
+  --color-surface: #f6faf6;
+  --color-line: #e4eee4;
   /* Derived from the primary, for accents on the dark green panels. */
-  --color-mint: #9dbf92;
+  --color-mint: #9bd79c;
 
   /*
     The action colour. Buttons and nothing else — see the note on
@@ -137,11 +145,11 @@
     primary, and two greens that close together read as one colour
     applied inconsistently. It is gone; trust marks use the primary.
   */
-  --color-primary-tint: #edf3ea;
+  --color-primary-tint: #edf7ed;
   --color-clay: #a8441f;
   --color-clay-tint: #fbf1ec;
   /* A soft band that separates from white without going to ink. */
-  --color-sand: #eff2ea;
+  --color-sand: #eef5ee;
 
   /* Semantic only (pending status, caution notes) - not a brand colour. */
   --color-warning: #b45309;
