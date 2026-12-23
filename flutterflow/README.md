@@ -49,13 +49,29 @@ the package …` for any that is missing from the box of a widget that
 imports it, and FlutterFlow will not tell you which widget — so when
 that error appears, check this table rather than guessing.
 
-- **`google_fonts` goes in all four boxes.** Every widget calls
-  `GoogleFonts.geist` in its own `_font()`; they cannot share one,
-  because FlutterFlow compiles each custom widget separately.
+- **`google_fonts` goes in all four boxes.** Every widget has its own
+  `_font()`; they cannot share one, because FlutterFlow compiles each
+  custom widget separately.
 
   It fetches Geist once and caches it on the device. A cold first
   launch with no network falls back to the system font for that
   session and picks Geist up next time — legible, not blank.
+
+  > **The code calls `GoogleFonts.getFont('Geist')`, not
+  > `GoogleFonts.geist`. Leave it that way.** `GoogleFonts.geist` is a
+  > generated static member that only exists in versions of the package
+  > regenerated since Geist was published. FlutterFlow resolved an older
+  > one and the build died at compile time on all four widgets:
+  >
+  > ```
+  > Error: Member not found: 'GoogleFonts.geist'.
+  > ```
+  >
+  > `getFont()` takes the family as a string, so it compiles against any
+  > version. If the version FlutterFlow resolves has no Geist in its
+  > manifest it throws at runtime, and `_font()` catches that and hands
+  > back the system font instead — the app still runs, it just looks
+  > like it did before Geist. Pin `^9.0.0` if you want the real thing.
 
 - **`url_launcher` needs one line of Android config** that pub cannot
   add for you. Without it `launchUrl` returns false on Android 11 and
@@ -88,6 +104,23 @@ The rest:
 > `ll.LatLng` throughout; keep it that way.
 - **`flutter_secure_storage` goes in `ZubiaProfile`'s box.** It is not
   interchangeable with `shared_preferences` — see §5.
+
+### Dart version: no repeated `_` parameters
+
+FlutterFlow compiles with an older Dart than a current local SDK.
+Dart 3.7 allowed several parameters in one signature to all be named
+`_`; before that it is a redeclaration error:
+
+```
+Error: '_' is already declared in this scope.
+  placeholder: (_, _) => const ColoredBox(color: _tile),
+```
+
+So these files use `(_, __)` and `(_, __, ___)` throughout. A modern
+`dart analyze` will suggest "Unnecessary use of multiple underscores.
+Try using '_'" — **ignore it, and do not apply that fix.** It is
+correct for the SDK on your machine and it breaks the FlutterFlow
+build.
 
 ### Before real users: your own map tiles
 

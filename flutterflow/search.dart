@@ -293,6 +293,10 @@ double _trackingFor(double s) {
   return 0.0;
 }
 
+/// Whether the resolved google_fonts actually carries Geist. Null
+/// until the first call has found out. See _font below.
+bool? _geistAvailable;
+
 TextStyle _font(
   double size, {
   FontWeight weight = FontWeight.w400,
@@ -300,15 +304,44 @@ TextStyle _font(
   double height = 1.3,
 }) {
   final s = size * _ui;
-  // GoogleFonts.geist returns a TextStyle with the family already set,
-  // so everything else is passed straight through to it.
-  return GoogleFonts.geist(
+
+  final base = TextStyle(
     fontSize: s,
     fontWeight: weight,
     color: color,
     height: height,
     letterSpacing: s * _trackingFor(s),
   );
+
+  /*
+    getFont('Geist'), not GoogleFonts.geist.
+
+    GoogleFonts.geist is a generated static member, and it only exists
+    in versions of google_fonts new enough to have been regenerated
+    since Geist was published. FlutterFlow resolves its own version,
+    which was older, so the build failed outright with "Member not
+    found: 'GoogleFonts.geist'" - not at runtime, at compile time, on
+    all four widgets at once.
+
+    getFont() takes the family as a string and looks it up in the
+    manifest, so this compiles against any version. If the resolved
+    version's manifest has no Geist it throws, and the catch hands
+    back the same TextStyle without a family - the system font, which
+    is what the app looked like before Geist anyway. A wrong-looking
+    font is a far smaller problem than an app that will not build.
+
+    The answer is remembered rather than thrown and caught on every
+    string drawn on every frame.
+  */
+  if (_geistAvailable == false) return base;
+  try {
+    final styled = GoogleFonts.getFont('Geist', textStyle: base);
+    _geistAvailable = true;
+    return styled;
+  } catch (_) {
+    _geistAvailable = false;
+    return base;
+  }
 }
 
 TextStyle _title(double size,
@@ -1789,7 +1822,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
         controller: controller,
         padding: EdgeInsets.fromLTRB(_padH, 0, _padH, bottom),
         itemCount: 4,
-        separatorBuilder: (_, _) => const SizedBox(height: 14),
+        separatorBuilder: (_, __) => const SizedBox(height: 14),
         itemBuilder: (_, i) {
           if (i == 0) return _sheetHead();
           return Column(
@@ -1853,7 +1886,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
       controller: controller,
       padding: EdgeInsets.fromLTRB(_padH, 0, _padH, bottom),
       itemCount: _listings.length + 1,
-      separatorBuilder: (_, _) => const SizedBox(height: 14),
+      separatorBuilder: (_, __) => const SizedBox(height: 14),
       itemBuilder: (_, i) =>
           i == 0 ? _sheetHead() : _card(_listings[i - 1]),
     );
@@ -1953,8 +1986,8 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                       imageUrl: photos.first,
                       fit: BoxFit.cover,
                       memCacheWidth: 900,
-                      placeholder: (_, _) => const ColoredBox(color: _tile),
-                      errorWidget: (_, _, _) => const ColoredBox(
+                      placeholder: (_, __) => const ColoredBox(color: _tile),
+                      errorWidget: (_, __, ___) => const ColoredBox(
                         color: _tile,
                         child: Icon(Icons.image_not_supported_outlined,
                             color: _light, size: 28),
@@ -1993,7 +2026,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                     top: 2,
                     child: ListenableBuilder(
                       listenable: _SavedStore(),
-                      builder: (_, _) {
+                      builder: (_, __) {
                         final saved = _SavedStore().isSaved(l.id);
                         return _Press(
                           scale: 0.82,
