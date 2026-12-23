@@ -2,11 +2,12 @@
 
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { canAgent } from "@/lib/auth/agent";
+import { canAgent, owns } from "@/lib/auth/agent";
 import { getSessionUser } from "@/lib/auth/session";
+import { findExtra } from "@/lib/billing/extras";
 import { isPesapalConfigured, submitOrder } from "@/lib/billing/pesapal";
 import { db, isDatabaseConfigured } from "@/lib/db";
-import { payments, plans, users } from "@/lib/db/schema";
+import { listings, payments, plans, users } from "@/lib/db/schema";
 
 /*
   Start a plan purchase.
@@ -119,5 +120,105 @@ export async function startPlanCheckout(
   }
 
   // Pesapal hosts the payment page; this leaves our site.
+  redirect(redirectUrl);
+}
+
+
+/*
+  Buy a one-off extra for a listing.
+
+  Three checks again, and the ownership one is the point: the listing
+  id comes from the browser, so without it anyone could boost somebody
+  else's listing — or, worse, pay to have a rival's title checked and
+  learn the result.
+
+  The price comes from lib/billing/extras.ts, never from the form.
+*/
+export async function startExtraCheckout(
+  _prev: CheckoutResult | null,
+  formData: FormData,
+): Promise<CheckoutResult> {
+  if (!isDatabaseConfigured()) {
+    return { ok: false, message: "Payments aren't connected yet." };
+  }
+  if (!isPesapalConfigured()) {
+    return {
+      ok: false,
+      message: "Card and Mobile Money payment isn't switched on yet.",
+    };
+  }
+
+  const user = await getSessionUser();
+  if (!user) redirect("/sign-in");
+  if (!canAgent(user.role, "billing.own.manage")) {
+    return { ok: false, message: "Extras are for agent accounts." };
+  }
+
+  const extra = findExtra(String(formData.get("extraId") ?? ""));
+  if (!extra) return { ok: false, message: "That extra isn't available." };
+
+  const listingId = String(formData.get("listingId") ?? "");
+  const [listing] = await db
+    .select({ id: listings.id, ownerId: listings.ownerId, title: listings.title })
+    .from(listings)
+    .where(eq(listings.id, listingId))
+    .limit(1);
+
+  if (!listing || !owns(user.id, listing)) {
+    return { ok: false, message: "That listing isn't yours." };
+  }
+
+  const [profile] = await db
+    .select({ phone: users.phone, email: users.email, name: users.fullName })
+    .from(users)
+    .where(eq(users.id, user.id))
+    .limit(1);
+
+  const [created] = await db
+    .insert(payments)
+    .values({
+      userId: user.id,
+      purchase: extra.kind,
+      listingId: listing.id,
+      amountUgx: extra.priceUgx,
+      currency: "UGX",
+      status: "pending",
+      provider: "pesapal",
+      // Which extra this buys, read back at fulfilment rather than
+      // trusted from the return URL.
+      providerPayload: { extraId: extra.id },
+    })
+    .returning({ id: payments.id });
+
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
+  let redirectUrl: string;
+  try {
+    const order = await submitOrder({
+      id: created.id,
+      amount: extra.priceUgx,
+      currency: "UGX",
+      description: `Zubia ${extra.name}`,
+      callbackUrl: `${site}/account/billing/return`,
+      email: profile?.email ?? null,
+      phone: profile?.phone ?? null,
+      firstName: profile?.name?.split(" ")[0] ?? null,
+      lastName: profile?.name?.split(" ").slice(1).join(" ") || null,
+    });
+    redirectUrl = order.redirectUrl;
+    await db
+      .update(payments)
+      .set({ providerRef: order.orderTrackingId })
+      .where(eq(payments.id, created.id));
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Couldn't reach Pesapal.";
+    await db
+      .update(payments)
+      .set({ status: "failed", failureReason: message })
+      .where(eq(payments.id, created.id));
+    return { ok: false, message };
+  }
+
   redirect(redirectUrl);
 }

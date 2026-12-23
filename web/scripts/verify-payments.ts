@@ -17,11 +17,12 @@ import { db } from "../lib/db";
 import { applyTransaction } from "../lib/billing/fulfil";
 import type { TransactionStatus } from "../lib/billing/pesapal";
 import { ENTITLING_SUBSCRIPTION_STATUSES } from "../lib/db/enums";
-import { payments, subscriptions, users } from "../lib/db/schema";
+import { listings, payments, subscriptions, users } from "../lib/db/schema";
+import { rowToListing } from "../lib/db/rows";
 import { entitlementsFor } from "../lib/billing/entitlements";
 
 const EMAIL = "verify-pay@example.test";
-const TRACKING_IDS = ["trk-1","trk-2","trk-3","trk-4","trk-5","trk-6","trk-7","trk-x"];
+const TRACKING_IDS = ["trk-1","trk-2","trk-3","trk-4","trk-5","trk-6","trk-7","trk-x","trk-b1","trk-b2","trk-b3","trk-t1"];
 let pass = 0, fail = 0;
 function check(name: string, ok: boolean, extra = "") {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? " — " + extra : ""}`);
@@ -129,6 +130,62 @@ async function main() {
   out = await applyTransaction("trk-x", async () => status({ merchantReference: "does-not-exist" }));
   check("unknown order reports unknown", out.kind === "unknown");
 
+  // ---- Extras -------------------------------------------------------
+  const LID = "zb-paytest";
+  await db.delete(listings).where(eq(listings.id, LID));
+  await db.insert(listings).values({
+    id: LID, type: "rent", title: "Boost test listing", priceUgx: 800000,
+    area: "Ntinda", district: "Kampala", sizeDecimals: "25", tenure: "mailo",
+    description: "A listing used by the payment verification script.",
+    status: "approved", ownerId: u.id, sellerName: "Pay Tester",
+    sellerType: "agency", photos: [],
+  });
+
+  async function newExtra(extraId: string, kind: "boost" | "title_check", amount: number) {
+    const [p] = await db.insert(payments).values({
+      userId: u.id, purchase: kind, listingId: LID, amountUgx: amount,
+      currency: "UGX", status: "pending", provider: "pesapal",
+      providerPayload: { extraId },
+    }).returning({ id: payments.id });
+    return p.id;
+  }
+  const boostOf = async () =>
+    (await db.select({ b: listings.boostedUntil }).from(listings).where(eq(listings.id, LID)))[0].b;
+
+  // 10. A boost sets boosted_until.
+  const b1 = await newExtra("boost_7", "boost", 25000);
+  out = await applyTransaction("trk-b1", async () => status({ amount: 25000, merchantReference: b1 }));
+  check("boost payment reports paid", out.kind === "paid" && out.purchase === "boost");
+  const after7 = await boostOf();
+  const days7 = after7 ? Math.round((after7.getTime() - Date.now()) / 864e5) : 0;
+  check("7-day boost sets boosted_until", days7 === 7, `${days7} days`);
+
+  // 11. A second boost extends rather than restarts.
+  const b2 = await newExtra("boost_14", "boost", 40000);
+  out = await applyTransaction("trk-b2", async () => status({ amount: 40000, merchantReference: b2 }));
+  const after21 = await boostOf();
+  const days21 = after21 ? Math.round((after21.getTime() - Date.now()) / 864e5) : 0;
+  check("a second boost extends, not restarts", days21 === 21, `${days21} days`);
+
+  // 12. A live boost makes the listing read as featured.
+  const [lrow] = await db.select().from(listings).where(eq(listings.id, LID));
+  check("boosted listing reads as featured", rowToListing(lrow).featured === true);
+
+  // 13. Paying for a title check must NOT set the badge.
+  const t1 = await newExtra("title_check", "title_check", 120000);
+  out = await applyTransaction("trk-t1", async () => status({ amount: 120000, merchantReference: t1 }));
+  check("title check reports paid", out.kind === "paid" && out.purchase === "title_check");
+  const [after] = await db.select({ tc: listings.titleChecked }).from(listings).where(eq(listings.id, LID));
+  check("paying does NOT set the title-checked badge", after.tc === false);
+
+  // 14. Underpaying a boost grants nothing.
+  const b3 = await newExtra("boost_30", "boost", 70000);
+  const beforeUnder = await boostOf();
+  out = await applyTransaction("trk-b3", async () => status({ amount: 100, merchantReference: b3 }));
+  check("underpaid boost is refused", out.kind === "mismatch");
+  check("underpaid boost changes nothing", (await boostOf())?.getTime() === beforeUnder?.getTime());
+
+  await db.delete(listings).where(eq(listings.id, LID));
   await db.delete(payments).where(eq(payments.userId, u.id));
   await db.delete(users).where(eq(users.id, u.id));
   console.log(`\n${pass} passed, ${fail} failed.`);

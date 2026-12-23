@@ -1,8 +1,9 @@
 import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/db/enums";
-import { payments, plans, subscriptions } from "@/lib/db/schema";
+import { ENTITLING_SUBSCRIPTION_STATUSES, type PurchaseKind } from "@/lib/db/enums";
+import { listings, payments, plans, subscriptions } from "@/lib/db/schema";
+import { findExtra } from "./extras";
 import {
   getTransactionStatus,
   type TransactionStatus,
@@ -40,7 +41,7 @@ import {
 */
 
 export type FulfilOutcome =
-  | { kind: "paid"; planName: string | null }
+  | { kind: "paid"; planName: string | null; purchase: PurchaseKind }
   | { kind: "pending" }
   | { kind: "failed"; reason: string }
   | { kind: "reversed" }
@@ -116,7 +117,7 @@ export async function applyTransaction(
           .where(eq(subscriptions.id, payment.subscriptionId))
           .limit(1)
       : [];
-    return { kind: "paid", planName: plan?.name ?? null };
+    return { kind: "paid", planName: plan?.name ?? null, purchase: payment.purchase };
   }
   if (payment.status === "refunded") return { kind: "reversed" };
 
@@ -203,7 +204,60 @@ export async function applyTransaction(
 
     if (claimed.length === 0) return; // someone else got there first
 
-    if (payment.purchase !== "subscription" || !payment.userId) return;
+    if (!payment.userId) return;
+
+    /*
+      A boost is placement, and placement is something the database can
+      grant on its own. It extends from whatever is later: the existing
+      boost, or now. Buying a second week while the first is running
+      should add a week, not restart one.
+    */
+    if (payment.purchase === "boost" && payment.listingId) {
+      const extraId = (payment.providerPayload as { extraId?: string } | null)
+        ?.extraId;
+      const extra = extraId ? findExtra(extraId) : undefined;
+      if (!extra?.days) return;
+
+      const [listing] = await t
+        .select({ boostedUntil: listings.boostedUntil })
+        .from(listings)
+        .where(eq(listings.id, payment.listingId))
+        .limit(1);
+
+      const now = new Date();
+      const from =
+        listing?.boostedUntil && listing.boostedUntil > now
+          ? listing.boostedUntil
+          : now;
+      const until = new Date(from.getTime() + extra.days * 864e5);
+
+      await t
+        .update(listings)
+        .set({ boostedUntil: until })
+        .where(eq(listings.id, payment.listingId));
+      planName = extra.name;
+      return;
+    }
+
+    /*
+      A title check is NOT granted here, and that is deliberate.
+
+      titleChecked means "Zubia searched this title at the land
+      registry". Setting it because somebody paid would make the badge
+      a receipt rather than a finding, and the whole site is built on
+      that badge meaning something. Buyers are told to trust it.
+
+      What the payment buys is the search. The succeeded payments row,
+      with its listing_id, IS the order: somebody at Zubia does the
+      search and sets the badge from the admin, or refunds it if the
+      title does not check out.
+    */
+    if (payment.purchase === "title_check") {
+      planName = "Title check";
+      return;
+    }
+
+    if (payment.purchase !== "subscription") return;
 
     const planId = (payment.providerPayload as { planId?: string } | null)
       ?.planId;
@@ -266,5 +320,5 @@ export async function applyTransaction(
     }
   });
 
-  return { kind: "paid", planName };
+  return { kind: "paid", planName, purchase: payment.purchase };
 }

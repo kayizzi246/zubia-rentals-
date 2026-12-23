@@ -47,7 +47,21 @@ export function rowToListing(row: ListingDbRow): Listing {
     tenure: row.tenure,
     titleChecked: row.titleChecked,
     sellerType: row.sellerType,
-    featured: row.featured,
+    /*
+      A live boost IS featured.
+
+      Everything downstream — the search sort, the clay map pin, the
+      badge on the card — already keys off this one field, so a boost
+      that did not feed it would be a boost in name only: paid for,
+      recorded, and invisible.
+
+      Read as "is it live right now" rather than trusted as a flag,
+      because nothing clears boosted_until when it lapses. The date is
+      the truth.
+    */
+    featured:
+      row.featured ||
+      (row.boostedUntil !== null && row.boostedUntil > new Date()),
     photos: row.photos ?? [],
     sellerName: row.sellerName,
     sellerPhone: row.sellerPhone,

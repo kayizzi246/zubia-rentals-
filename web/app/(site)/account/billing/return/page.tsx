@@ -23,19 +23,29 @@ export const instant = false;
 
 function View({ outcome }: { outcome: FulfilOutcome }) {
   switch (outcome.kind) {
-    case "paid":
+    case "paid": {
+      /*
+        Worded by what was bought. A title check in particular must not
+        read as "done" -- the badge appears when somebody at Zubia has
+        actually searched the registry, not when the money arrives.
+      */
+      const body =
+        outcome.purchase === "boost"
+          ? `${outcome.planName ?? "Your boost"} is live. Your listing is at the top of search now.`
+          : outcome.purchase === "title_check"
+            ? "We'll search the title at the land registry and add the badge to your listing once it checks out. We'll be in touch either way."
+            : outcome.planName
+              ? `You're on ${outcome.planName}. You can start listing now.`
+              : "Your payment went through.";
       return (
         <Shell
           icon={<CheckCircle2 className="size-8 text-primary" />}
-          title="Payment received"
-          body={
-            outcome.planName
-              ? `You're on ${outcome.planName}. You can start listing now.`
-              : "Your payment went through."
-          }
+          title={outcome.purchase === "title_check" ? "Title check ordered" : "Payment received"}
+          body={body}
           cta={{ href: "/account/listings", label: "Go to my listings" }}
         />
       );
+    }
     case "pending":
       return (
         <Shell

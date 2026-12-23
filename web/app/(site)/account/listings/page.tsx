@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { Plus } from "lucide-react";
+import { ListingExtras } from "@/components/account/ListingExtras";
 import { WithdrawButton } from "@/components/account/WithdrawButton";
 import { canAgent } from "@/lib/auth/agent";
 import { getSessionUser } from "@/lib/auth/session";
 import { entitlementsFor } from "@/lib/billing/entitlements";
 import { db, isDatabaseConfigured } from "@/lib/db";
-import { listings } from "@/lib/db/schema";
+import { listings, payments } from "@/lib/db/schema";
 import { formatListingPrice } from "@/lib/format";
 
 export const metadata: Metadata = { title: "My listings | Zubia" };
@@ -82,6 +83,28 @@ export default async function MyListingsPage({
         .orderBy(desc(listings.createdAt))
         .limit(200)
     : [];
+
+  /*
+    Title checks already paid for. Read from payments rather than a
+    column on listings: the payment IS the order, and a second place to
+    record it is a second place for the two to disagree.
+  */
+  const orderedTitleChecks = new Set(
+    isDatabaseConfigured() && rows.length > 0
+      ? (
+          await db
+            .select({ listingId: payments.listingId })
+            .from(payments)
+            .where(
+              and(
+                eq(payments.userId, user.id),
+                eq(payments.purchase, "title_check"),
+                eq(payments.status, "succeeded"),
+              ),
+            )
+        ).map((p) => p.listingId)
+      : [],
+  );
 
   const live = rows.filter((r) =>
     (["pending", "approved"] as string[]).includes(r.status),
@@ -192,6 +215,18 @@ export default async function MyListingsPage({
                   )}
                   {l.status !== "archived" && <WithdrawButton id={l.id} />}
                 </div>
+
+                {/* Paid extras only make sense on a listing buyers can
+                    actually see — boosting something in review puts it
+                    at the top of nothing. */}
+                {l.status === "approved" && (
+                  <ListingExtras
+                    listingId={l.id}
+                    boostedUntil={l.boostedUntil}
+                    titleChecked={l.titleChecked}
+                    titleCheckOrdered={orderedTitleChecks.has(l.id)}
+                  />
+                )}
               </li>
             );
           })}

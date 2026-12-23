@@ -89,7 +89,7 @@ const PLANS = [
 const EXTRAS = [
   {
     name: "Boost a listing",
-    body: "Show your listing at the top of search and on the home page.",
+    body: "Show your listing at the top of search and on the home page. Buy it from My listings — a boost attaches to one listing, so it is bought where you can say which.",
     price: "From UGX 25,000",
     unit: "25,000 / 7 days · 40,000 / 14 days · 70,000 / 30 days",
     icon: Rocket,
@@ -97,7 +97,7 @@ const EXTRAS = [
   },
   {
     name: "Title check",
-    body: "We search the title at the land registry and add a “Title checked” badge to your listing.",
+    body: "We search the title at the land registry and add a “Title checked” badge once it checks out. Order it from My listings. Paying buys the search, not the badge.",
     price: "UGX 120,000",
     unit: "per title",
     icon: FileSearch,
