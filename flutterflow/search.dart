@@ -718,10 +718,28 @@ class _Listing {
   /// the world sets it.
   String get facts {
     if (isRent) {
+      /*
+        The bedroom count only when the unit type does not already
+        carry it.
+
+        The server's labels for rentals are things like "Bedsitter",
+        "Single room" and "2 bedrooms" - that last one states the
+        count, so adding it again printed
+        "2 bedrooms  |  Self-contained  |  2 bd" on the card. Spotted
+        on screen, not in the code: it reads perfectly in the source.
+
+        Tested on the label rather than on the unit code, because the
+        labels are served and can be reworded without a release - a
+        list of codes here would quietly stop matching the day one of
+        them changed.
+      */
+      final labelHasCount =
+          unitLabel != null && RegExp(r'\d').hasMatch(unitLabel!);
+
       return <String>[
         if (unitLabel != null) unitLabel!,
         if (selfContained == true) 'Self-contained',
-        if (bedrooms != null) '$bedrooms bd',
+        if (bedrooms != null && !labelHasCount) '$bedrooms bd',
       ].join('  |  ');
     }
     return <String>[
