@@ -193,15 +193,20 @@ Color get _mapBackdrop => switch (_mapStyle) {
 //  FlutterFlow compiles each one on its own and they cannot share a
 //  constant.
 //
+//    live        https://zubia-rentals.vercel.app   <- the default
 //    local dev   http://localhost:3000   <- what "npm run dev" serves
 //    Android emulator talking to your laptop:  http://10.0.2.2:3000
-//    live        https://zubia.ug
 //
-//  3000, not 3001. next dev serves 3000 unless something already has
-//  it, so the old default pointed at a port nothing was listening on
-//  and every screen in the app opened on its network error state.
+//  The default is the deployed site, not localhost, because a phone
+//  cannot reach your laptop's localhost - on a real device every
+//  screen would open on its network error state. Point it at
+//  localhost only while you are running the app on this machine, and
+//  put it back before you build anything anyone else will install.
+//
+//  When you move to your own domain, this is the line - in all four
+//  widgets.
 // ═══════════════════════════════════════════════════════════════
-const String _apiBase = 'http://localhost:3000';
+const String _apiBase = 'https://zubia-rentals.vercel.app';
 
 // The listing type Search opens on travels in `ZubiaSearch.openType` —
 // a static on the widget class, declared further down. See the note in

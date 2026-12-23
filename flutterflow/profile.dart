@@ -19,10 +19,22 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 // ═══════════════════════════════════════════════════════════════
 //  WHERE THE WEB APP LIVES
 //
-//  The one line to change when you deploy. Must match the value in
-//  home.dart, search.dart, listing.dart and saved.dart.
+//  The one line to change when you deploy. The same value has to be
+//  in all four widgets - search, listing, saved and profile - because
+//  FlutterFlow compiles each one on its own and they cannot share a
+//  constant.
+//
+//    live        https://zubia-rentals.vercel.app   <- the default
+//    local dev   http://localhost:3000   <- what "npm run dev" serves
+//    Android emulator talking to your laptop:  http://10.0.2.2:3000
+//
+//  The default is the deployed site, not localhost, because a phone
+//  cannot reach your laptop's localhost - on a real device every
+//  screen would open on its network error state. Point it at
+//  localhost only while you are running the app on this machine, and
+//  put it back before you build anything anyone else will install.
 // ═══════════════════════════════════════════════════════════════
-const String _apiBase = 'http://localhost:3000';
+const String _apiBase = 'https://zubia-rentals.vercel.app';
 
 // ═══════════════════════════════════════════════════════════════
 //  TOKENS — identical in home, search, listing, saved and profile.

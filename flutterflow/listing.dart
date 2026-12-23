@@ -20,10 +20,22 @@ import 'package:url_launcher/url_launcher.dart';
 // ═══════════════════════════════════════════════════════════════
 //  WHERE THE WEB APP LIVES
 //
-//  The one line to change when you deploy. Must match the value in
-//  home.dart, search.dart, saved.dart and profile.dart.
+//  The one line to change when you deploy. The same value has to be
+//  in all four widgets - search, listing, saved and profile - because
+//  FlutterFlow compiles each one on its own and they cannot share a
+//  constant.
+//
+//    live        https://zubia-rentals.vercel.app   <- the default
+//    local dev   http://localhost:3000   <- what "npm run dev" serves
+//    Android emulator talking to your laptop:  http://10.0.2.2:3000
+//
+//  The default is the deployed site, not localhost, because a phone
+//  cannot reach your laptop's localhost - on a real device every
+//  screen would open on its network error state. Point it at
+//  localhost only while you are running the app on this machine, and
+//  put it back before you build anything anyone else will install.
 // ═══════════════════════════════════════════════════════════════
-const String _apiBase = 'http://localhost:3000';
+const String _apiBase = 'https://zubia-rentals.vercel.app';
 
 // The listing to show travels in `ZubiaListing.openId` — a static on
 // the widget class, declared further down.
@@ -390,8 +402,12 @@ class _Listing {
   String? get unitLabel => json['unitLabel'] as String?;
 
   bool? get ownKitchen => json['ownKitchen'] as bool?;
-  String? get water => json['water'] as String?;
-  String? get power => json['power'] as String?;
+  /// Water and power in the server's words, not ours. Writing the
+  /// mapping out here would have printed "piped inside" and "own yaka"
+  /// where the website says "Tap inside" and "Own Yaka meter" - the
+  /// codes are not what you would guess from the labels.
+  String? get waterLabel => json['waterLabel'] as String?;
+  String? get powerLabel => json['powerLabel'] as String?;
   bool? get fenced => json['fenced'] as bool?;
 
   /// "Listed 33 days ago". toLocal() first: the server sends UTC, and
@@ -1209,8 +1225,8 @@ class _ZubiaListingState extends State<ZubiaListing> {
             : Icons.pending_outlined,
         l.titleChecked ? 'Title checked' : 'Title not checked yet',
       ),
-      if (l.water != null) (Icons.water_drop_outlined, _waterLabel(l.water!)),
-      if (l.power != null) (Icons.bolt_outlined, _powerLabel(l.power!)),
+      if (l.waterLabel != null) (Icons.water_drop_outlined, l.waterLabel!),
+      if (l.powerLabel != null) (Icons.bolt_outlined, l.powerLabel!),
       if (l.fenced == true) (Icons.fence_outlined, 'Fenced compound'),
     ];
 
@@ -1278,28 +1294,6 @@ class _ZubiaListingState extends State<ZubiaListing> {
       ],
     );
   }
-
-  /// The server sends codes for these two; /meta sends the words. The
-  /// words are not fetched for one line on one page, so the mapping is
-  /// here - and anything unrecognised falls through to the code with
-  /// its underscores stripped rather than vanishing.
-  String _waterLabel(String v) => switch (v) {
-        'piped' => 'Piped water',
-        'borehole' => 'Borehole',
-        'tank' => 'Water tank',
-        'well' => 'Well',
-        _ => v.replaceAll('_', ' '),
-      };
-
-  String _powerLabel(String v) => switch (v) {
-        'umeme' => 'Umeme (grid)',
-        'yaka' => 'Yaka prepaid',
-        'solar' => 'Solar',
-        'none' => 'No power connected',
-        _ => v.replaceAll('_', ' '),
-      };
-
-  // --- Enquire -----------------------------------------------------------
 
   /*
     The two things to do about a place, always on screen.

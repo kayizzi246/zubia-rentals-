@@ -9,6 +9,8 @@ import {
   UNIT_LABELS,
   UNIT_NOTES,
   BATHROOM_LABELS,
+  WATER_LABELS,
+  POWER_LABELS,
   BATHROOM_NOTES,
   VIEWING_FEE_WARNING,
 } from "@/lib/uganda";
@@ -84,6 +86,25 @@ export async function GET(
       ownKitchen: listing.ownKitchen ?? null,
       water: listing.water ?? null,
       power: listing.power ?? null,
+
+      /*
+        Water and power in words, beside the codes.
+
+        unitLabel and bathroomLabel were already sent this way and
+        these two were not, so a client showing them had to carry its
+        own copy of the mapping - and the codes are not what anyone
+        would guess from the outside: the water one is "piped_inside",
+        not "piped", and the power one is "own_yaka", not "yaka". A
+        hand-written mapping in the app would have printed "piped
+        inside" and "own yaka" on screens where the website says "Tap
+        inside" and "Own Yaka meter".
+
+        Serving them also means rewording either reaches the phone
+        without a store release, which is the whole reason /meta
+        serves the rest of the vocabulary.
+      */
+      waterLabel: listing.water ? WATER_LABELS[listing.water] : null,
+      powerLabel: listing.power ? POWER_LABELS[listing.power] : null,
       fenced: listing.fenced ?? null,
     },
 
