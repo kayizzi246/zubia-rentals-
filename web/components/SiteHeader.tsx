@@ -35,9 +35,15 @@ const RIGHT_LINKS = [
   Tracking tightens to -0.02em. Letterforms gain width as they gain
   weight, and at 900 the default spacing leaves the words looking
   loose and set apart rather than solid.
+
+  At 16px/900 the full row — four links, the logo, three more links
+  and the button — measures about 1040px. That is wider than the lg
+  breakpoint it used to appear at, so the desktop nav now starts at
+  xl and tablets between 1024 and 1280 get the menu button instead.
+  Overflowing navigation is worse than collapsed navigation.
 */
 const linkClass =
-  "flex min-h-11 items-center rounded-lg px-3.5 font-display text-[14px] font-black tracking-[-0.02em] text-ink transition-colors hover:bg-primary-tint hover:text-primary";
+  "flex min-h-11 items-center rounded-lg px-4 font-display text-[16px] font-black tracking-[-0.02em] text-ink transition-colors hover:bg-primary-tint hover:text-primary";
 
 export function SiteHeader() {
   return (
@@ -45,7 +51,7 @@ export function SiteHeader() {
       <div className="mx-auto grid h-16 max-w-[1500px] grid-cols-[1fr_auto_1fr] items-center px-4">
         {/* Left: main links on desktop, menu button on phones. */}
         <div className="flex items-center">
-          <nav aria-label="Browse" className="hidden items-center lg:flex">
+          <nav aria-label="Browse" className="hidden items-center xl:flex">
             {LEFT_LINKS.map((link) => (
               <Link key={link.label} href={link.href} className={linkClass}>
                 {link.label}
@@ -54,7 +60,7 @@ export function SiteHeader() {
           </nav>
 
           {/* <details> opens without JavaScript, so it works on slow phones. */}
-          <details className="group relative lg:hidden">
+          <details className="group relative xl:hidden">
             <summary
               aria-label="Menu"
               className="flex size-11 cursor-pointer list-none items-center justify-center rounded-lg hover:bg-surface [&::-webkit-details-marker]:hidden"
@@ -77,11 +83,11 @@ export function SiteHeader() {
         </div>
 
         <Link href="/" aria-label="Zubia home" className="flex items-center">
-          <ZubiaLogo markClassName="size-8" wordClassName="text-[24px]" />
+          <ZubiaLogo markClassName="size-9" wordClassName="text-[27px]" />
         </Link>
 
         <div className="flex items-center justify-end gap-1">
-          <nav aria-label="Account" className="hidden items-center lg:flex">
+          <nav aria-label="Account" className="hidden items-center xl:flex">
             {RIGHT_LINKS.map((link) => (
               <Link key={link.label} href={link.href} className={linkClass}>
                 {link.label}
@@ -99,7 +105,7 @@ export function SiteHeader() {
           */}
           <Link
             href="/pricing"
-            className="ml-2 flex min-h-11 items-center rounded-lg bg-action px-4 font-display text-sm font-black tracking-[-0.02em] text-ink transition-colors hover:bg-action-dark hover:text-white"
+            className="ml-2 flex min-h-11 items-center rounded-lg bg-action px-5 font-display text-[15px] font-black tracking-[-0.02em] text-ink transition-colors hover:bg-action-dark hover:text-white"
           >
             <span className="hidden sm:inline">List a property</span>
             <span className="sm:hidden">List</span>
