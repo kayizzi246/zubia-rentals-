@@ -22,6 +22,8 @@ import { UNIT_LABELS, UNIT_LOCAL_NAMES, UNIT_NOTES, UNIT_TYPES } from "@/lib/uga
 
 interface FilterBarProps {
   filters: SearchFilters;
+  /** Live count, so each panel can say what the selection yields. */
+  resultCount: number;
   onChange: (patch: Partial<SearchFilters>) => void;
   onClear: () => void;
 }
@@ -36,21 +38,44 @@ const TYPE_BUTTON_LABELS: Record<ListingType, string> = {
 // Small building blocks
 // ---------------------------------------------------------------------------
 
+/*
+  One filter panel: a titled header, a body that scrolls on its own,
+  and a footer that says what the current selection yields.
+
+  The bare panel this replaces had none of that. Filters apply as you
+  pick them, so the only way to find out whether a choice left you
+  with forty listings or none was to dismiss the panel and look. The
+  footer answers that in place, and doubles as the obvious way to
+  close -- a panel you can only leave by clicking off it is a panel
+  people poke at.
+
+  Clear sits in the header and only appears when the filter holds
+  something, so it never offers to undo nothing.
+*/
 function FilterButton({
   label,
+  title,
   active,
   icon,
   children,
-  width = "w-80",
+  width = 'w-80',
+  resultCount,
+  onClear,
 }: {
   label: string;
+  /** Heading inside the panel. Falls back to the trigger's label. */
+  title?: string;
   active: boolean;
   icon?: React.ReactNode;
   children: React.ReactNode;
   width?: string;
+  resultCount: number;
+  onClear?: () => void;
 }) {
+  const [open, setOpen] = useState(false);
+
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       {/*
         Pills, not rectangles. Every control on this bar is optional and
         independent, and a full radius is what says "chip you can pick
@@ -58,15 +83,15 @@ function FilterButton({
         row of nine where most people touch one or two.
       */}
       <PopoverTrigger
-        className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full border-2 px-4 text-sm font-semibold transition-colors data-[state=open]:border-primary ${
+        className={`group flex h-11 shrink-0 items-center gap-1.5 rounded-full border-2 px-4 text-sm font-semibold transition-colors data-[state=open]:border-primary ${
           active
-            ? "border-primary bg-primary/10 text-primary"
-            : "border-line bg-white text-ink hover:border-ink/40"
+            ? 'border-primary bg-primary/10 text-primary'
+            : 'border-line bg-white text-ink hover:border-ink/40'
         }`}
       >
         {icon}
         {label}
-        <ChevronDown className="size-4 opacity-70" />
+        <ChevronDown className="size-4 opacity-70 transition-transform duration-150 group-data-[state=open]:rotate-180" />
       </PopoverTrigger>
       {/*
         The dropdowns inside these panels render into a portal, so a
@@ -76,7 +101,7 @@ function FilterButton({
       */}
       <PopoverContent
         align="start"
-        className={`${width} p-4`}
+        className={`${width} overflow-hidden p-0`}
         onInteractOutside={(e) => {
           const target = e.target as HTMLElement | null;
           if (target?.closest("[data-slot='select-content']")) {
@@ -84,7 +109,39 @@ function FilterButton({
           }
         }}
       >
-        {children}
+        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+          <p className="text-[13px] font-bold text-ink">{title ?? label}</p>
+          {onClear && active && (
+            <button
+              type="button"
+              onClick={onClear}
+              className="-mr-1 rounded px-1.5 py-0.5 text-[12.5px] font-semibold text-primary hover:underline"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
+        {/*
+          Capped rather than left to grow. The tenure and district
+          lists are long enough to run past the bottom of a laptop
+          screen, which puts the footer somewhere you cannot reach.
+        */}
+        <div className="max-h-[min(60vh,420px)] overflow-y-auto px-4 py-3.5">
+          {children}
+        </div>
+
+        <div className="border-t border-line bg-surface p-2.5">
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="flex h-10 w-full items-center justify-center rounded-lg bg-action text-[14px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white"
+          >
+            {resultCount === 0
+              ? 'No listings match'
+              : `Show ${resultCount} ${resultCount === 1 ? 'listing' : 'listings'}`}
+          </button>
+        </div>
       </PopoverContent>
     </Popover>
   );
@@ -181,7 +238,7 @@ const COUNT_OPTIONS: { value: number | null; label: string }[] = [
 // The bar
 // ---------------------------------------------------------------------------
 
-export function FilterBar({ filters, onChange, onClear }: FilterBarProps) {
+export function FilterBar({ filters, resultCount, onChange, onClear }: FilterBarProps) {
   const [draft, setDraft] = useState(filters.q);
   const steps = PRICE_STEPS[filters.type];
   const isLand = filters.type === "land";
@@ -288,7 +345,13 @@ export function FilterBar({ filters, onChange, onClear }: FilterBarProps) {
       </form>
 
       {/* For sale / For rent / Land */}
-      <FilterButton label={TYPE_BUTTON_LABELS[filters.type]} active width="w-64">
+      <FilterButton
+        label={TYPE_BUTTON_LABELS[filters.type]}
+        title="What are you looking for"
+        active
+        width="w-64"
+        resultCount={resultCount}
+      >
         <ChoiceList
           options={LISTING_TYPES.map((t) => ({ value: t.value, label: TYPE_BUTTON_LABELS[t.value] }))}
           value={filters.type}
@@ -308,7 +371,15 @@ export function FilterBar({ filters, onChange, onClear }: FilterBarProps) {
       </FilterButton>
 
       {/* Price */}
-      <FilterButton label={priceLabel} active={priceLabel !== "Price"}>
+      <FilterButton
+        label={priceLabel}
+        title={filters.type === 'rent' ? 'Rent and move-in cost' : 'Price'}
+        active={priceLabel !== 'Price' || filters.maxMoveIn !== null}
+        resultCount={resultCount}
+        onClear={() =>
+          onChange({ minPrice: null, maxPrice: null, maxMoveIn: null })
+        }
+      >
         <Section title={filters.type === "rent" ? "Rent per month" : "Price range"}>
           <div className="flex items-center gap-2">
             <Dropdown
@@ -373,7 +444,14 @@ export function FilterBar({ filters, onChange, onClear }: FilterBarProps) {
         it self-contained?" rather than counting bathrooms.
       */}
       {isRent && (
-        <FilterButton label={roomLabel} active={roomLabel !== "Room type"} width="w-80">
+        <FilterButton
+          label={roomLabel}
+          title="Room type"
+          active={roomLabel !== 'Room type'}
+          width="w-80"
+          resultCount={resultCount}
+          onClear={() => onChange({ unit: null, selfContained: false })}
+        >
           <Section title="What kind of place?">
             <ChoiceList<UnitType | null>
               options={[
@@ -417,7 +495,14 @@ export function FilterBar({ filters, onChange, onClear }: FilterBarProps) {
 
       {/* Beds & baths stays for buying, where room counts are how people shop. */}
       {!isLand && !isRent && (
-        <FilterButton label={bedsLabel} active={bedsLabel !== "Beds & baths"} width="w-96">
+        <FilterButton
+          label={bedsLabel}
+          title="Beds & baths"
+          active={bedsLabel !== 'Beds & baths'}
+          width="w-96"
+          resultCount={resultCount}
+          onClear={() => onChange({ beds: null, baths: null })}
+        >
           <Section title="Bedrooms">
             <Segmented options={COUNT_OPTIONS} value={filters.beds} onPick={(beds) => onChange({ beds })} />
           </Section>
@@ -433,7 +518,14 @@ export function FilterBar({ filters, onChange, onClear }: FilterBarProps) {
         is left out of the rental search to keep it short.
       */}
       {!isRent && (
-        <FilterButton label={filters.tenure ? TENURE_LABELS[filters.tenure] : "Tenure"} active={!!filters.tenure} width="w-64">
+        <FilterButton
+          label={filters.tenure ? TENURE_LABELS[filters.tenure] : 'Tenure'}
+          title="Land tenure"
+          active={!!filters.tenure}
+          width="w-64"
+          resultCount={resultCount}
+          onClear={() => onChange({ tenure: null })}
+        >
           <ChoiceList<Tenure | null>
             options={[
               { value: null, label: "Any tenure" },
@@ -447,9 +539,14 @@ export function FilterBar({ filters, onChange, onClear }: FilterBarProps) {
 
       {/* More filters */}
       <FilterButton
-        label={moreCount ? `Filters (${moreCount})` : "Filters"}
+        label={moreCount ? `Filters (${moreCount})` : 'Filters'}
+        title="More filters"
         active={moreCount > 0}
         icon={<SlidersHorizontal className="size-4" />}
+        resultCount={resultCount}
+        onClear={() =>
+          onChange({ district: '', seller: null, titleChecked: false })
+        }
       >
         <Section title="District">
           <Dropdown

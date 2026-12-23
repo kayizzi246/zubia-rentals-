@@ -62,6 +62,7 @@ export function SearchView({ listings, filters }: SearchViewProps) {
       <div className="shrink-0 border-b border-line bg-white">
         <FilterBar
           filters={filters}
+          resultCount={results.length}
           onChange={update}
           onClear={() => update({ ...DEFAULT_FILTERS, type: filters.type, sort: filters.sort })}
         />
