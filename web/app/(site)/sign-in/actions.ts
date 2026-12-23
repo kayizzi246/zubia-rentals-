@@ -16,6 +16,7 @@ import {
 import { db, isDatabaseConfigured } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { normalizeUgPhone } from "@/lib/format";
+import { isGoogleConfigured, isSmsConfigured } from "@/lib/auth/providers";
 
 /*
   Accounts for the public site: saving listings and sending enquiries.
@@ -148,4 +149,93 @@ export async function signUpUser(
 export async function signOutUser() {
   if (isDatabaseConfigured()) await signOutCurrent();
   redirect("/");
+}
+
+/*
+  ───────────────────────────────────────────────────────────────
+  Google and SMS sign-in
+
+  These are the two methods the public site is moving to. Both are
+  stubs, and deliberately so: neither has a provider behind it yet,
+  and a sign-in form that looks like it sent you a code when nothing
+  was sent is worse than one that says it cannot.
+
+  Each returns the same "not set up" result until its provider is
+  configured. Wiring one means filling in the body below — the form
+  that calls it does not change.
+  ───────────────────────────────────────────────────────────────
+*/
+
+const SMS_NOT_SET_UP: AuthResult = {
+  ok: false,
+  message: "Sign in by SMS isn't set up yet.",
+};
+
+/**
+ * Step one: take a phone number and send a code to it.
+ *
+ * The number is normalised here rather than in the browser, because
+ * the browser's copy is a convenience and this one is the record.
+ *
+ * TODO(auth): generate a 6-digit code, store a hash of it against the
+ * number with a short expiry and an attempt counter, then hand it to
+ * the gateway. Hash it: a codes table in plaintext is a list of live
+ * credentials. Rate-limit per number and per IP, or this becomes a way
+ * to spend someone else's SMS credit.
+ */
+export async function startPhoneSignIn(
+  _prev: AuthResult | null,
+  formData: FormData,
+): Promise<AuthResult> {
+  const input = String(formData.get("phone") ?? "").trim();
+  const phone = normalizeUgPhone(input);
+  if (!phone) {
+    return {
+      ok: false,
+      message: "Use a Ugandan number, e.g. 0772 123 456.",
+      errors: { phone: "Use a Ugandan number, e.g. 0772 123 456." },
+    };
+  }
+  if (!isSmsConfigured()) return SMS_NOT_SET_UP;
+  if (!isDatabaseConfigured()) return NOT_CONNECTED;
+
+  return SMS_NOT_SET_UP;
+}
+
+/**
+ * Step two: check the code and start a session.
+ *
+ * TODO(auth): compare against the stored hash, within the expiry and
+ * the attempt limit; delete the code once it is used so it cannot be
+ * replayed. Then find or create the user by phone and call
+ * createSession/setSessionCookie, exactly as signInUser does.
+ */
+export async function verifyPhoneCode(
+  _prev: AuthResult | null,
+  formData: FormData,
+): Promise<AuthResult> {
+  const code = String(formData.get("code") ?? "").replace(/\D/g, "");
+  if (code.length !== 6) {
+    return {
+      ok: false,
+      message: "Enter the 6-digit code.",
+      errors: { code: "Enter the 6-digit code." },
+    };
+  }
+  if (!isSmsConfigured()) return SMS_NOT_SET_UP;
+  if (!isDatabaseConfigured()) return NOT_CONNECTED;
+
+  return SMS_NOT_SET_UP;
+}
+
+/**
+ * Where "Continue with Google" sends you.
+ *
+ * TODO(auth): add the OAuth start and callback routes, then return the
+ * start route here. Auth.js covers both with a provider block; by hand
+ * it is an authorise redirect, a code exchange and a state check — the
+ * state check is not optional, it is what stops a login CSRF.
+ */
+export async function googleSignInHref(): Promise<string | null> {
+  return isGoogleConfigured() ? "/api/auth/google" : null;
 }

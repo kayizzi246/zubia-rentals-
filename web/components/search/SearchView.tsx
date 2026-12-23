@@ -82,7 +82,7 @@ export function SearchView({ listings, filters }: SearchViewProps) {
           aria-label="Results"
           className={`${mobileView === "list" ? "block" : "hidden"} w-full overflow-y-auto border-l border-line bg-white px-4 pb-24 pt-3 lg:block lg:w-[min(780px,46%)] lg:pb-8`}
         >
-          <h1 className="font-display text-xl font-extrabold text-ink md:text-2xl">{describeSearch(filters)}</h1>
+          <h1 className="font-display text-[22px] font-black tracking-[-0.02em] text-ink md:text-[26px]">{describeSearch(filters)}</h1>
           <div className="mb-4 mt-1 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-subtle" aria-live="polite">
               {results.length} {results.length === 1 ? "listing" : "listings"} · sample data
