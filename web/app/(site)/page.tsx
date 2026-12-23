@@ -2,6 +2,8 @@ import Form from "next/form";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { FeaturedCarousel } from "@/components/home/FeaturedCarousel";
+import { AnimatedSearchInput } from "@/components/home/AnimatedSearchInput";
+import { HeroBackdrop } from "@/components/home/HeroBackdrop";
 import { HeroTypeSelect } from "@/components/home/HeroTypeSelect";
 import { getPublicListings } from "@/lib/data/listings";
 import { LISTING_TYPES } from "@/lib/search";
@@ -207,8 +209,11 @@ export default async function HomePage() {
         drifting to the screen edge on a wide monitor.
       */}
       <section>
-        <div className="bg-primary-dark pt-10 pb-20 md:pt-16 md:pb-24">
-          <div className="mx-auto w-full max-w-[1500px] px-4">
+        {/* relative + isolate so the backdrop sits behind the words
+            and its z-index cannot escape the band. */}
+        <div className="relative isolate overflow-hidden bg-primary-dark pt-10 pb-20 md:pt-16 md:pb-24">
+          <HeroBackdrop />
+          <div className="relative mx-auto w-full max-w-[1500px] px-4">
             <h1 className="max-w-3xl font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em] text-white sm:text-[35px] md:text-[42px]">
               Homes. Rentals. Land. All of Uganda.
             </h1>
@@ -244,11 +249,10 @@ export default async function HomePage() {
             <label htmlFor="hero-q" className="sr-only">
               Area, district or keyword
             </label>
-            <input
+            <AnimatedSearchInput
               id="hero-q"
               name="q"
-              type="search"
-              placeholder="Enter an area, district or keyword, e.g. Ntinda"
+              staticPlaceholder="Enter an area, district or keyword, e.g. Ntinda"
               className="h-14 min-w-0 flex-1 rounded-lg bg-white px-4 text-[15px] text-ink outline-none placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
             />
 
