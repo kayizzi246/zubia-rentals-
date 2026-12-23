@@ -9,6 +9,7 @@
 
 import {
   bigint,
+  jsonb,
   boolean,
   doublePrecision,
   index,
@@ -21,7 +22,17 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import { LISTING_STATUSES, MESSAGE_TOPICS, USER_ROLES } from "./enums";
+import {
+  AGENT_KINDS,
+  LISTING_STATUSES,
+  MESSAGE_TOPICS,
+  PAYMENT_STATUSES,
+  PLAN_INTERVALS,
+  PURCHASE_KINDS,
+  SUBSCRIPTION_STATUSES,
+  USER_ROLES,
+  VERIFICATION_STATUSES,
+} from "./enums";
 
 // ---------------------------------------------------------------------------
 // Enums
@@ -176,6 +187,18 @@ export const listings = pgTable(
     ownerId: uuid("owner_id").references(() => users.id, {
       onDelete: "set null",
     }),
+    // Review trail (002). submittedAt is when the agent sent it for
+    // review, which is not when the row was created -- a draft can sit.
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    rejectionReason: text("rejection_reason"),
+    /** Paid placement, with an end. `featured` has no expiry. */
+    boostedUntil: timestamp("boosted_until", { withTimezone: true }),
+    /** Null means it never expires, as every pre-002 listing does. */
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
 
     // --- Rentals -----------------------------------------------------------
     unitType: unitTypeEnum("unit_type"),
@@ -220,6 +243,17 @@ export const contactMessages = pgTable(
     }),
     message: text("message").notNull(),
     handled: boolean("handled").notNull().default(false),
+    /**
+     * Who the lead was FOR when it arrived (002).
+     *
+     * Denormalised on purpose: reading it through listings.ownerId would
+     * silently re-route old leads if a listing changed hands.
+     */
+    agentId: uuid("agent_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    /** The agent's own read mark, separate from the admin's `handled`. */
+    agentReadAt: timestamp("agent_read_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -237,3 +271,166 @@ export type SessionRow = typeof sessions.$inferSelect;
 export type ListingDbRow = typeof listings.$inferSelect;
 export type NewListingDbRow = typeof listings.$inferInsert;
 export type ContactMessageRow = typeof contactMessages.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Agents and billing — mirrors db/migrations/002_agents_and_billing.sql
+//
+// The SQL is still the source of truth. Several guarantees in it cannot be
+// expressed here at all, and they are the ones that matter most:
+//   - one live subscription per user (partial unique index)
+//   - a verified profile must name who verified it and when
+//   - a succeeded payment must carry paid_at
+//   - provider_ref unique per provider, which is what makes a retried
+//     mobile-money callback safe to apply twice
+// Read the SQL before changing anything here.
+// ---------------------------------------------------------------------------
+
+export const agentKindEnum = pgEnum("agent_kind", AGENT_KINDS);
+export const verificationStatusEnum = pgEnum(
+  "verification_status",
+  VERIFICATION_STATUSES,
+);
+export const planIntervalEnum = pgEnum("plan_interval", PLAN_INTERVALS);
+export const subscriptionStatusEnum = pgEnum(
+  "subscription_status",
+  SUBSCRIPTION_STATUSES,
+);
+export const paymentStatusEnum = pgEnum("payment_status", PAYMENT_STATUSES);
+export const purchaseKindEnum = pgEnum("purchase_kind", PURCHASE_KINDS);
+
+export const agentProfiles = pgTable(
+  "agent_profiles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: agentKindEnum("kind").notNull().default("individual"),
+    displayName: text("display_name").notNull(),
+    /** Published contact, as distinct from users.phone, the login contact. */
+    publicPhone: text("public_phone"),
+    publicEmail: text("public_email"),
+    whatsapp: text("whatsapp"),
+    bio: text("bio"),
+    logoUrl: text("logo_url"),
+    serviceAreas: text("service_areas").array().notNull().default([]),
+    licenceNumber: text("licence_number"),
+    verification: verificationStatusEnum("verification")
+      .notNull()
+      .default("unverified"),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    verifiedBy: uuid("verified_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("agent_profiles_verification_idx").on(t.verification)],
+);
+
+export const plans = pgTable(
+  "plans",
+  {
+    /** A slug, not a uuid: it shows up in URLs and survives a reseed. */
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    description: text("description"),
+    priceUgx: bigint("price_ugx", { mode: "number" }).notNull(),
+    billing: planIntervalEnum("billing").notNull(),
+    /** Null means unlimited; 0 would mean "none allowed". */
+    listingQuota: integer("listing_quota"),
+    photoQuota: integer("photo_quota"),
+    trialDays: integer("trial_days").notNull().default(0),
+    grantsVerifiedBadge: boolean("grants_verified_badge")
+      .notNull()
+      .default(false),
+    grantsAgentProfile: boolean("grants_agent_profile").notNull().default(false),
+    grantsLeadReports: boolean("grants_lead_reports").notNull().default(false),
+    grantsPriorityPlacement: boolean("grants_priority_placement")
+      .notNull()
+      .default(false),
+    active: boolean("active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("plans_active_idx").on(t.active, t.sortOrder)],
+);
+
+export const subscriptions = pgTable("subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** Restrict in SQL: deleting a plan would erase what someone bought. */
+  planId: text("plan_id")
+    .notNull()
+    .references(() => plans.id),
+  status: subscriptionStatusEnum("status").notNull().default("trialing"),
+  startsAt: timestamp("starts_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
+  canceledAt: timestamp("canceled_at", { withTimezone: true }),
+  provider: text("provider"),
+  providerRef: text("provider_ref"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    subscriptionId: uuid("subscription_id").references(() => subscriptions.id, {
+      onDelete: "set null",
+    }),
+    purchase: purchaseKindEnum("purchase").notNull(),
+    listingId: text("listing_id").references(() => listings.id, {
+      onDelete: "set null",
+    }),
+    amountUgx: bigint("amount_ugx", { mode: "number" }).notNull(),
+    currency: text("currency").notNull().default("UGX"),
+    status: paymentStatusEnum("status").notNull().default("pending"),
+    provider: text("provider").notNull(),
+    /** Unique per provider in SQL — the idempotency key for callbacks. */
+    providerRef: text("provider_ref"),
+    method: text("method"),
+    /** The raw callback, kept verbatim as evidence in a dispute. */
+    providerPayload: jsonb("provider_payload"),
+    failureReason: text("failure_reason"),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("payments_user_idx").on(t.userId, t.createdAt)],
+);
+
+export type AgentProfileRow = typeof agentProfiles.$inferSelect;
+export type NewAgentProfileRow = typeof agentProfiles.$inferInsert;
+export type PlanRow = typeof plans.$inferSelect;
+export type SubscriptionRow = typeof subscriptions.$inferSelect;
+export type NewSubscriptionRow = typeof subscriptions.$inferInsert;
+export type PaymentRow = typeof payments.$inferSelect;
+export type NewPaymentRow = typeof payments.$inferInsert;

@@ -10,6 +10,7 @@
     "db:seed": "node --conditions=react-server --env-file-if-exists=.env.local --import tsx scripts/seed.ts",
     "db:create-admin": "node --conditions=react-server --env-file-if-exists=.env.local --import tsx scripts/create-admin.ts",
     "db:studio": "drizzle-kit studio",
+    "db:verify": "node --conditions=react-server --env-file-if-exists=.env.local --import tsx scripts/verify-schema.ts",
     "db:seed-demo": "node --conditions=react-server --env-file-if-exists=.env.local --import tsx scripts/seed-demo.ts"
   },
   "dependencies": {

@@ -36,9 +36,20 @@ const APARTMENT = [P("apartment-1"), P("apartment-2")];
 const HOSTEL = [P("apartment-4"), P("area-1")];
 const BQ = [P("bq-1"), P("house-4")];
 
+// Everything the database fills in or that only a real submission sets:
+// the review trail, paid placement and expiry all belong to a listing
+// that went through the agent flow, not to seed data.
 type DemoListing = Omit<
   ListingDbRow,
-  "createdAt" | "updatedAt" | "ownerId"
+  | "createdAt"
+  | "updatedAt"
+  | "ownerId"
+  | "submittedAt"
+  | "reviewedAt"
+  | "reviewedBy"
+  | "rejectionReason"
+  | "boostedUntil"
+  | "expiresAt"
 >;
 
 /**

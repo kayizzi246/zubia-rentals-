@@ -33,3 +33,55 @@ export const MESSAGE_TOPICS = [
   "help",
 ] as const;
 export type MessageTopic = (typeof MESSAGE_TOPICS)[number];
+
+// ---------------------------------------------------------------------------
+// Agents and billing (db/migrations/002_agents_and_billing.sql)
+// ---------------------------------------------------------------------------
+
+export const AGENT_KINDS = ["individual", "agency", "developer"] as const;
+export type AgentKind = (typeof AGENT_KINDS)[number];
+
+export const VERIFICATION_STATUSES = [
+  "unverified",
+  "pending",
+  "verified",
+  "rejected",
+] as const;
+export type VerificationStatus = (typeof VERIFICATION_STATUSES)[number];
+
+export const PLAN_INTERVALS = ["one_off", "monthly", "yearly"] as const;
+export type PlanInterval = (typeof PLAN_INTERVALS)[number];
+
+/** "trialing" and "active" both mean entitled. See the SQL for why
+ *  "past_due" does not immediately cut access. */
+export const SUBSCRIPTION_STATUSES = [
+  "trialing",
+  "active",
+  "past_due",
+  "canceled",
+  "expired",
+] as const;
+export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
+
+export const PAYMENT_STATUSES = [
+  "pending",
+  "succeeded",
+  "failed",
+  "refunded",
+] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+export const PURCHASE_KINDS = [
+  "subscription",
+  "listing_fee",
+  "boost",
+  "title_check",
+] as const;
+export type PurchaseKind = (typeof PURCHASE_KINDS)[number];
+
+/** Statuses that mean a subscription currently entitles its owner. */
+export const ENTITLING_SUBSCRIPTION_STATUSES = [
+  "trialing",
+  "active",
+  "past_due",
+] as const satisfies readonly SubscriptionStatus[];
