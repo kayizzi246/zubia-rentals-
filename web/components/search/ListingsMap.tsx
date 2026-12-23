@@ -48,6 +48,33 @@ export default function ListingsMap({ listings, selectedId, hoveredId, onSelect 
     onSelectRef.current = onSelect;
   }, [onSelect]);
 
+  /*
+    Whether the person has moved the map themselves.
+
+    Auto-fitting on every result change meant a zoom could be undone
+    from under you: pan or zoom in to read a street, anything causes a
+    re-render that touches the result set, and the map snaps back out
+    to frame all the pins again. A map that will not hold still is
+    unusable, and the fix is not to fit less cleverly but to stop
+    overruling a deliberate action.
+
+    So: fit freely until the first time they touch it, then never
+    again. "Re-center" is the way back, and it clears this flag, so
+    auto-fitting resumes until they move the map once more.
+
+    Leaflet fires zoomstart for its own animations too, so programmatic
+    fits are flagged and ignored here. dragstart only ever comes from a
+    person, and needs no guard.
+  */
+  const userMovedRef = useRef(false);
+  const programmaticRef = useRef(false);
+
+  const fitAndRemember = (map: L.Map, list: Listing[]) => {
+    programmaticRef.current = true;
+    fitTo(map, list);
+    userMovedRef.current = false;
+  };
+
   // Listings without coordinates can't be shown on the map.
   const mappable = useMemo(() => listings.filter((l) => l.lat !== 0 || l.lng !== 0), [listings]);
   const selected = mappable.find((l) => l.id === selectedId);
@@ -65,9 +92,27 @@ export default function ListingsMap({ listings, selectedId, hoveredId, onSelect 
     const map = L.map(el, { center: KAMPALA, zoom: 11, zoomControl: false });
     addBaseTiles(map);
     map.on("click", () => onSelectRef.current(null)); // empty map closes the mini card
+
+    map.on("zoomstart", () => {
+      // Leaflet's own fit animation fires this too; only a person counts.
+      if (!programmaticRef.current) userMovedRef.current = true;
+    });
+    map.on("dragstart", () => {
+      userMovedRef.current = true;
+    });
+    map.on("moveend", () => {
+      programmaticRef.current = false;
+    });
+
     mapRef.current = map;
 
-    const observer = new ResizeObserver(() => map.invalidateSize());
+    /*
+      pan: false matters. invalidateSize pans by default to keep the
+      old centre, and this fires on browser zoom (Ctrl +/-) and on the
+      phone list/map toggle — both of which then nudged the map for no
+      reason the person could see.
+    */
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
     observer.observe(el);
     const markers = markersRef.current;
     return () => {
@@ -101,7 +146,11 @@ export default function ListingsMap({ listings, selectedId, hoveredId, onSelect 
         .addTo(map);
       markers.set(l.id, { marker, listing: l });
     }
-    fitTo(map, current);
+
+    // Only frame the pins if the person has not framed them themselves.
+    if (!userMovedRef.current) fitAndRemember(map, current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the
+    // id list, not the array identity, so hovering a card does not refit.
   }, [resultsKey]);
 
   // 3. Highlight the hovered or selected pin.
@@ -133,7 +182,7 @@ export default function ListingsMap({ listings, selectedId, hoveredId, onSelect 
         </span>
         <button
           type="button"
-          onClick={() => mapRef.current && fitTo(mapRef.current, mappable)}
+          onClick={() => mapRef.current && fitAndRemember(mapRef.current, mappable)}
           className="pointer-events-auto flex h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-md hover:bg-primary-dark"
         >
           <LocateFixed className="size-4" />
