@@ -39,14 +39,30 @@ export function SplitDialog({
       <DialogContent
         showCloseButton={false}
         aria-label={label}
-        className="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-4xl overflow-hidden rounded-2xl p-0 sm:max-w-4xl"
+        /*
+          Closing is a decision, not an accident.
+
+          A click on the backdrop used to throw away however many steps
+          somebody had filled in, with no warning and nothing to undo
+          it. On a signup flow that is the difference between a dropped
+          customer and a finished one, so the backdrop no longer
+          dismisses: the X does.
+
+          Escape still works, and that is deliberate. A dialog you
+          cannot leave from the keyboard is a trap for anybody not
+          using a mouse, and WAI-ARIA expects Escape to close. The ask
+          was that a stray click should not close it, and that is what
+          this does — the keyboard keeps its exit.
+        */
+        onInteractOutside={(e) => e.preventDefault()}
+        className="max-h-[94dvh] w-[calc(100%-1.5rem)] max-w-5xl overflow-hidden rounded-2xl p-0 sm:max-w-5xl"
       >
-        <div className="grid max-h-[92dvh] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-          <div className="hidden bg-gradient-to-br from-primary-dark via-primary to-primary-dark p-8 lg:block">
+        <div className="grid max-h-[94dvh] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+          <div className="hidden bg-gradient-to-br from-primary-dark via-primary to-primary-dark p-10 lg:block">
             {aside}
           </div>
 
-          <div className="relative overflow-y-auto bg-white p-6 sm:p-8">
+          <div className="relative overflow-y-auto bg-white p-6 sm:p-10">
             {/* Inside the scrolling panel, not floating over it, so it
                 cannot sit on top of the content it scrolls past. */}
             <DialogClose
@@ -84,23 +100,23 @@ export function DialogAside({
         {badge}
       </span>
 
-      <p className="mt-5 font-display text-[26px] font-black leading-[1.1] tracking-[-0.02em] text-white">
+      <p className="mt-6 font-display text-[30px] font-black leading-[1.1] tracking-[-0.02em] text-white">
         {title}
       </p>
-      <p className="mt-2 text-[13.5px] leading-relaxed text-white/80">{subtitle}</p>
+      <p className="mt-2.5 text-[14.5px] leading-relaxed text-white/80">{subtitle}</p>
 
       <ul className="mt-6 space-y-2.5">
         {points.map((p) => (
           <li
             key={p.title}
-            className="flex gap-3 rounded-xl bg-white/10 p-3.5 ring-1 ring-inset ring-white/10"
+            className="flex gap-3.5 rounded-xl bg-white/10 p-4 ring-1 ring-inset ring-white/10"
           >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white">
               <p.icon className="size-[18px]" />
             </span>
             <span className="min-w-0">
-              <span className="block text-[13.5px] font-bold text-white">{p.title}</span>
-              <span className="mt-0.5 block text-[12.5px] leading-relaxed text-white/75">
+              <span className="block text-[14.5px] font-bold text-white">{p.title}</span>
+              <span className="mt-0.5 block text-[13px] leading-relaxed text-white/75">
                 {p.body}
               </span>
             </span>
