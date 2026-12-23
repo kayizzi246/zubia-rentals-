@@ -50,8 +50,14 @@ function FilterButton({
 }) {
   return (
     <Popover>
+      {/*
+        Pills, not rectangles. Every control on this bar is optional and
+        independent, and a full radius is what says "chip you can pick
+        up" rather than "field you must fill in" — which matters on a
+        row of nine where most people touch one or two.
+      */}
       <PopoverTrigger
-        className={`flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3.5 text-sm font-semibold transition-colors data-[state=open]:border-primary ${
+        className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors data-[state=open]:border-primary ${
           active
             ? "border-primary bg-primary/10 text-primary"
             : "border-line bg-white text-ink hover:border-ink/40"
@@ -244,7 +250,7 @@ export function FilterBar({ filters, onChange, onClear }: FilterBarProps) {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Area, district or keyword"
-          className="h-11 w-full rounded-lg border border-line bg-white pl-3.5 pr-20 text-[14px] text-ink placeholder:text-subtle focus:border-primary focus:outline-none"
+          className="h-11 w-full rounded-full border border-line bg-white pl-4 pr-20 text-[14px] text-ink placeholder:text-subtle focus:border-primary focus:outline-none"
         />
         {draft && (
           <button
@@ -262,7 +268,7 @@ export function FilterBar({ filters, onChange, onClear }: FilterBarProps) {
         <button
           type="submit"
           aria-label="Search"
-          className="absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-ink hover:bg-surface"
+          className="absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-ink hover:bg-surface"
         >
           <Search className="size-5" />
         </button>
@@ -498,7 +504,7 @@ export function FilterBar({ filters, onChange, onClear }: FilterBarProps) {
       <button
         type="button"
         onClick={handleSave}
-        className="flex h-11 shrink-0 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-dark"
+        className="flex h-11 shrink-0 items-center rounded-lg bg-primary px-5 text-sm font-bold text-white hover:bg-primary-dark"
       >
         Save search
       </button>

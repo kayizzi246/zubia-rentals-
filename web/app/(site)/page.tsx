@@ -1,8 +1,9 @@
-import Image from "next/image";
+import Form from "next/form";
 import Link from "next/link";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { FeaturedCarousel } from "@/components/home/FeaturedCarousel";
 import { getPublicListings } from "@/lib/data/listings";
+import { LISTING_TYPES } from "@/lib/search";
 import type { Listing, ListingType } from "@/lib/types";
 
 /*
@@ -169,110 +170,103 @@ export default async function HomePage() {
   return (
     <main className="flex-1 bg-white">
       {/*
-        Hero as a full-bleed band. The photo runs edge to edge while the
-        words keep to the same 1500px column as every section below, so
-        the headline still lines up with "Recommended." rather than
-        drifting out to the screen edge on a wide monitor.
+        Hero as a flat blue band with the search bar straddling its
+        bottom edge — the booking-site pattern.
 
-        Shallow on purpose: the first listings should be reachable
-        without scrolling, and a taller poster only delays them.
+        The photograph is gone, and that is the change. A scrim over a
+        photo can only ever be a compromise: it has to be heavy enough
+        for white text to clear 4.5:1 everywhere, by which point the
+        photo it is darkening is barely visible. Flat colour gives
+        9.34:1 for free and loads nothing, so the hero no longer costs
+        a 200 KB image before the first listing appears.
+
+        Two elements, not one, because the search bar has to overlap:
+        the blue panel ends, and the bar is pulled back up over it. A
+        single padded element could not do that, since a background
+        paints the padding box too. The pull is flow-based rather than
+        absolute, so the bar still reserves its own height and nothing
+        below it collides when the fields stack on a phone.
+
+        The words keep to the same 1500px column as every section
+        below, so the headline lines up with "Recommended." instead of
+        drifting to the screen edge on a wide monitor.
       */}
       <section>
-        <div className="relative isolate flex min-h-[320px] items-center overflow-hidden md:min-h-[380px]">
-          <Image
-            src="/sample/photos/house-1.webp"
-            alt=""
-            fill
-            priority
-            quality={90}
-            sizes="100vw"
-            className="-z-20 object-cover object-center"
-          />
-          {/*
-            Ink rather than black, to match the shadows and keep the
-            photo warm. White clears AA from the left edge to past the
-            middle; the eyebrow sits at the far left, where the scrim
-            is heaviest, because it needs 90% to clear on its own.
-          */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 -z-10 bg-ink/70 md:bg-transparent md:bg-linear-to-r md:from-ink/92 md:via-ink/72 md:via-48% md:to-transparent md:to-82%"
-          />
-
-          <div className="mx-auto w-full max-w-[1500px] px-4 py-10 md:py-12">
-            {/*
-              White, not mint: the scrim now opens up to show the photo,
-              and mint needs ~90% ink behind it to clear 4.5:1 at 11px.
-            */}
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90">
-              Uganda&rsquo;s property marketplace
-            </p>
-            <h1 className="mt-3 max-w-2xl font-display text-[28px] font-extrabold leading-[1.05] text-white sm:text-[35px] md:text-[42px]">
-              Homes. Rentals.
-              <br />
-              Land. All of Uganda.
+        <div className="bg-primary-dark pt-10 pb-20 md:pt-16 md:pb-24">
+          <div className="mx-auto w-full max-w-[1500px] px-4">
+            <h1 className="max-w-3xl font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em] text-white sm:text-[35px] md:text-[42px]">
+              Homes. Rentals. Land. All of Uganda.
             </h1>
-            <p className="mt-4 max-w-md text-[14px] leading-relaxed text-white/85">
+            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/90">
               Every listing shows the tenure, whether the title was
               searched, and what it really costs to move in.
             </p>
+          </div>
+        </div>
+
+        {/*
+          The amber frame is the whole trick: a 4px band of the action
+          colour around white fields, which is what makes the bar read
+          as the thing to use rather than a strip of decoration.
+
+          The button inside it is blue, and that is a deliberate break
+          from "buttons are amber". The frame is already carrying that
+          job, and an amber button flush inside an amber frame merges
+          into one amber block — the rule exists to make the action
+          findable, and here following it to the letter would do the
+          opposite.
+
+          next/form rather than a bare <form>: it is the documented way
+          to drive URL search params, and it adds prefetching and
+          client-side navigation on submit while still working with
+          JavaScript off, which a GET form already did.
+        */}
+        <div className="mx-auto -mt-8 w-full max-w-[1500px] px-4">
+          <Form
+            action="/search"
+            role="search"
+            className="flex flex-col gap-1 rounded-xl bg-action p-1 shadow-[0_10px_30px_-10px_rgb(13_27_42/0.45)] sm:flex-row"
+          >
+            <label htmlFor="hero-q" className="sr-only">
+              Area, district or keyword
+            </label>
+            <input
+              id="hero-q"
+              name="q"
+              type="search"
+              placeholder="Enter an area, district or keyword, e.g. Ntinda"
+              className="h-14 min-w-0 flex-1 rounded-lg bg-white px-4 text-[15px] text-ink outline-none placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+            />
 
             {/*
-              One box, no tabs: /search already defaults to rentals when
-              no type is given, and the three cards below cover buying and
-              listing. A plain GET form, so it works before JavaScript
-              does.
+              This replaces the three pill links that used to sit under
+              the bar. They pointed at /search?type=..., which is the
+              same parameter this sends, so keeping both would have been
+              two controls for one filter.
             */}
-            <form
-              action="/search"
-              role="search"
-              className="mt-7 flex max-w-xl items-center gap-1 rounded-xl bg-white p-1.5 shadow-[0_8px_24px_-8px_rgb(16_41_31/0.45)]"
+            <label htmlFor="hero-type" className="sr-only">
+              What are you looking for
+            </label>
+            <select
+              id="hero-type"
+              name="type"
+              defaultValue="rent"
+              className="h-14 shrink-0 rounded-lg bg-white px-4 text-[15px] font-medium text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:w-44"
             >
-              <label htmlFor="hero-q" className="sr-only">
-                Area, district or keyword
-              </label>
-              <input
-                id="hero-q"
-                name="q"
-                type="search"
-                placeholder="Enter an area, district or keyword, e.g. Ntinda"
-                className="h-12 min-w-0 flex-1 bg-transparent px-3 text-[14px] text-ink outline-none placeholder:text-subtle"
-              />
-              <button
-                type="submit"
-                aria-label="Search"
-                className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary text-white transition-colors hover:bg-primary-dark"
-              >
-                <Search className="size-5" />
-              </button>
-            </form>
-
-            {/* The three ways in, for anyone who would rather browse. */}
-            <div className="mt-5 flex flex-wrap gap-2">
-              {[
-                { label: "Rentals", href: "/search?type=rent" },
-                { label: "Homes for sale", href: "/search?type=buy" },
-                { label: "Land", href: "/search?type=land" },
-              ].map((link) => (
-                <Link
-                  key={link.label}
-                  href={link.href}
-                  className="rounded-full border border-white/35 px-4 py-1.5 text-[12px] font-medium text-white transition-colors hover:border-white hover:bg-white/15"
-                >
-                  {link.label}
-                </Link>
+              {LISTING_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
               ))}
-            </div>
-          </div>
+            </select>
 
-          {/*
-            CC BY-SA: the photographer is credited wherever the photo
-            runs, not only in public/sample/photos/CREDITS.md. Remove this
-            once a photo Zubia owns replaces it.
-          */}
-          <p className="absolute bottom-1.5 right-2 rounded bg-white/75 px-1.5 py-0.5 text-[9px] text-subtle">
-            Photo: Alvinategyeka, CC BY-SA 4.0
-          </p>
+            <button
+              type="submit"
+              className="h-14 shrink-0 rounded-lg bg-primary px-8 text-[15px] font-bold text-white transition-colors hover:bg-primary-dark sm:px-10"
+            >
+              Search
+            </button>
+          </Form>
         </div>
       </section>
 

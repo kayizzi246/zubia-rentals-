@@ -5,6 +5,7 @@ const LEFT_LINKS = [
   { href: "/search?type=buy", label: "Buy" },
   { href: "/search?type=rent", label: "Rent" },
   { href: "/search?type=land", label: "Land" },
+  { href: "/agents", label: "Find an agent" },
 ];
 
 const RIGHT_LINKS = [
