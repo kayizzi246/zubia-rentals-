@@ -110,9 +110,54 @@ function SignInForm() {
 
 function SignUpForm() {
   const [state, action, pending] = useActionState(signUpUser, null);
+  const [isAgent, setIsAgent] = useState(false);
+
   return (
     <form onSubmit={submitWith(action)} className="space-y-3" noValidate>
+      {/*
+        Asked once, at signup, because it decides what the account can
+        do. A normal account that later wants to list would otherwise
+        need an upgrade path, and there isn't one yet.
+
+        Submitted as a hidden field rather than read from React state on
+        the server: the action takes FormData, and the server treats
+        anything that is not exactly "agent" as a normal user.
+      */}
+      <input type="hidden" name="accountType" value={isAgent ? "agent" : "user"} />
+      <fieldset className="space-y-2">
+        <legend className="mb-1.5 text-[13px] font-bold text-ink">I am</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {[
+            { agent: false, label: "Looking for a place", hint: "Save homes and enquire" },
+            { agent: true, label: "An agent or owner", hint: "List property for others" },
+          ].map((o) => (
+            <button
+              key={o.label}
+              type="button"
+              onClick={() => setIsAgent(o.agent)}
+              aria-pressed={isAgent === o.agent}
+              className={`rounded-lg border-2 px-3 py-2.5 text-left transition-colors ${
+                isAgent === o.agent
+                  ? "border-primary bg-primary/10"
+                  : "border-line bg-white hover:border-ink/30"
+              }`}
+            >
+              <span className="block text-[13px] font-bold text-ink">{o.label}</span>
+              <span className="block text-[11.5px] text-subtle">{o.hint}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
       <TextField id="fullName" label="Your name" autoComplete="name" error={state?.errors?.fullName} />
+      {isAgent && (
+        <TextField
+          id="agencyName"
+          label="Name buyers will see"
+          hint="Your agency, or your own name if you work alone."
+          error={state?.errors?.agencyName}
+        />
+      )}
       <TextField id="email" label="Email" type="email" autoComplete="email" error={state?.errors?.email} />
       <TextField id="phone" label="Phone (optional)" type="tel" autoComplete="tel" hint="e.g. 0772 123 456" error={state?.errors?.phone} />
       <TextField id="password" label="Password" type="password" autoComplete="new-password" hint="At least 10 characters." error={state?.errors?.password} />

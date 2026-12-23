@@ -1,7 +1,8 @@
 "use server";
 
+import { eq } from "drizzle-orm";
 import { db, isDatabaseConfigured } from "@/lib/db";
-import { contactMessages } from "@/lib/db/schema";
+import { contactMessages, listings } from "@/lib/db/schema";
 
 export interface ContactResult {
   ok: boolean;
@@ -43,12 +44,35 @@ export async function sendContactMessage(_prev: ContactResult | null, formData: 
     };
   }
 
+  /*
+    Route the lead to whoever owns the listing.
+
+    Looked up now and stored on the row, rather than read through
+    listings.ownerId whenever the lead is displayed. If a listing later
+    changes hands, old enquiries must stay with the agent who was
+    actually working them — a buyer who rang about a flat in March does
+    not become March's lead for whoever took the listing over in June.
+
+    Null when there is no listing, or the listing belongs to Zubia. Such
+    leads stay admin-only, which is what they were before.
+  */
+  let agentId: string | null = null;
+  if (listingId) {
+    const [owner] = await db
+      .select({ ownerId: listings.ownerId })
+      .from(listings)
+      .where(eq(listings.id, listingId))
+      .limit(1);
+    agentId = owner?.ownerId ?? null;
+  }
+
   const row = {
     topic,
     name,
     email: email || null,
     phone: phone || null,
     listingId,
+    agentId,
     message,
   };
 

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { signOutUser } from "@/app/(site)/sign-in/actions";
 import { eq } from "drizzle-orm";
+import { canAgent } from "@/lib/auth/agent";
 import { getSessionUser } from "@/lib/auth/session";
 import { db, isDatabaseConfigured } from "@/lib/db";
 import { users } from "@/lib/db/schema";
@@ -55,10 +56,20 @@ async function AccountDetails() {
         <Link href="/saved" className={link}>
           <Heart className="size-5 text-primary" /> Saved homes and searches
         </Link>
-        {/* TODO: "My listings" where users add and manage their own listings. */}
-        <Link href="/pricing" className={link}>
-          <PlusSquare className="size-5 text-primary" /> List a property
-        </Link>
+        {/*
+          Agents get their own listings; everyone else gets the sales
+          page. Sending a normal account to /account/listings would land
+          them on a page that only explains why they cannot use it.
+        */}
+        {canAgent(session.role, "listings.own.manage") ? (
+          <Link href="/account/listings" className={link}>
+            <PlusSquare className="size-5 text-primary" /> My listings
+          </Link>
+        ) : (
+          <Link href="/pricing" className={link}>
+            <PlusSquare className="size-5 text-primary" /> List a property
+          </Link>
+        )}
         {/* Any of the three admin tiers, not the old flat "admin" role. */}
         {isAdminRole(session.role) && (
           <Link href="/admin" className={link}>

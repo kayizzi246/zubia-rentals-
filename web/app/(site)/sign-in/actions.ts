@@ -14,7 +14,7 @@ import {
   signOutCurrent,
 } from "@/lib/auth/session";
 import { db, isDatabaseConfigured } from "@/lib/db";
-import { users } from "@/lib/db/schema";
+import { agentProfiles, users } from "@/lib/db/schema";
 import { normalizeUgPhone } from "@/lib/format";
 import { isGoogleConfigured, isSmsConfigured } from "@/lib/auth/providers";
 
@@ -91,6 +91,13 @@ export async function signUpUser(
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const phoneInput = String(formData.get("phone") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  /*
+    Which kind of account. Anything that is not exactly "agent" is a
+    normal user — an allow-list, not a deny-list, so a stray value in
+    the form can never mint an agent.
+  */
+  const wantsAgent = String(formData.get("accountType") ?? "") === "agent";
+  const agencyName = String(formData.get("agencyName") ?? "").trim();
 
   const errors: Record<string, string> = {};
   if (!fullName) errors.fullName = "Enter your name.";
@@ -100,6 +107,13 @@ export async function signUpUser(
   if (phoneInput && !phone) errors.phone = "Use a Ugandan number, e.g. 0772 123 456.";
   const weak = checkPasswordStrength(password);
   if (weak) errors.password = weak;
+  // An agent's display name is what buyers see on every listing, so it
+  // is required of agents and meaningless for everyone else.
+  const displayName = agencyName || fullName;
+  if (wantsAgent && displayName.length < 2) {
+    errors.agencyName = "Enter the name buyers will see.";
+  }
+  if (agencyName.length > 120) errors.agencyName = "That name is too long.";
   if (Object.keys(errors).length > 0) {
     return { ok: false, message: "Please fix the highlighted fields.", errors };
   }
@@ -119,17 +133,40 @@ export async function signUpUser(
 
   let userId: string;
   try {
-    const [created] = await db
-      .insert(users)
-      .values({
-        email,
-        fullName,
-        phone,
-        passwordHash: await hashPassword(password),
-        role: "user",
-      })
-      .returning({ id: users.id });
-    userId = created.id;
+    /*
+      One transaction. An agent account without its profile row is a
+      broken account: it has the role but nothing to show on a listing,
+      and nothing in the UI would ever offer to create the missing half.
+      Either both land or neither does.
+    */
+    userId = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(users)
+        .values({
+          email,
+          fullName,
+          phone,
+          passwordHash: await hashPassword(password),
+          role: wantsAgent ? "agent" : "user",
+        })
+        .returning({ id: users.id });
+
+      if (wantsAgent) {
+        await tx.insert(agentProfiles).values({
+          userId: created.id,
+          displayName,
+          // Published contact defaults to what they signed up with;
+          // they can change it without changing their login.
+          publicPhone: phone,
+          publicEmail: email,
+          // Unverified until Zubia checks them. The badge is a claim
+          // Zubia makes, never one an account makes about itself.
+          verification: "unverified",
+        });
+      }
+
+      return created.id;
+    });
   } catch {
     // Two people signing up with the same email at the same moment: the
     // unique index catches what the check above raced past.
@@ -143,7 +180,7 @@ export async function signUpUser(
   const { token, expiresAt } = await createSession(userId, await requestMeta());
   await setSessionCookie(token, expiresAt);
 
-  redirect("/account");
+  redirect(wantsAgent ? "/account/listings" : "/account");
 }
 
 export async function signOutUser() {
