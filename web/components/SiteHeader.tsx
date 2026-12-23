@@ -128,7 +128,7 @@ export function SiteHeader() {
         </div>
 
         <Link href="/" aria-label="Zubia home" className="flex items-center">
-          <ZubiaLogo markClassName="size-9" wordClassName="text-[27px]" />
+          <ZubiaLogo markClassName="size-9" wordClassName="text-[23px]" />
         </Link>
 
         <div className="flex items-center justify-end gap-1">

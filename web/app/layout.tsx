@@ -26,14 +26,14 @@ export const metadata: Metadata = {
   title: "Zubia: homes and land in Uganda",
   description:
     "Buy, rent or find land across Kampala, Wakiso, Entebbe and Mukono.",
-  applicationName: "Zubia",
+  applicationName: "Zubia Rentals",
   // app/icon.svg, app/apple-icon.png and app/opengraph-image.png are picked
   // up automatically by the file conventions; this sets the sharing text.
   openGraph: {
     title: "Zubia: homes and land in Uganda",
     description:
       "Buy, rent or find land across Kampala, Wakiso, Entebbe and Mukono.",
-    siteName: "Zubia",
+    siteName: "Zubia Rentals",
     type: "website",
   },
 };

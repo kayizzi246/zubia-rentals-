@@ -52,7 +52,7 @@ export function ZubiaMark({
 }
 
 /*
-  Full lockup: mark + "Zubia" wordmark, with the tagline shown only where
+  Full lockup: mark + "Zubia Rentals" wordmark, with the tagline shown only where
   there is room for it (the footer and the sign-in / setup screens).
 */
 export function ZubiaLogo({
@@ -87,7 +87,20 @@ export function ZubiaLogo({
             tone === "light" ? "text-white" : "text-ink"
           }`}
         >
-          Zubia
+          {/*
+            Two weights, one word-space.
+
+            "Zubia Rentals" set uniformly at 900 is a long dense block
+            that fills the header and reads as two equal names. The
+            second word drops to 600 so the eye still lands on Zubia,
+            which is the name, while Rentals says what it is.
+
+            Written as separate spans rather than one string so the
+            weights differ; it is still one accessible name, because
+            the spans sit inside one element with a plain space
+            between them.
+          */}
+          Zubia <span className="font-semibold">Rentals</span>
         </span>
         {tagline && (
           <span
