@@ -82,14 +82,29 @@ export function SearchView({ listings, filters }: SearchViewProps) {
         {/* Results: scrolls on its own, like Zillow. */}
         <section
           aria-label="Results"
-          className={`${mobileView === "list" ? "block" : "hidden"} w-full overflow-y-auto bg-white px-4 pb-24 pt-3 lg:block lg:w-[min(780px,46%)] lg:border-l lg:border-line lg:px-6 lg:pb-8`}
+          className={`${mobileView === "list" ? "block" : "hidden"} w-full overflow-y-auto bg-white px-4 pb-24 lg:block lg:w-[min(780px,46%)] lg:border-l lg:border-line lg:px-6 lg:pb-8`}
         >
-          <h1 className="font-display text-[22px] font-black tracking-[-0.02em] text-ink md:text-[26px]">{describeSearch(filters)}</h1>
-          <div className="mb-4 mt-1 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-subtle" aria-live="polite">
-              {results.length} {results.length === 1 ? "listing" : "listings"}
-            </p>
-            <div className="flex items-center gap-2 text-sm text-subtle">
+          {/*
+            A sticky results header, the way the big portals keep sort
+            reachable no matter how far down a long list you are.
+
+            It pins to the top of the scrolling panel - full-bleed via
+            the negative margins that cancel the panel's own padding -
+            and sits on a translucent white so the cards read as sliding
+            underneath it rather than colliding with it. The title is a
+            step smaller than before, which also tightens the whole
+            column.
+          */}
+          <div className="sticky top-0 z-20 -mx-4 mb-3 flex items-end justify-between gap-3 border-b border-line bg-white/92 px-4 pb-3 pt-3 backdrop-blur lg:-mx-6 lg:px-6">
+            <div className="min-w-0">
+              <h1 className="truncate font-display text-[20px] font-black tracking-[-0.02em] text-ink md:text-[22px]">
+                {describeSearch(filters)}
+              </h1>
+              <p className="mt-0.5 text-[13px] text-subtle" aria-live="polite">
+                {results.length} {results.length === 1 ? "listing" : "listings"}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5 text-sm text-subtle">
               <span id="sort-label">Sort:</span>
               <Dropdown
                 ariaLabel="Sort results"
