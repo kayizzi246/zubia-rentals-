@@ -699,7 +699,20 @@ class _Listing {
     ].join('  |  ');
   }
 
-  String get address => '$titleText, $area, $district';
+  /*
+    Where it is. Not what it is called.
+
+    This was "$titleText, $area, $district", and on a card that already
+    carries the unit type in its facts line it printed
+    "Boys' quarters, Munyonyo, Munyonyo, Kampala" - the title repeated
+    the area and the facts line repeated the title. Three of the four
+    words on the bottom two lines of the card were the same word.
+
+    A Ugandan listing has no street address to fall back on, so the
+    area and the district are the whole of the location, and that is
+    what this is for.
+  */
+  String get address => '$area, $district';
 
   /*
     "Listed 33 days ago", the way every property app opens a card.
@@ -2048,7 +2061,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Move in ${_fullUgx(l.moveInTotal!)}',
+                            'Move in UGX ${_shortUgx(l.moveInTotal!)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: _txt(13,

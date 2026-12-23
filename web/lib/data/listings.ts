@@ -10,6 +10,36 @@ import type { Listing } from "@/lib/types";
 /** Tag the admin uses to refresh public pages after a change. */
 export const LISTINGS_TAG = "listings";
 
+/*
+  Sample listings, stamped with a plausible age.
+
+  The sample set is hand-written data with no createdAt on it, because
+  nothing needed one until the app started showing "listed 33 days ago"
+  on every card. Without this the deployed site - which has no
+  DATABASE_URL and so serves the samples - sends createdAt: null for
+  every listing, and the age never appears on any screen.
+
+  Staggered off the current time rather than written into the file as
+  fixed dates, so the demo does not slowly turn into a wall of "listed
+  2 years ago". The offset is derived from the listing's position, so
+  it is stable for the life of the cache entry and the same listing
+  does not jump about between two requests.
+
+  Real rows from Postgres carry their own createdAt and never come
+  through here.
+*/
+function datedSamples(): Listing[] {
+  const now = Date.now();
+  const day = 86_400_000;
+
+  return SAMPLE_LISTINGS.map((listing, i) => ({
+    ...listing,
+    // 2 to 61 days, spread so the list does not read as one batch
+    // posted on the same afternoon.
+    createdAt: new Date(now - (2 + ((i * 7) % 60)) * day).toISOString(),
+  }));
+}
+
 /** One approved listing, or undefined if it doesn't exist or isn't live. */
 export async function getPublicListing(id: string): Promise<Listing | undefined> {
   return (await getPublicListings()).find((l) => l.id === id);
@@ -28,7 +58,7 @@ export async function getPublicListings(): Promise<Listing[]> {
   cacheTag(LISTINGS_TAG);
   cacheLife("hours");
 
-  if (!isDatabaseConfigured()) return SAMPLE_LISTINGS;
+  if (!isDatabaseConfigured()) return datedSamples();
 
   try {
     const rows = await db
