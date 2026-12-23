@@ -115,7 +115,7 @@ function PhotoCarousel({ listing }: { listing: Listing }) {
     "absolute top-1/2 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-ink opacity-0 ring-1 ring-line transition-opacity group-hover:opacity-100 focus-visible:opacity-100 max-sm:size-11 max-sm:opacity-100";
 
   return (
-    <div className="relative aspect-[3/2] shrink-0 bg-surface">
+    <div className="relative aspect-[3/2] shrink-0 overflow-hidden bg-surface">
       {count > 0 && (
         <Image
           src={listing.photos[index]}
@@ -123,7 +123,15 @@ function PhotoCarousel({ listing }: { listing: Listing }) {
           fill
           quality={85}
           sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-          className="object-cover"
+          /*
+            The photo eases up a few percent while the card is hovered —
+            the one motion cue that makes a grid of these feel alive
+            rather than printed. The container clips (overflow-hidden)
+            so the growth is a zoom into the frame, not an overflow,
+            and the arrows and dots are siblings so they hold still.
+            motion-reduce turns it off for anyone who asks the OS to.
+          */
+          className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
       )}
       {count > 1 && (
@@ -226,7 +234,7 @@ export function ListingCard({
         Built from the ink green rather than black, so the shadow
         matches the rest of the palette instead of greying it.
       */
-      className={`group relative flex h-full scroll-mt-4 flex-col overflow-hidden rounded-card bg-white shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)] transition-shadow hover:shadow-[0_2px_4px_rgb(16_41_31/0.10),0_14px_32px_-10px_rgb(16_41_31/0.30)] ${
+      className={`group relative flex h-full scroll-mt-4 flex-col overflow-hidden rounded-card bg-white shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-[3px] hover:shadow-[0_3px_6px_rgb(16_41_31/0.10),0_20px_40px_-12px_rgb(16_41_31/0.34)] motion-reduce:hover:translate-y-0 ${
         highlighted ? "ring-2 ring-primary" : ""
       }`}
     >

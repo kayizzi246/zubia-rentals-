@@ -1,9 +1,9 @@
+import Image from "next/image";
 import Form from "next/form";
 import Link from "next/link";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, Search, ShieldCheck } from "lucide-react";
 import { FeaturedCarousel } from "@/components/home/FeaturedCarousel";
 import { AnimatedSearchInput } from "@/components/home/AnimatedSearchInput";
-import { HeroBackdrop } from "@/components/home/HeroBackdrop";
 import { HeroTypeSelect } from "@/components/home/HeroTypeSelect";
 import { getPublicListings } from "@/lib/data/listings";
 import { LISTING_TYPES } from "@/lib/search";
@@ -184,97 +184,87 @@ export default async function HomePage() {
   return (
     <main className="flex-1 bg-white">
       {/*
-        Hero as a flat blue band with the search bar straddling its
-        bottom edge — the booking-site pattern.
+        Hero as a full-bleed photograph, the way every big property brand
+        opens — a real place behind the search, not a flat panel.
 
-        The photograph is gone, and that is the change. A scrim over a
-        photo can only ever be a compromise: it has to be heavy enough
-        for white text to clear 4.5:1 everywhere, by which point the
-        photo it is darkening is barely visible. Flat colour gives
-        9.34:1 for free and loads nothing, so the hero no longer costs
-        a 200 KB image before the first listing appears.
+        The photo was taken out once, for a real reason: a scrim heavy
+        enough for white text to clear 4.5:1 over ANY part of a photo
+        darkens it until there is nothing left to see, and flat colour
+        gives that contrast for free and loads nothing. That reasoning
+        was about a scrim spread evenly over the whole image. The answer
+        is to stop doing that.
 
-        Two elements, not one, because the search bar has to overlap:
-        the blue panel ends, and the bar is pulled back up over it. A
-        single padded element could not do that, since a background
-        paints the padding box too. The pull is flow-based rather than
-        absolute, so the bar still reserves its own height and nothing
-        below it collides when the fields stack on a phone.
+        Two gradients, both directional, instead of one flat wash:
 
-        The words keep to the same 1500px column as every section
-        below, so the headline lines up with "Recommended." instead of
-        drifting to the screen edge on a wide monitor.
+          - bottom-up, heaviest at the base (from-ink/90), because the
+            headline and the search bar sit at the BOTTOM. That is the
+            only band that has to carry white text, so that is the only
+            band darkened hard. Measured on the built page, not guessed.
+
+          - left-to-right, a lighter wash, so the first words of the
+            headline keep their contrast while the right of the frame -
+            the sky, the house - stays clear and bright.
+
+        The top two-thirds of the photo are barely touched. You see the
+        place. The text still clears AA where it sits. One image, served
+        resized and re-encoded by next/image at quality 72, on the one
+        page where a photograph earns its weight.
       */}
-      <section>
-        {/* relative + isolate so the backdrop sits behind the words
-            and its z-index cannot escape the band. */}
-        <div className="relative isolate overflow-hidden bg-primary-dark pt-24 pb-32 sm:pb-28 md:pt-32 md:pb-36">
-          <HeroBackdrop />
-          <div className="relative mx-auto w-full max-w-[1500px] px-4 sm:px-6 lg:px-8">
-            <h1 className="max-w-3xl font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em] text-white sm:text-[35px] md:text-[42px]">
-              Homes. Rentals. Land. All of Uganda.
-            </h1>
-            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/90">
-              Tenure, title status and the real move-in cost on every listing.
-            </p>
-          </div>
-        </div>
+      <section className="relative isolate overflow-hidden">
+        <Image
+          src="/sample/photos/house-5.webp"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          quality={72}
+          className="-z-20 object-cover object-center"
+        />
+        {/* The two directional gradients. See the note above. */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/90 via-ink/50 to-ink/15"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-gradient-to-r from-ink/60 via-ink/20 to-transparent"
+        />
 
-        {/*
-          The amber frame is the whole trick: a 4px band of the action
-          colour around white fields, which is what makes the bar read
-          as the thing to use rather than a strip of decoration.
+        <div className="mx-auto flex min-h-[540px] max-w-[1500px] flex-col justify-end px-4 pb-10 pt-28 sm:min-h-[580px] sm:px-6 md:min-h-[640px] md:pb-14 lg:px-8">
+          <p className="mb-3 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-white/80">
+            <ShieldCheck className="size-4 text-mint" aria-hidden="true" />
+            Uganda&rsquo;s property marketplace
+          </p>
+          <h1 className="max-w-3xl font-display text-[32px] font-black leading-[1.03] tracking-[-0.03em] text-white drop-shadow-sm sm:text-[42px] md:text-[54px]">
+            Homes. Rentals. Land.
+            <span className="block text-mint">All of Uganda.</span>
+          </h1>
+          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/90 sm:text-[16px]">
+            Tenure, title status and the real move-in cost on every listing —
+            so you know what you are paying for before you pay.
+          </p>
 
-          The button inside it is blue, and that is a deliberate break
-          from "buttons are amber". The frame is already carrying that
-          job, and an amber button flush inside an amber frame merges
-          into one amber block — the rule exists to make the action
-          findable, and here following it to the letter would do the
-          opposite.
+          {/*
+            A clean, elevated white bar on the photo, not an amber frame.
 
-          next/form rather than a bare <form>: it is the documented way
-          to drive URL search params, and it adds prefetching and
-          client-side navigation on submit while still working with
-          JavaScript off, which a GET form already did.
-        */}
-        {/*
-          The bar half-overlaps the band at every width, and z-10 is
-          load-bearing.
+            The amber frame was the old hero's way of saying "use this":
+            it had to shout because it sat on a flat panel that gave it
+            nothing. On a photograph the bar floats, and a strong shadow
+            plus a white fill is all the separation it needs — amber on a
+            photo reads as a warning, not an invitation. The one action
+            colour is carried where it belongs, on the Search button, in
+            the brand green a big brand leads with.
 
-          The pull is per-breakpoint because it has to be HALF OF THE
-          BAR, and the bar is a different shape on each: 76px tall in a
-          row on desktop (pull 32px ≈ 42%), 188px tall stacked on a
-          phone (pull 96px ≈ 51%) — both measured in a real browser,
-          not guessed. A single -mt could only be right for one of
-          them, and the earlier flat -mt-8 left the phone bar sitting
-          20px BELOW the band with a gap, overlapping nothing.
-
-          The band's bottom padding carries the pull: pb-32 on a phone
-          is 128px against a 96px overlap, so the headline keeps clear
-          air beneath it instead of being crowded by the bar.
-
-          z-10 stays because of that overlap: a positioned
-          element paints above its static siblings whatever the DOM
-          order, so when the band gained `relative` for the backdrop it
-          began painting over the top half of this bar.
-        */}
-        <div className="relative z-10 mx-auto -mt-24 w-full max-w-[1500px] px-4 sm:-mt-8 sm:px-6 lg:px-8">
+            next/form drives the URL params with client-side navigation
+            and prefetch, and still submits as a plain GET with
+            JavaScript off.
+          */}
           <Form
             action="/search"
             role="search"
-            className="flex flex-col gap-2 rounded-xl bg-action p-1.5 shadow-[0_10px_30px_-10px_rgb(13_27_42/0.45)] sm:flex-row"
+            className="mt-7 flex max-w-3xl flex-col gap-2 rounded-2xl bg-white/95 p-2 shadow-[0_24px_60px_-18px_rgb(13_27_42/0.65)] ring-1 ring-black/5 backdrop-blur-sm sm:flex-row sm:items-center"
           >
-            {/*
-              The field and the type sit in ONE white block, divided by
-              a hairline, rather than floating as two boxes with amber
-              between them. They are two halves of a single question —
-              what, and where — and the old gap made them read as two
-              unrelated controls that happened to be adjacent.
-
-              The button stays separate, because it is the only thing
-              here that does something.
-            */}
-            <div className="flex min-w-0 flex-1 flex-col divide-y divide-line overflow-hidden rounded-lg bg-white sm:flex-row sm:divide-x sm:divide-y-0">
+            <div className="flex min-w-0 flex-1 flex-col divide-y divide-line overflow-hidden rounded-xl sm:flex-row sm:divide-x sm:divide-y-0">
               <label htmlFor="hero-q" className="sr-only">
                 Area, district or keyword
               </label>
@@ -282,19 +272,8 @@ export default async function HomePage() {
                 id="hero-q"
                 name="q"
                 staticPlaceholder="Enter an area, district or keyword, e.g. Ntinda"
-                className="h-14 w-full min-w-0 shrink-0 bg-transparent px-4 text-[15px] text-ink outline-none placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:h-16 sm:flex-1"
+                className="h-14 w-full min-w-0 shrink-0 bg-transparent px-4 text-[15px] text-ink outline-none placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:h-[60px] sm:flex-1"
               />
-
-              {/*
-                Replaces the three pill links that used to sit under the
-                bar — they pointed at the same ?type= parameter, so
-                keeping both would have been two controls for one filter.
-
-                Still the site Dropdown. It replaced a styled native
-                select that worked without JavaScript; the header's
-                Buy / Rent / Land links still do, so the choice is never
-                actually lost.
-              */}
               <HeroTypeSelect
                 options={LISTING_TYPES.map((t) => ({
                   value: t.value,
@@ -305,12 +284,32 @@ export default async function HomePage() {
 
             <button
               type="submit"
-              className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-7 text-[15px] font-bold text-white transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-16 sm:px-9"
+              className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-7 text-[15px] font-bold text-white transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-[60px] sm:px-9"
             >
               <Search className="size-[18px]" aria-hidden="true" />
               Search
             </button>
           </Form>
+
+          {/*
+            Quick district links under the bar: density and utility in
+            the same move. Somebody who knows they want Kampala should
+            not have to type it.
+          */}
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <span className="text-[12px] font-medium uppercase tracking-wide text-white/60">
+              Popular
+            </span>
+            {["Kampala", "Wakiso", "Entebbe", "Mukono"].map((district) => (
+              <Link
+                key={district}
+                href={`/search?type=rent&district=${district}`}
+                className="rounded-full border border-white/30 bg-white/5 px-3 py-1 text-[12.5px] font-medium text-white backdrop-blur-sm transition-colors hover:border-white hover:bg-white/15"
+              >
+                {district}
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
