@@ -70,9 +70,13 @@ function SignInFallback() {
   across the full 100–900 range and is already the heading face, which
   is where navigation belongs anyway: it is chrome, not prose.
 
-  Tracking tightens to -0.02em. Letterforms gain width as they gain
-  weight, and at 900 the default spacing leaves the words looking
-  loose and set apart rather than solid.
+  Semibold, 600. It ran at 900 for a while, which read as a headline
+  sitting in the chrome rather than as navigation.
+
+  Tracking relaxes to -0.01em with it. The tighter -0.02em was
+  compensating for the width that heavy letterforms gain; at 600 the
+  letters are already narrower, and keeping the tight setting would
+  leave the words looking cramped instead of solid.
 
   At 16px/900 the full row — four links, the logo, three more links
   and the button — measures about 1040px. That is wider than the lg
@@ -81,7 +85,7 @@ function SignInFallback() {
   Overflowing navigation is worse than collapsed navigation.
 */
 const linkClass =
-  "flex min-h-11 items-center rounded-lg px-4 font-display text-[16px] font-black tracking-[-0.02em] text-ink transition-colors hover:bg-primary-tint hover:text-primary";
+  "flex min-h-11 items-center rounded-lg px-4 font-display text-[16px] font-semibold tracking-[-0.01em] text-ink transition-colors hover:bg-primary-tint hover:text-primary";
 
 export function SiteHeader() {
   return (
