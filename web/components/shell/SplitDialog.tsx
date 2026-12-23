@@ -48,13 +48,19 @@ export function SplitDialog({
           customer and a finished one, so the backdrop no longer
           dismisses: the X does.
 
-          Escape still works, and that is deliberate. A dialog you
-          cannot leave from the keyboard is a trap for anybody not
-          using a mouse, and WAI-ARIA expects Escape to close. The ask
-          was that a stray click should not close it, and that is what
-          this does — the keyboard keeps its exit.
+          Escape is blocked too, by decision. WAI-ARIA expects Escape
+          to close a modal, so this is a departure and worth knowing
+          about rather than discovering.
+
+          What stops it being a keyboard trap is the X. Radix keeps
+          focus inside the dialog, the X is a real button at the top
+          of the tab order, and it carries an accessible name — so a
+          keyboard user tabs to it and presses Enter. Verified by
+          test, not assumed. If the X is ever replaced with something
+          unfocusable, this preventDefault has to go with it.
         */
         onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
         className="max-h-[94dvh] w-[calc(100%-1.5rem)] max-w-5xl overflow-hidden rounded-2xl p-0 sm:max-w-5xl"
       >
         <div className="grid max-h-[94dvh] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">

@@ -44,8 +44,7 @@ const TILES = [
     cta: "Browse homes",
     href: "/search?type=buy",
     icon: "M4 11 12 4l8 7v9H4z M10 20v-5h4v5",
-    spine: "bg-primary",
-    tint: "bg-primary-tint text-primary",
+    band: "bg-primary-tint text-primary",
   },
   {
     title: "Rent a home",
@@ -53,8 +52,7 @@ const TILES = [
     cta: "Find rentals",
     href: "/search?type=rent",
     icon: "M5 20V6h14v14 M9 10h2 M13 10h2 M9 14h2 M13 14h2",
-    spine: "bg-clay",
-    tint: "bg-clay-tint text-clay",
+    band: "bg-clay-tint text-clay",
   },
   {
     title: "Sell or list",
@@ -62,8 +60,7 @@ const TILES = [
     cta: "See plans",
     href: "/pricing",
     icon: "M4 20h16 M6 20V9l6-5 6 5v11 M12 9v6 M9 12h6",
-    spine: "bg-ink",
-    tint: "bg-surface text-ink",
+    band: "bg-sand text-ink",
   },
 ];
 
@@ -211,7 +208,7 @@ export default async function HomePage() {
       <section>
         {/* relative + isolate so the backdrop sits behind the words
             and its z-index cannot escape the band. */}
-        <div className="relative isolate overflow-hidden bg-primary-dark pt-16 pb-10 sm:pb-28 md:pt-24 md:pb-32">
+        <div className="relative isolate overflow-hidden bg-primary-dark pt-24 pb-16 sm:pb-28 md:pt-32 md:pb-36">
           <HeroBackdrop />
           <div className="relative mx-auto w-full max-w-[1500px] px-4 sm:px-6 lg:px-8">
             <h1 className="max-w-3xl font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em] text-white sm:text-[35px] md:text-[42px]">
@@ -352,41 +349,36 @@ export default async function HomePage() {
       )}
 
       {/*
-        Buy / Rent / Sell.
+        Buy / Rent / Sell, third attempt and the reasoning behind it.
 
-        Three saturated blocks side by side fought each other and fought
-        the amber button in the hero: everything shouted, so nothing led.
-        These are quiet cards with a coloured spine instead — the colour
-        still codes which is which, but it sits in a stripe and an icon
-        rather than across the whole surface.
+        Full-colour blocks shouted over each other. A thin coloured
+        spine on a white card solved that and went too far the other
+        way: the cards read as flat rows and the stripe looked like a
+        rendering artifact rather than a decision.
 
-        Left-aligned, because three centred columns of text read as a
-        price table, and this is a set of doors rather than a comparison.
+        A tinted head band is the middle. The colour has enough area to
+        actually code the three apart, the icon sits in it at a size
+        you can see, and the white body below keeps the text calm. It
+        also gives the card height, which the spine version lacked —
+        three short rows looked like a table of contents.
       */}
       <section className="mx-auto max-w-[1500px] px-4 pb-16 pt-6 sm:px-6 md:pb-20 md:pt-8 lg:px-8">
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-3">
           {TILES.map((tile) => (
             <Link
               key={tile.title}
               href={tile.href}
-              className="group relative flex gap-4 overflow-hidden rounded-card bg-white p-6 shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_2px_6px_rgb(16_41_31/0.10),0_20px_40px_-12px_rgb(16_41_31/0.28)]"
+              className="group flex flex-col overflow-hidden rounded-card bg-white shadow-[0_1px_2px_rgb(16_41_31/0.08),0_10px_24px_-10px_rgb(16_41_31/0.22)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_2px_6px_rgb(16_41_31/0.10),0_24px_48px_-14px_rgb(16_41_31/0.30)]"
             >
-              {/* The spine: the only colour on the card, and the thing
-                  that tells the three apart at a glance. */}
               <span
-                aria-hidden="true"
-                className={`absolute inset-y-0 left-0 w-1.5 ${tile.spine}`}
-              />
-
-              <span
-                className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${tile.tint}`}
+                className={`flex h-28 items-center justify-center ${tile.band}`}
               >
                 <svg
                   viewBox="0 0 24 24"
-                  className="size-5"
+                  className="size-11 transition-transform duration-300 group-hover:scale-110"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.75"
+                  strokeWidth="1.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
@@ -395,16 +387,19 @@ export default async function HomePage() {
                 </svg>
               </span>
 
-              <span className="min-w-0">
-                <span className="block font-display text-[17px] font-extrabold tracking-[-0.02em] text-ink">
+              <span className="flex flex-1 flex-col p-5">
+                <span className="font-display text-[18px] font-extrabold tracking-[-0.02em] text-ink">
                   {tile.title}
                 </span>
-                <span className="mt-1 block text-[13.5px] leading-relaxed text-subtle">
+                <span className="mt-1.5 text-[13.5px] leading-relaxed text-subtle">
                   {tile.body}
                 </span>
-                <span className="mt-3 inline-flex items-center gap-1.5 text-[13.5px] font-bold text-primary">
+                <span className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-bold text-primary">
                   {tile.cta}
-                  <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden="true" />
+                  <ArrowRight
+                    className="size-4 transition-transform duration-300 group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
                 </span>
               </span>
             </Link>
