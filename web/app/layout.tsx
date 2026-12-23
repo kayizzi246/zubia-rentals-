@@ -9,7 +9,7 @@ import "./globals.css";
   weight — which is the only reason loading three is affordable.
 
   Where each is used is set in globals.css, not here: see the @theme
-  inline block and the .zb-ui / .zb-dash scopes.
+  inline block and the .zb-ui scope.
 */
 
 // Geist: headings and the wordmark.

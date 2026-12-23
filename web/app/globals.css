@@ -161,8 +161,8 @@
   @theme inline bakes the family straight into the utility, so
   `font-display` would come out as a literal Geist stack and no subtree
   could move it. Plain @theme emits `font-family: var(--font-display)`
-  instead, which means the .zb-ui and .zb-dash scopes further down can
-  re-point one variable and carry every heading and price with them.
+  instead, which means the .zb-ui scope further down can re-point the
+  body family for a subtree without touching headings or prices.
 */
 @theme {
   --font-sans: var(--font-host), system-ui, sans-serif;
@@ -300,15 +300,9 @@
     letter-spacing: -0.025em;
   }
   /*
-    Two scopes that re-point the family variables for a whole subtree.
-    Because the utilities compile to var(--font-display) and the h1-h4
-    rule above reads var(--font-heading), setting those two properties
-    here moves the body copy, the headings and the prices together.
-
-    .zb-ui   the map search, the results list and the footer -> Inter.
-    .zb-dash the dashboards -> Host Grotesk for headings as well as
-             body, so the admin reads as one flat tool rather than
-             borrowing the marketing site's display face.
+    One scope that re-points the body family for a subtree. There were
+    two, and both moved headings as well; that is what this no longer
+    does.
   */
   /*
     Inter for the TEXT here, not for the headings.
@@ -322,13 +316,14 @@
     So only the body family is re-pointed. --font-heading and
     --font-display stay as they are, which keeps headings and prices
     in the display face everywhere.
+
+    The admin had its own scope doing the same thing with Host
+    Grotesk, and it is gone for the same reason: one heading face on
+    the whole product, public and private. Body copy still differs
+    where there is a reason for it.
   */
   .zb-ui {
     font-family: var(--font-ui);
-  }
-  .zb-dash {
-    --font-heading: var(--font-sans);
-    --font-display: var(--font-sans);
   }
 
   button:not(:disabled),
