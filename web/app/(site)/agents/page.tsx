@@ -220,8 +220,25 @@ export default async function AgentsPage({
         Estate agents in Uganda
       </h1>
 
-      {/* A plain GET form, so it works before JavaScript does. */}
-      <Form action="/agents" role="search" className="mt-4 flex flex-wrap gap-2">
+      {/*
+        Search and filters stick; the heading does not.
+
+        top-16 because the site header is itself sticky at h-16 — two
+        sticky blocks both claiming top-0 would overlap, and the lower
+        one would slide under the upper one on scroll.
+
+        The heading is deliberately left to scroll away. Sticking it
+        too would cost another 40px of a phone screen to repeat a
+        sentence the reader has already read; what they need within
+        reach is the controls, not the title.
+
+        -mx-4 px-4 so the white band spans the full width of the
+        column rather than leaving the gutters transparent, which
+        would let cards show through at the edges as they pass under.
+      */}
+      <div className="sticky top-16 z-20 -mx-4 border-b border-line bg-white/95 px-4 pb-3 pt-3 backdrop-blur supports-[backdrop-filter]:bg-white/80">
+        {/* A plain GET form, so it works before JavaScript does. */}
+        <Form action="/agents" role="search" className="flex flex-wrap gap-2">
         {district && <input type="hidden" name="district" value={district} />}
         {kind && <input type="hidden" name="kind" value={kind} />}
         {verifiedOnly && <input type="hidden" name="verified" value="1" />}
@@ -243,9 +260,14 @@ export default async function AgentsPage({
           <Search className="size-4" />
           Find agent
         </button>
-      </Form>
+        </Form>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+        {/*
+          One scrolling row rather than wrapping. Nine chips wrapped to
+          three lines on a phone would make the sticky block taller
+          than the cards under it.
+        */}
+        <div className="no-scrollbar mt-2.5 flex gap-2 overflow-x-auto">
         <Link
           href={href({ kind: null })}
           className={`${CHIP} ${!kind ? "border-primary bg-primary/10 text-primary" : "border-line bg-white text-ink hover:border-ink/40"}`}
@@ -277,6 +299,7 @@ export default async function AgentsPage({
             {d}
           </Link>
         ))}
+        </div>
       </div>
 
       <p className="mt-4 text-[13px] font-semibold text-ink" aria-live="polite">
