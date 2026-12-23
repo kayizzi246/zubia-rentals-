@@ -57,7 +57,7 @@ export function ZubiaMark({
 */
 export function ZubiaLogo({
   className = "",
-  markClassName = "size-8",
+  markClassName = "size-10",
   wordClassName = "text-[24px]",
   tone = "brand",
   tagline = false,

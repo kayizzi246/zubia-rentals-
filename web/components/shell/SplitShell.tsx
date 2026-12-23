@@ -30,7 +30,7 @@ export function SplitShell({
     <div className="flex min-h-[calc(100dvh-4rem)] flex-1 flex-col lg:flex-row">
       <div className="flex w-full flex-col px-5 py-8 lg:w-1/2 lg:px-12 lg:py-10">
         <Link href="/" aria-label="Zubia home" className="inline-flex w-fit">
-          <ZubiaLogo markClassName="size-7" wordClassName="text-[22px]" />
+          <ZubiaLogo markClassName="size-9" wordClassName="text-[22px]" />
         </Link>
 
         {/* Centred in the column, not pinned to the top: a short form

@@ -5,7 +5,7 @@ export default function NotFound() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-4 py-20 text-center">
       <Link href="/" aria-label="Zubia home" className="mb-8 flex items-center">
-        <ZubiaLogo markClassName="size-10" wordClassName="text-3xl" />
+        <ZubiaLogo markClassName="size-12" wordClassName="text-3xl" />
       </Link>
       <p className="font-display text-6xl font-extrabold text-primary">404</p>
       <h1 className="mt-2 font-display text-2xl font-bold text-ink">We couldn&apos;t find that page</h1>

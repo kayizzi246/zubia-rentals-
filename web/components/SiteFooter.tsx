@@ -217,7 +217,7 @@ export async function SiteFooter() {
         {/* Logo, socials, copyright */}
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 py-8">
           <Link href="/" aria-label="Zubia home" className="flex items-center">
-            <ZubiaLogo markClassName="size-7" wordClassName="text-2xl" tagline />
+            <ZubiaLogo markClassName="size-9" wordClassName="text-2xl" tagline />
           </Link>
           {SOCIALS.length > 0 && (
           <div className="flex items-center gap-1">

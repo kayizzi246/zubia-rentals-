@@ -64,7 +64,7 @@ export function AdminSidebar({ admin }: AdminSidebarProps) {
             <SidebarMenuButton size="lg" asChild>
               <Link href="/admin">
                 <span className="flex size-8 items-center justify-center rounded-lg bg-white">
-                  <ZubiaMark className="size-6" />
+                  <ZubiaMark className="size-8" />
                 </span>
                 <span className="font-display text-xl font-bold text-white">Zubia</span>
                 <span className="ml-auto rounded bg-sidebar-primary px-1.5 py-0.5 text-[10px] font-bold uppercase text-sidebar-primary-foreground">

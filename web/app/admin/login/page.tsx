@@ -14,7 +14,7 @@ export default function AdminLoginPage() {
     <main className="flex flex-1 items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
         <Link href="/" aria-label="Zubia home" className="mb-6 flex justify-center">
-          <ZubiaLogo markClassName="size-10" wordClassName="text-3xl" tagline />
+          <ZubiaLogo markClassName="size-12" wordClassName="text-3xl" tagline />
         </Link>
         <LoginForm />
         <p className="mt-6 text-center text-sm text-muted-foreground">

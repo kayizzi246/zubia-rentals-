@@ -24,7 +24,7 @@ export function AppRail() {
         className="hidden w-[76px] shrink-0 flex-col items-center gap-1 border-r border-line bg-white py-3 md:flex"
       >
         <Link href="/" aria-label="Zubia home" className="mb-3 flex size-12 items-center justify-center rounded-xl hover:bg-surface">
-          <ZubiaMark className="size-8" />
+          <ZubiaMark className="size-10" />
         </Link>
         {ITEMS.map((item) => {
           const active = pathname.startsWith(item.href);
@@ -57,7 +57,7 @@ export function AppRail() {
 
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-white px-3 md:hidden">
         <Link href="/" aria-label="Zubia home" className="flex items-center">
-          <ZubiaLogo markClassName="size-7" wordClassName="text-2xl" />
+          <ZubiaLogo markClassName="size-9" wordClassName="text-2xl" />
         </Link>
         <Link
           href="/saved"
