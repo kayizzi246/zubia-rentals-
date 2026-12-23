@@ -230,7 +230,17 @@ export function ListingCard({
         <svg
           viewBox="0 0 24 24"
           className="size-[22px]"
-          fill={saved ? "#1A6B4A" : "rgba(16,41,31,0.32)"}
+          /*
+            Clay when saved, a wash of ink when not.
+
+            Both were left on the old green palette: the fill was
+            #1A6B4A and the unsaved wash was built from the old
+            green-black ink. Clay is the palette's supporting hue and
+            the nearest thing it has to the red heart people expect;
+            blue would have been the brand colour doing a job it does
+            nowhere else on the card.
+          */
+          fill={saved ? "#A8441F" : "rgba(13,27,42,0.32)"}
           stroke="currentColor"
           strokeWidth="2"
           aria-hidden="true"
@@ -241,7 +251,12 @@ export function ListingCard({
 
       <div className="flex flex-1 flex-col space-y-1 px-4 pb-4 pt-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-display text-[18px] font-extrabold leading-tight tracking-tight text-ink">
+          {/*
+            The price is the one thing people scan a grid of these for,
+            so it is set well above everything else on the card rather
+            than one step up. 21px against the 13px facts line below it.
+          */}
+          <p className="font-display text-[21px] font-extrabold leading-tight tracking-[-0.02em] text-ink">
             {formatListingPrice(listing)}
           </p>
           <ShareMenu listing={listing} />
@@ -259,7 +274,13 @@ export function ListingCard({
           </p>
         )}
 
-        <h3 className="truncate text-[13px] text-subtle">
+        {/*
+          Ink, not subtle. This is the address line, and on a portal
+          card the address is read, not skimmed past -- grey put it
+          below the seller's name in the visual order, which had it
+          backwards.
+        */}
+        <h3 className="truncate text-[13px] text-ink">
           <Link href={`/listing/${listing.id}`} className="after:absolute after:inset-0">
             {listing.title}, {listing.area}, {listing.district}
           </Link>

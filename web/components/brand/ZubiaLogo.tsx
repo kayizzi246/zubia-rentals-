@@ -8,9 +8,22 @@
 
 type Tone = "brand" | "light";
 
-const ROOF_LEFT = { brand: "#1A6B4A", light: "#74CCA4" };
-const ROOF_RIGHT = { brand: "#004BBB", light: "#FFFFFF" };
-const WINDOW = { brand: "#1A6B4A", light: "#74CCA4" };
+/*
+  Two tones, because the mark is a shaded house: a lit roof face and a
+  shadowed one. They have to be far enough apart in lightness or the
+  two facets merge into one blob at 32px.
+
+  The old pair was green #1A6B4A with blue #004BBB, left behind when
+  the palette moved to blue. Primary with primary-dark would have been
+  the obvious swap and the wrong one: they are one step apart and the
+  facets stop reading as separate planes. Primary against ink keeps the
+  shading legible and stays inside the palette.
+
+  The light tone is for dark backgrounds, where ink would disappear.
+*/
+const ROOF_LEFT = { brand: "#0A58A2", light: "#8FC2F0" };
+const ROOF_RIGHT = { brand: "#0D1B2A", light: "#FFFFFF" };
+const WINDOW = { brand: "#0A58A2", light: "#8FC2F0" };
 
 export function ZubiaMark({
   className = "size-7",

@@ -1,6 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { FeaturedCarousel } from "@/components/home/FeaturedCarousel";
 import { getPublicListings } from "@/lib/data/listings";
 import { LISTING_TYPES } from "@/lib/search";
@@ -12,6 +12,20 @@ import type { Listing, ListingType } from "@/lib/types";
   sections. Anything decorative that was here before - the photographic
   hero, the coloured bands, the oversized counts - has been taken out.
 */
+
+/*
+  Fuller wording than LISTING_TYPES carries.
+
+  "Rent" and "Buy" are right on a filter chip, where the surrounding
+  controls supply the context. Standing alone in the hero they read as
+  commands rather than choices, and "Land" does not say whether it is
+  for sale or for lease. These are the same three values, spelled out.
+*/
+const HERO_TYPE_LABELS: Record<ListingType, string> = {
+  rent: "For rent",
+  buy: "For sale",
+  land: "Land for sale",
+};
 
 
 /*
@@ -247,18 +261,38 @@ export default async function HomePage() {
             <label htmlFor="hero-type" className="sr-only">
               What are you looking for
             </label>
-            <select
-              id="hero-type"
-              name="type"
-              defaultValue="rent"
-              className="h-14 shrink-0 rounded-lg bg-white px-4 text-[15px] font-medium text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:w-44"
-            >
-              {LISTING_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
+            {/*
+              A styled native <select>, not a custom popover.
+
+              appearance-none strips the grey OS widget so it matches the
+              field beside it, and the chevron is drawn on top with
+              pointer-events-none so clicks still reach the select.
+
+              It stays native on purpose. A Radix-style dropdown would
+              look richer but needs JavaScript to open, and the rest of
+              this site is built to work before JavaScript arrives — the
+              header menu is a <details> element for the same reason. On
+              a phone a native select also opens the OS picker, which is
+              a better control than anything rendered in the page.
+            */}
+            <div className="relative shrink-0 sm:w-48">
+              <select
+                id="hero-type"
+                name="type"
+                defaultValue="rent"
+                className="h-14 w-full cursor-pointer appearance-none rounded-lg bg-white pl-4 pr-11 text-[15px] font-bold text-ink outline-none transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+              >
+                {LISTING_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {HERO_TYPE_LABELS[t.value]}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-primary"
+              />
+            </div>
 
             <button
               type="submit"
