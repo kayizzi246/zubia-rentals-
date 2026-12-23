@@ -31,6 +31,7 @@ import {
 } from "@/lib/uganda";
 import { ContactButtons } from "./ContactButtons";
 import { ContactQr } from "./ContactQr";
+import { Highlights } from "./Highlights";
 import { LocationMapLoader } from "./LocationMapLoader";
 import { PhotoGallery } from "./PhotoGallery";
 import { SaveShareButtons } from "./SaveShareButtons";
@@ -95,6 +96,8 @@ export async function ListingDetails({ id, variant = "page" }: { id: string; var
           ) : (
             <TenurePanel listing={listing} />
           )}
+          {/* The facts, before the prose. */}
+          <Highlights listing={listing} />
           <section>
             <h2 className="mb-2 font-display text-xl font-bold text-ink">About this place</h2>
             <p className="whitespace-pre-line leading-relaxed text-ink">{listing.description}</p>

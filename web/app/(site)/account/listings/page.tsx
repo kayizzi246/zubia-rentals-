@@ -110,6 +110,13 @@ export default async function MyListingsPage({
     (["pending", "approved"] as string[]).includes(r.status),
   ).length;
   const quota = entitlements.listingQuota;
+  const trialDaysLeft =
+    entitlements.trialing && entitlements.endsAt
+      ? Math.max(
+          0,
+          Math.ceil((entitlements.endsAt.getTime() - Date.now()) / 86400000),
+        )
+      : null;
   const atLimit = quota !== null && live >= quota;
 
   return (
@@ -124,6 +131,32 @@ export default async function MyListingsPage({
               ? `${live} live · unlimited on ${entitlements.planName}`
               : `${live} of ${quota} used${entitlements.planName ? ` on ${entitlements.planName}` : ""}`}
           </p>
+          {/*
+            A trial that ends without warning is a customer lost to
+            surprise rather than to price. Counted in days, because
+            "ends 6 January" makes nobody act and "4 days left" does.
+          */}
+          {entitlements.trialing && trialDaysLeft !== null && (
+            <p className="mt-1 text-[13px] font-semibold text-clay">
+              Free trial ·{" "}
+              {trialDaysLeft === 0
+                ? "last day"
+                : `${trialDaysLeft} ${trialDaysLeft === 1 ? "day" : "days"} left`}
+              {" · "}
+              <Link href="/pricing" className="underline">
+                keep listing after it
+              </Link>
+            </p>
+          )}
+          {entitlements.pastDue && (
+            <p className="mt-1 text-[13px] font-semibold text-clay">
+              A payment didn&apos;t go through. Your listings are still up —{" "}
+              <Link href="/pricing" className="underline">
+                sort it out
+              </Link>
+              .
+            </p>
+          )}
         </div>
         <Link
           href="/account/listings/new"

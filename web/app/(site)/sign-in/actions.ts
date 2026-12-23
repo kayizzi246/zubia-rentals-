@@ -1,6 +1,6 @@
 "use server";
 
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -14,7 +14,10 @@ import {
   signOutCurrent,
 } from "@/lib/auth/session";
 import { db, isDatabaseConfigured } from "@/lib/db";
-import { agentProfiles, users } from "@/lib/db/schema";
+import { agentProfiles, plans, subscriptions, users } from "@/lib/db/schema";
+
+/** What a new agent is put on so they can list from day one. */
+const TRIAL_PLAN_ID = "agent_pro_monthly";
 import { normalizeUgPhone } from "@/lib/format";
 import { isGoogleConfigured, isSmsConfigured } from "@/lib/auth/providers";
 
@@ -152,6 +155,42 @@ export async function signUpUser(
         .returning({ id: users.id });
 
       if (wantsAgent) {
+        /*
+          Start the trial here, in the same transaction.
+
+          Without it a new agent lands on My listings with a quota of
+          zero and the message "choose a plan to start listing" — and
+          the only way to choose one is a payment gateway that may not
+          be configured yet. The account works, the form works, and
+          nothing can be posted. That is the whole funnel blocked at
+          the first step.
+
+          /pricing has advertised "first 14 days free" all along and
+          nothing implemented it. plans.trial_days is read rather than
+          hardcoded, so changing the offer is a database update, not a
+          deploy.
+        */
+        const [trialPlan] = await tx
+          .select({ id: plans.id, trialDays: plans.trialDays })
+          .from(plans)
+          .where(and(eq(plans.id, TRIAL_PLAN_ID), eq(plans.active, true)))
+          .limit(1);
+
+        if (trialPlan && trialPlan.trialDays > 0) {
+          const endsAt = new Date(
+            Date.now() + trialPlan.trialDays * 24 * 60 * 60 * 1000,
+          );
+          await tx.insert(subscriptions).values({
+            userId: created.id,
+            planId: trialPlan.id,
+            // 'trialing', not 'active': the UI can say so, and nobody
+            // reading the subscriber list mistakes a trial for revenue.
+            status: "trialing",
+            endsAt,
+            trialEndsAt: endsAt,
+          });
+        }
+
         await tx.insert(agentProfiles).values({
           userId: created.id,
           displayName,
