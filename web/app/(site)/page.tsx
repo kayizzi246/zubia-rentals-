@@ -240,7 +240,19 @@ export default async function HomePage() {
           client-side navigation on submit while still working with
           JavaScript off, which a GET form already did.
         */}
-        <div className="mx-auto -mt-8 w-full max-w-[1500px] px-4">
+        {/*
+          relative z-10, and it is load-bearing.
+
+          The bar overlaps the band by half its height. A positioned
+          element paints above its static siblings regardless of DOM
+          order, so the moment the band above gained `relative` for the
+          backdrop, it started painting over the top half of this bar —
+          cutting the field and its text clean in two. Positioning the
+          bar too, with a z-index, puts the order back under control
+          instead of leaving it to which element happens to be
+          positioned.
+        */}
+        <div className="relative z-10 mx-auto -mt-8 w-full max-w-[1500px] px-4">
           <Form
             action="/search"
             role="search"
