@@ -302,8 +302,14 @@ export function FilterBar({ filters, resultCount, onChange, onClear }: FilterBar
     }
   }
 
+  /*
+    On a phone the search box used to sit inside the same horizontal
+    scroll strip as the nine chips — so typing a place meant scrolling
+    the strip back to the far left to find the field. It now has its
+    own row, and only the chips scroll.
+  */
   return (
-    <div className="flex items-center gap-2 overflow-x-auto px-3 py-2 md:px-4">
+    <div className="flex flex-col gap-2 px-3 py-2 md:flex-row md:items-center md:px-4">
       {/* Location search */}
       <form
         role="search"
@@ -311,7 +317,7 @@ export function FilterBar({ filters, resultCount, onChange, onClear }: FilterBar
           e.preventDefault();
           onChange({ q: draft });
         }}
-        className="relative w-60 shrink-0 md:w-80"
+        className="relative w-full shrink-0 md:w-80"
       >
         <label htmlFor="search-q" className="sr-only">
           Area, district or keyword
@@ -346,6 +352,7 @@ export function FilterBar({ filters, resultCount, onChange, onClear }: FilterBar
         </button>
       </form>
 
+      <div className="no-scrollbar flex items-center gap-2 overflow-x-auto md:flex-1">
       {/* For sale / For rent / Land */}
       <FilterButton
         label={TYPE_BUTTON_LABELS[filters.type]}
@@ -603,13 +610,14 @@ export function FilterBar({ filters, resultCount, onChange, onClear }: FilterBar
         )}
       </FilterButton>
 
-      <button
-        type="button"
-        onClick={handleSave}
-        className="flex h-11 shrink-0 items-center rounded-lg bg-primary px-5 text-sm font-bold text-white hover:bg-primary-dark"
-      >
-        Save search
-      </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          className="flex h-11 shrink-0 items-center rounded-lg bg-primary px-5 text-sm font-bold text-white hover:bg-primary-dark"
+        >
+          Save search
+        </button>
+      </div>
     </div>
   );
 }

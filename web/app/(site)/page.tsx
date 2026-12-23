@@ -44,8 +44,8 @@ const TILES = [
     cta: "Browse homes",
     href: "/search?type=buy",
     icon: "M4 11 12 4l8 7v9H4z M10 20v-5h4v5",
-    card: "bg-primary",
-    button: "bg-white text-primary hover:bg-primary-tint",
+    spine: "bg-primary",
+    tint: "bg-primary-tint text-primary",
   },
   {
     title: "Rent a home",
@@ -53,8 +53,8 @@ const TILES = [
     cta: "Find rentals",
     href: "/search?type=rent",
     icon: "M5 20V6h14v14 M9 10h2 M13 10h2 M9 14h2 M13 14h2",
-    card: "bg-clay",
-    button: "bg-white text-clay hover:bg-clay-tint",
+    spine: "bg-clay",
+    tint: "bg-clay-tint text-clay",
   },
   {
     title: "Sell or list",
@@ -62,8 +62,8 @@ const TILES = [
     cta: "See plans",
     href: "/pricing",
     icon: "M4 20h16 M6 20V9l6-5 6 5v11 M12 9v6 M9 12h6",
-    card: "bg-ink",
-    button: "bg-white text-ink hover:bg-surface",
+    spine: "bg-ink",
+    tint: "bg-surface text-ink",
   },
 ];
 
@@ -348,41 +348,42 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Buy / Rent / Sell */}
-      <section className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-8 pb-16 pt-6 md:pb-20 md:pt-8">
-        <div className="grid gap-6 md:grid-cols-3">
+      {/*
+        Buy / Rent / Sell.
+
+        Three saturated blocks side by side fought each other and fought
+        the amber button in the hero: everything shouted, so nothing led.
+        These are quiet cards with a coloured spine instead — the colour
+        still codes which is which, but it sits in a stripe and an icon
+        rather than across the whole surface.
+
+        Left-aligned, because three centred columns of text read as a
+        price table, and this is a set of doors rather than a comparison.
+      */}
+      <section className="mx-auto max-w-[1500px] px-4 pb-16 pt-6 sm:px-6 md:pb-20 md:pt-8 lg:px-8">
+        <div className="grid gap-4 md:grid-cols-3">
           {TILES.map((tile) => (
-            <div
+            <Link
               key={tile.title}
-              /*
-                What makes a solid panel look expensive rather than printed:
-                light falling from above, a hairline where the top edge
-                catches it, a ink-tinted layered shadow instead of one black
-                blur, and a slow lift on hover.
-              */
-              className={`group relative isolate flex flex-col items-center overflow-hidden rounded-[20px] px-8 py-12 text-center ring-1 ring-inset ring-white/15 shadow-[0_1px_2px_rgb(16_41_31/0.06),0_12px_32px_-10px_rgb(16_41_31/0.18)] transition-all duration-500 ease-out hover:-translate-y-1.5 hover:ring-white/25 hover:shadow-[0_2px_6px_rgb(16_41_31/0.10),0_28px_60px_-14px_rgb(16_41_31/0.30)] ${tile.card}`}
+              href={tile.href}
+              className="group relative flex gap-4 overflow-hidden rounded-card bg-white p-6 shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_2px_6px_rgb(16_41_31/0.10),0_20px_40px_-12px_rgb(16_41_31/0.28)]"
             >
+              {/* The spine: the only colour on the card, and the thing
+                  that tells the three apart at a glance. */}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-2/3 bg-linear-to-b from-white/14 to-transparent"
-              />
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/30"
+                className={`absolute inset-y-0 left-0 w-1.5 ${tile.spine}`}
               />
 
-              {/*
-                Frosted disc rather than a solid white one: the colour shows
-                through it, so the icon belongs to the card instead of sitting
-                on top of it.
-              */}
-              <span className="flex size-[60px] items-center justify-center rounded-full bg-white/12 text-white ring-1 ring-inset ring-white/30 transition-all duration-500 group-hover:bg-white/20 group-hover:ring-white/55">
+              <span
+                className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${tile.tint}`}
+              >
                 <svg
                   viewBox="0 0 24 24"
-                  className="size-7"
+                  className="size-5"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.5"
+                  strokeWidth="1.75"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
@@ -391,22 +392,19 @@ export default async function HomePage() {
                 </svg>
               </span>
 
-              <h3 className="mt-6 font-display text-[18px] font-extrabold tracking-[-0.02em] text-white">
-                {tile.title}
-              </h3>
-              <p className="mb-8 mt-2.5 max-w-[30ch] flex-1 text-[13.5px] leading-[1.65] text-white/80">
-                {tile.body}
-              </p>
-
-              {/* The arrow opens up on hover, so the card answers the cursor. */}
-              <Link
-                href={tile.href}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-full px-7 text-[13.5px] font-semibold tracking-tight shadow-[0_2px_8px_rgb(16_41_31/0.20)] transition-all duration-300 ease-out hover:gap-3 hover:shadow-[0_6px_18px_rgb(16_41_31/0.30)] ${tile.button}`}
-              >
-                {tile.cta}
-                <ArrowRight className="size-4" />
-              </Link>
-            </div>
+              <span className="min-w-0">
+                <span className="block font-display text-[17px] font-extrabold tracking-[-0.02em] text-ink">
+                  {tile.title}
+                </span>
+                <span className="mt-1 block text-[13.5px] leading-relaxed text-subtle">
+                  {tile.body}
+                </span>
+                <span className="mt-3 inline-flex items-center gap-1.5 text-[13.5px] font-bold text-primary">
+                  {tile.cta}
+                  <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden="true" />
+                </span>
+              </span>
+            </Link>
           ))}
         </div>
       </section>
