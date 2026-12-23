@@ -31,9 +31,9 @@ export default function SignInPage() {
       */}
       {!anyEnabled && (
         <p className="mb-6 rounded-lg border border-warning/40 bg-warning-tint px-4 py-3 text-[13px] leading-relaxed text-ink">
-          Signing in isn&apos;t switched on yet — neither Google nor SMS has
-          been connected. You can still browse, and homes you save are kept
-          on this device.
+          Google and SMS sign-in aren&apos;t connected yet. You can still
+          create an account with an email and password below — homes you
+          save before that are kept on this device.
         </p>
       )}
 

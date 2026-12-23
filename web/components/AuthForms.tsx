@@ -3,6 +3,8 @@
 import { Loader2, Phone } from "lucide-react";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import {
+  signInUser,
+  signUpUser,
   startPhoneSignIn,
   verifyPhoneCode,
   type AuthResult,
@@ -45,8 +47,127 @@ export function AuthForms({ googleEnabled, smsEnabled }: AuthFormsProps) {
       </div>
 
       <PhoneSignIn enabled={smsEnabled} />
+
+      {/*
+        Email and password, kept because it is the only method that
+        actually works today -- it runs against Postgres and has done
+        all along. It was dropped from this page when Google and SMS
+        arrived, which left the site with no way to create an account
+        at all, and therefore no way to have a paying customer.
+
+        Open by default while the other two are unconfigured, folded
+        away once either is live, so the page leads with the method
+        people will actually use without ever hiding the working one.
+      */}
+      <details open={!googleEnabled && !smsEnabled} className="group border-t border-line pt-4">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 text-[13px] font-bold text-primary [&::-webkit-details-marker]:hidden">
+          Or use an email and password
+        </summary>
+        <div className="pt-3">
+          <EmailPassword />
+        </div>
+      </details>
     </div>
   );
+}
+
+/** The one working method: email and password against Postgres. */
+function EmailPassword() {
+  const [mode, setMode] = useState<"in" | "up">("in");
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface p-1">
+        {(["in", "up"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => setMode(m)}
+            className={`h-9 rounded-md text-[13px] font-bold transition-colors ${
+              mode === m ? "bg-white text-ink shadow-sm" : "text-subtle hover:text-ink"
+            }`}
+          >
+            {m === "in" ? "Sign in" : "Create account"}
+          </button>
+        ))}
+      </div>
+      {mode === "in" ? <SignInForm /> : <SignUpForm />}
+    </div>
+  );
+}
+
+function SignInForm() {
+  const [state, action, pending] = useActionState(signInUser, null);
+  return (
+    <form onSubmit={submitWith(action)} className="space-y-3" noValidate>
+      <TextField id="email" label="Email" type="email" autoComplete="email" error={state?.errors?.email} />
+      <TextField id="password" label="Password" type="password" autoComplete="current-password" error={state?.errors?.password} />
+      <Feedback state={state} />
+      <SubmitButton pending={pending}>Sign in</SubmitButton>
+    </form>
+  );
+}
+
+function SignUpForm() {
+  const [state, action, pending] = useActionState(signUpUser, null);
+  return (
+    <form onSubmit={submitWith(action)} className="space-y-3" noValidate>
+      <TextField id="fullName" label="Your name" autoComplete="name" error={state?.errors?.fullName} />
+      <TextField id="email" label="Email" type="email" autoComplete="email" error={state?.errors?.email} />
+      <TextField id="phone" label="Phone (optional)" type="tel" autoComplete="tel" hint="e.g. 0772 123 456" error={state?.errors?.phone} />
+      <TextField id="password" label="Password" type="password" autoComplete="new-password" hint="At least 10 characters." error={state?.errors?.password} />
+      <Feedback state={state} />
+      <SubmitButton pending={pending}>Create account</SubmitButton>
+    </form>
+  );
+}
+
+function TextField({
+  id,
+  label,
+  error,
+  hint,
+  ...props
+}: React.ComponentProps<"input"> & { id: string; label: string; error?: string; hint?: string }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="text-[13px] font-bold text-ink">{label}</label>
+      <input
+        id={id}
+        name={id}
+        aria-invalid={!!error}
+        className="h-12 w-full rounded-lg border-2 border-line bg-white px-3 text-[15px] text-ink placeholder:text-subtle focus:border-primary focus:outline-none aria-[invalid=true]:border-destructive"
+        {...props}
+      />
+      {error ? (
+        <p className="text-[13px] text-destructive">{error}</p>
+      ) : (
+        hint && <p className="text-[12px] text-subtle">{hint}</p>
+      )}
+    </div>
+  );
+}
+
+function SubmitButton({ pending, children }: { pending: boolean; children: React.ReactNode }) {
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-action text-[15px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white disabled:opacity-60"
+    >
+      {pending && <Loader2 className="size-5 animate-spin" />}
+      {children}
+    </button>
+  );
+}
+
+/** Submit without React clearing the form, so mistakes are easy to fix. */
+function submitWith(action: (data: FormData) => void) {
+  return (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startTransition(() => action(data));
+  };
 }
 
 function GoogleButton({ enabled }: { enabled: boolean }) {
