@@ -146,53 +146,6 @@ export async function GET(request: Request) {
     ...parseFilters(params),
   };
 
-  /*
-    ?ids=zb-001,zb-046 — look several listings up by id, in one request.
-
-    This is not a search and deliberately skips the filters: the client
-    is asking "what are these, now?", and running a rent/price filter
-    over an explicit list would silently drop the answers it asked for.
-
-    It exists for the Updates screen, which holds the ids somebody
-    saved and has to find out what has changed. Without it that screen
-    is one request per saved listing - twenty round trips on a
-    connection paid for by the megabyte - and the ids it cannot find
-    are exactly the answer it needs ("no longer listed"), so they are
-    left out of the response rather than erroring.
-
-    Capped, because the ids arrive in a URL and an unbounded list is
-    both a long URL and a way to ask for the whole table one id at a
-    time.
-  */
-  const idsParam = params.get("ids");
-  if (idsParam !== null) {
-    const wanted = idsParam
-      .split(",")
-      .map((v) => v.trim())
-      .filter(Boolean)
-      .slice(0, 100);
-
-    const bySaved = new Set(wanted);
-    const found = (await getPublicListings()).filter((l) => bySaved.has(l.id));
-
-    return ok({
-      listings: found.map(toApiListing),
-      total: found.length,
-      limit: found.length,
-      offset: 0,
-      hasMore: false,
-      /*
-        The ids that are no longer public, named explicitly.
-
-        A client could diff what it asked for against what came back,
-        but every client would have to, and one of them would forget -
-        and the failure mode of forgetting is showing somebody a home
-        that has gone as though it were still available.
-      */
-      missing: wanted.filter((id) => !found.some((l) => l.id === id)),
-    });
-  }
-
   const all = applyFilters(await getPublicListings(), filters);
 
   const limit = intParam(params, "limit", 20, 100);
