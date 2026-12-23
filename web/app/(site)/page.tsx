@@ -211,7 +211,7 @@ export default async function HomePage() {
       <section>
         {/* relative + isolate so the backdrop sits behind the words
             and its z-index cannot escape the band. */}
-        <div className="relative isolate overflow-hidden bg-primary-dark pt-10 pb-20 md:pt-16 md:pb-24">
+        <div className="relative isolate overflow-hidden bg-primary-dark pt-14 pb-24 md:pt-24 md:pb-32">
           <HeroBackdrop />
           <div className="relative mx-auto w-full max-w-[1500px] px-4">
             <h1 className="max-w-3xl font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em] text-white sm:text-[35px] md:text-[42px]">

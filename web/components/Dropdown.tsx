@@ -80,13 +80,24 @@ export function Dropdown({
           Cancelling the variant once here lets every caller set the
           height the ordinary way.
         */
-        className={`h-11 w-full rounded-lg border-2 border-line bg-white px-3 text-[14px] font-medium text-ink data-[size=default]:h-auto data-[state=open]:border-primary ${triggerClassName ?? ""} ${className ?? ""}`}
+        className={`h-11 w-full rounded-lg border-2 border-line bg-white px-3 text-[14px] font-medium text-ink items-center py-0 leading-none data-[size=default]:h-auto data-[state=open]:border-primary ${triggerClassName ?? ""} ${className ?? ""}`}
       >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
-      <SelectContent className="max-h-72">
+      {/*
+        The open panel, styled rather than left at the primitive's
+        defaults: a wider radius to match the triggers, a real shadow
+        so it reads as floating over the page, and rows tall enough to
+        hit on a phone. 44px is the smallest target that is reliably
+        tappable, and these lists are picked from on phones.
+      */}
+      <SelectContent className="max-h-72 min-w-[var(--radix-select-trigger-width)] rounded-xl p-1.5 shadow-[0_16px_40px_-12px_rgb(16_41_31/0.35)] ring-1 ring-ink/10">
         {options.map((o) => (
-          <SelectItem key={o.value} value={o.value === "" ? ANY : o.value}>
+          <SelectItem
+            key={o.value}
+            value={o.value === "" ? ANY : o.value}
+            className="h-11 rounded-lg px-3 text-[14px] font-medium text-ink focus:bg-surface data-[state=checked]:bg-primary-tint data-[state=checked]:font-semibold data-[state=checked]:text-primary"
+          >
             {o.label}
           </SelectItem>
         ))}
