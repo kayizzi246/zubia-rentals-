@@ -1,6 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { FeaturedCarousel } from "@/components/home/FeaturedCarousel";
 import { AnimatedSearchInput } from "@/components/home/AnimatedSearchInput";
 import { HeroBackdrop } from "@/components/home/HeroBackdrop";
@@ -256,41 +256,52 @@ export default async function HomePage() {
           <Form
             action="/search"
             role="search"
-            className="flex flex-col gap-1 rounded-xl bg-action p-1 shadow-[0_10px_30px_-10px_rgb(13_27_42/0.45)] sm:flex-row"
+            className="flex flex-col gap-2 rounded-xl bg-action p-1.5 shadow-[0_10px_30px_-10px_rgb(13_27_42/0.45)] sm:flex-row"
           >
-            <label htmlFor="hero-q" className="sr-only">
-              Area, district or keyword
-            </label>
-            <AnimatedSearchInput
-              id="hero-q"
-              name="q"
-              staticPlaceholder="Enter an area, district or keyword, e.g. Ntinda"
-              className="h-14 min-w-0 flex-1 rounded-lg bg-white px-4 text-[15px] text-ink outline-none placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
-            />
+            {/*
+              The field and the type sit in ONE white block, divided by
+              a hairline, rather than floating as two boxes with amber
+              between them. They are two halves of a single question —
+              what, and where — and the old gap made them read as two
+              unrelated controls that happened to be adjacent.
 
-            {/*
-              This replaces the three pill links that used to sit under
-              the bar. They pointed at /search?type=..., which is the
-              same parameter this sends, so keeping both would have been
-              two controls for one filter.
+              The button stays separate, because it is the only thing
+              here that does something.
             */}
-            {/*
-              The site Dropdown, same as every other one. It replaced a
-              styled native select that worked without JavaScript; the
-              header's Buy / Rent / Land links still do, so the choice
-              is never actually lost.
-            */}
-            <HeroTypeSelect
-              options={LISTING_TYPES.map((t) => ({
-                value: t.value,
-                label: HERO_TYPE_LABELS[t.value],
-              }))}
-            />
+            <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg bg-white sm:flex-row sm:divide-x sm:divide-line">
+              <label htmlFor="hero-q" className="sr-only">
+                Area, district or keyword
+              </label>
+              <AnimatedSearchInput
+                id="hero-q"
+                name="q"
+                staticPlaceholder="Enter an area, district or keyword, e.g. Ntinda"
+                className="h-14 min-w-0 flex-1 bg-transparent px-4 text-[15px] text-ink outline-none placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+              />
+
+              {/*
+                Replaces the three pill links that used to sit under the
+                bar — they pointed at the same ?type= parameter, so
+                keeping both would have been two controls for one filter.
+
+                Still the site Dropdown. It replaced a styled native
+                select that worked without JavaScript; the header's
+                Buy / Rent / Land links still do, so the choice is never
+                actually lost.
+              */}
+              <HeroTypeSelect
+                options={LISTING_TYPES.map((t) => ({
+                  value: t.value,
+                  label: HERO_TYPE_LABELS[t.value],
+                }))}
+              />
+            </div>
 
             <button
               type="submit"
-              className="h-14 shrink-0 rounded-lg bg-primary px-8 text-[15px] font-bold text-white transition-colors hover:bg-primary-dark sm:px-10"
+              className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-7 text-[15px] font-bold text-white transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-9"
             >
+              <Search className="size-[18px]" aria-hidden="true" />
               Search
             </button>
           </Form>
