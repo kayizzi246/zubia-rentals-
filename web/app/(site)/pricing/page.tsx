@@ -131,10 +131,10 @@ export default function PricingPage() {
   return (
     <main className="flex-1 bg-white">
       <section className="mx-auto max-w-[1500px] px-4 pt-12 text-center md:pt-16">
-        <h1 className="font-display text-[32px] font-black leading-[1.1] text-ink md:text-[42px]">
+        <h1 className="font-display text-[26px] font-black leading-[1.1] text-ink md:text-[34px]">
           Free to look. <span className="text-primary">Fair to list.</span>
         </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-[16px] leading-relaxed text-subtle">
+        <p className="mx-auto mt-4 max-w-2xl text-[15px] leading-relaxed text-subtle">
           Nobody searching for a home pays Zubia anything. Your first listing
           is free too. Agents and agencies pay a flat monthly fee in shillings
           &mdash; never a cut of your deal.
@@ -154,20 +154,20 @@ export default function PricingPage() {
                 Most popular
               </span>
             )}
-            <h2 className="font-display text-[22px] font-extrabold text-ink">
+            <h2 className="font-display text-[19px] font-extrabold text-ink">
               {plan.name}
             </h2>
-            <p className="mt-1 text-[14px] text-subtle">{plan.audience}</p>
+            <p className="mt-1 text-[13px] text-subtle">{plan.audience}</p>
 
-            <p className="mt-6 font-display text-[30px] font-black leading-none text-ink">
+            <p className="mt-6 font-display text-[25px] font-black leading-none text-ink">
               {plan.price}
             </p>
-            <p className="mt-1.5 text-[14px] text-subtle">{plan.unit}</p>
-            <p className="mt-1 text-[13px] font-medium text-clay">{plan.note}</p>
+            <p className="mt-1.5 text-[13px] text-subtle">{plan.unit}</p>
+            <p className="mt-1 text-[12px] font-medium text-clay">{plan.note}</p>
 
             <ul className="my-7 flex-1 space-y-2.5">
               {plan.features.map((f) => (
-                <li key={f} className="flex gap-2 text-[15px] text-ink">
+                <li key={f} className="flex gap-2 text-[14px] text-ink">
                   <Check className="mt-0.5 size-4 shrink-0 text-primary" />
                   {f}
                 </li>
@@ -176,7 +176,7 @@ export default function PricingPage() {
 
             <Link
               href={`/contact?topic=${plan.topic}&plan=${encodeURIComponent(plan.name)}`}
-              className={`flex h-12 items-center justify-center rounded-lg text-[15px] font-semibold transition-colors ${
+              className={`flex h-12 items-center justify-center rounded-lg text-[14px] font-semibold transition-colors ${
                 plan.highlight
                   ? "bg-primary text-white hover:bg-primary-dark"
                   : "border border-primary text-primary hover:bg-primary-tint"
@@ -189,10 +189,10 @@ export default function PricingPage() {
       </section>
 
       <section className="mx-auto max-w-[1500px] px-4 pt-16 md:pt-20">
-        <h2 className="font-display text-[24px] font-black text-ink md:text-[28px]">
+        <h2 className="font-display text-[21px] font-black text-ink md:text-[24px]">
           Pay only when you need it.
         </h2>
-        <p className="mt-2 text-[15px] text-subtle">
+        <p className="mt-2 text-[14px] text-subtle">
           One-off extras. Add them to any listing, on any plan, including the
           free one.
         </p>
@@ -204,13 +204,13 @@ export default function PricingPage() {
               >
                 <extra.icon className="size-5" />
               </span>
-              <h3 className="mt-4 font-display text-[18px] font-extrabold text-ink">
+              <h3 className="mt-4 font-display text-[16px] font-extrabold text-ink">
                 {extra.name}
               </h3>
-              <p className="mt-1.5 text-[14px] leading-relaxed text-subtle">
+              <p className="mt-1.5 text-[13px] leading-relaxed text-subtle">
                 {extra.body}
               </p>
-              <p className="mt-5 font-display text-[22px] font-extrabold text-ink">
+              <p className="mt-5 font-display text-[19px] font-extrabold text-ink">
                 {extra.price}
               </p>
               <p className="mt-1 text-[12px] text-subtle">{extra.unit}</p>
@@ -220,16 +220,16 @@ export default function PricingPage() {
       </section>
 
       <section className="mx-auto max-w-[1500px] px-4 pt-16 md:pt-20">
-        <h2 className="font-display text-[24px] font-black text-ink md:text-[28px]">
+        <h2 className="font-display text-[21px] font-black text-ink md:text-[24px]">
           What you will never be charged for.
         </h2>
         <dl className="mt-6 grid gap-x-10 gap-y-7 md:grid-cols-2">
           {PROMISES.map((promise) => (
             <div key={promise.title}>
-              <dt className="font-display text-[17px] font-extrabold text-ink">
+              <dt className="font-display text-[15px] font-extrabold text-ink">
                 {promise.title}
               </dt>
-              <dd className="mt-1.5 text-[15px] leading-relaxed text-subtle">
+              <dd className="mt-1.5 text-[14px] leading-relaxed text-subtle">
                 {promise.body}
               </dd>
             </div>
@@ -238,7 +238,7 @@ export default function PricingPage() {
       </section>
 
       <section className="mx-auto max-w-[1500px] px-4 pb-20 pt-10 md:pb-24">
-        <p className="rounded-2xl bg-surface p-5 text-[14px] leading-relaxed text-ink">
+        <p className="rounded-2xl bg-surface p-5 text-[13px] leading-relaxed text-ink">
           <strong className="font-semibold">Online payment is not switched on yet.</strong>{" "}
           Tap a plan and we will reply on WhatsApp or by email to set up your
           listing and take payment by Mobile Money. Prices are introductory and

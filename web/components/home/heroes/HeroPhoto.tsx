@@ -30,11 +30,11 @@ export function HeroPhoto() {
         <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-mint">
           Homes &middot; Rentals &middot; Land
         </p>
-        <h1 className="mt-2 max-w-3xl font-display text-[30px] font-bold leading-[1.1] tracking-tight text-white sm:text-[38px] lg:text-[46px]">
+        <h1 className="mt-2 max-w-3xl font-display text-[25px] font-bold leading-[1.1] tracking-tight text-white sm:text-[31px] lg:text-[37px]">
           Find a place in Uganda
           <span className="block text-mint">without guessing who owns it.</span>
         </h1>
-        <p className="mb-6 mt-2.5 max-w-lg text-[13px] leading-relaxed text-white/75">
+        <p className="mb-6 mt-2.5 max-w-lg text-[12px] leading-relaxed text-white/75">
           Every listing shows the tenure, whether the title was searched and
           what it really costs to move in.
         </p>

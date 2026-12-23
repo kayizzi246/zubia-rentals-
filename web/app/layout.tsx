@@ -1,19 +1,33 @@
 import type { Metadata } from "next";
-import { Inter, Poppins } from "next/font/google";
+import { Geist, Host_Grotesk, Inter } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-// Inter: body text, forms, tables, buttons, labels.
-const inter = Inter({
-  variable: "--font-inter",
+/*
+  Three families, each with one job. All three are variable fonts, so
+  each is a single file covering every weight rather than one file per
+  weight — which is the only reason loading three is affordable.
+
+  Where each is used is set in globals.css, not here: see the @theme
+  inline block and the .zb-ui / .zb-dash scopes.
+*/
+
+// Geist: headings and the wordmark.
+const geist = Geist({
+  variable: "--font-geist-sans",
   subsets: ["latin"],
 });
 
-// Poppins: the Zubia wordmark, headings, navigation, hero text, prices.
-const poppins = Poppins({
-  variable: "--font-poppins",
+// Host Grotesk: body copy, and headings inside the dashboards.
+const hostGrotesk = Host_Grotesk({
+  variable: "--font-host",
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+});
+
+// Inter: the map search, the results list and the footer.
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
@@ -38,7 +52,7 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${poppins.variable} h-full antialiased`}
+      className={`${geist.variable} ${hostGrotesk.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans">
         {children}

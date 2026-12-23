@@ -85,7 +85,7 @@ function Facts({ listing }: { listing: Listing }) {
   }
 
   return (
-    <p className="text-[13.5px] text-ink">
+    <p className="text-[13px] text-ink">
       {parts.map((part, i) => (
         <span key={i} className="whitespace-nowrap">
           {i > 0 && <span className="px-1.5 text-subtle/60">|</span>}
@@ -241,7 +241,7 @@ export function ListingCard({
 
       <div className="flex flex-1 flex-col space-y-1 px-4 pb-4 pt-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-display text-[21px] font-extrabold leading-tight tracking-tight text-ink">
+          <p className="font-display text-[18px] font-extrabold leading-tight tracking-tight text-ink">
             {formatListingPrice(listing)}
           </p>
           <ShareMenu listing={listing} />
@@ -254,12 +254,12 @@ export function ListingCard({
           wants four months' rent.
         */}
         {isRent && (
-          <p className="text-[12.5px] font-semibold text-clay">
+          <p className="text-[12px] font-semibold text-clay">
             {formatMoveIn(listing)}
           </p>
         )}
 
-        <h3 className="truncate text-[13.5px] text-subtle">
+        <h3 className="truncate text-[13px] text-subtle">
           <Link href={`/listing/${listing.id}`} className="after:absolute after:inset-0">
             {listing.title}, {listing.area}, {listing.district}
           </Link>

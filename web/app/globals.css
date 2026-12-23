@@ -146,17 +146,69 @@
   --radius-card: 14px;
 }
 
-@theme inline {
+/*
+  Type families. Three, one job each (loaded in app/layout.tsx):
+
+    Geist         headings, prices, the wordmark
+    Host Grotesk  body copy
+    Inter         the map search, the results list, the footer
+
+  This is a plain @theme, not @theme inline, and that is the point.
+  @theme inline bakes the family straight into the utility, so
+  `font-display` would come out as a literal Geist stack and no subtree
+  could move it. Plain @theme emits `font-family: var(--font-display)`
+  instead, which means the .zb-ui and .zb-dash scopes further down can
+  re-point one variable and carry every heading and price with them.
+*/
+@theme {
+  --font-sans: var(--font-host), system-ui, sans-serif;
+  --font-display: var(--font-geist-sans), system-ui, sans-serif;
+  --font-heading: var(--font-geist-sans), system-ui, sans-serif;
+  --font-wordmark: var(--font-geist-sans), system-ui, sans-serif;
+  --font-ui: var(--font-inter), system-ui, sans-serif;
+
   /*
-    Inter throughout: body, and now headings and prices too, set heavy
-    (800) and tight. Poppins is geometric and rounds off at display
-    sizes; the grotesque holds a harder edge, which is the look asked
-    for. Poppins stays on the wordmark only, so the logo is untouched.
+    The type scale, pulled down from Tailwind's default.
+
+    Body copy lands on 14px (text-base) and the workhorse text-sm on
+    13px, which is the density a listings marketplace wants: more rows
+    on screen, less scrolling to compare places.
+
+    text-xs stays at 12px on purpose. It carries meta and labels, and it
+    is already at the floor where small print stops being readable on a
+    phone — shrinking it further would buy nothing and cost legibility.
+    The reduction gets steeper further up the scale instead, because
+    that is where the old sizes actually shouted.
+
+    Line heights are declared with each step rather than left to
+    Tailwind: the defaults are tuned to the old sizes, and a 14px body
+    on a 24px line reads loose and washed out.
   */
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-inter), system-ui, sans-serif;
-  --font-heading: var(--font-inter), system-ui, sans-serif;
-  --font-wordmark: var(--font-poppins), system-ui, sans-serif;
+  --text-xs: 0.75rem;         /* 12px - floor, unchanged */
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;       /* 13px */
+  --text-sm--line-height: 1.125rem;
+  --text-base: 0.875rem;      /* 14px */
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1rem;            /* 16px */
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.125rem;        /* 18px */
+  --text-xl--line-height: 1.6rem;
+  --text-2xl: 1.3125rem;      /* 21px */
+  --text-2xl--line-height: 1.75rem;
+  --text-3xl: 1.5625rem;      /* 25px */
+  --text-3xl--line-height: 1.95rem;
+  --text-4xl: 1.8125rem;      /* 29px */
+  --text-4xl--line-height: 1.15;
+  --text-5xl: 2.375rem;       /* 38px */
+  --text-5xl--line-height: 1.08;
+  --text-6xl: 2.875rem;       /* 46px */
+  --text-6xl--line-height: 1.05;
+  --text-7xl: 3.5rem;         /* 56px */
+  --text-7xl--line-height: 1;
+}
+
+@theme inline {
 
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -213,6 +265,27 @@
     /* A grotesque set large needs the tracking pulled in to look solid. */
     letter-spacing: -0.025em;
   }
+  /*
+    Two scopes that re-point the family variables for a whole subtree.
+    Because the utilities compile to var(--font-display) and the h1-h4
+    rule above reads var(--font-heading), setting those two properties
+    here moves the body copy, the headings and the prices together.
+
+    .zb-ui   the map search, the results list and the footer -> Inter.
+    .zb-dash the dashboards -> Host Grotesk for headings as well as
+             body, so the admin reads as one flat tool rather than
+             borrowing the marketing site's display face.
+  */
+  .zb-ui {
+    --font-heading: var(--font-ui);
+    --font-display: var(--font-ui);
+    font-family: var(--font-ui);
+  }
+  .zb-dash {
+    --font-heading: var(--font-sans);
+    --font-display: var(--font-sans);
+  }
+
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;

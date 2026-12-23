@@ -244,7 +244,7 @@ export function FilterBar({ filters, onChange, onClear }: FilterBarProps) {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Area, district or keyword"
-          className="h-11 w-full rounded-lg border border-line bg-white pl-3.5 pr-20 text-[15px] text-ink placeholder:text-subtle focus:border-primary focus:outline-none"
+          className="h-11 w-full rounded-lg border border-line bg-white pl-3.5 pr-20 text-[14px] text-ink placeholder:text-subtle focus:border-primary focus:outline-none"
         />
         {draft && (
           <button

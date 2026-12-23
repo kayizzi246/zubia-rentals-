@@ -107,11 +107,11 @@ function SectionHead({
   return (
     <div className="mb-5 flex items-end justify-between gap-6">
       <div>
-        <h2 className="font-display text-[24px] font-black leading-[1.15] text-ink md:text-[28px]">
+        <h2 className="font-display text-[21px] font-black leading-[1.15] text-ink md:text-[24px]">
           {title} {accent && <span className="text-primary">{accent}</span>}
         </h2>
         {blurb && (
-          <p className="mt-1.5 max-w-xl text-[14.5px] leading-relaxed text-subtle">
+          <p className="mt-1.5 max-w-xl text-[13.5px] leading-relaxed text-subtle">
             {blurb}
           </p>
         )}
@@ -119,7 +119,7 @@ function SectionHead({
       {action && (
         <Link
           href={action.href}
-          className="hidden shrink-0 items-center gap-1 text-[15px] font-semibold text-primary hover:underline sm:flex"
+          className="hidden shrink-0 items-center gap-1 text-[14px] font-semibold text-primary hover:underline sm:flex"
         >
           {action.label}
           <ArrowRight className="size-4" />
@@ -207,12 +207,12 @@ export default async function HomePage() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90">
               Uganda&rsquo;s property marketplace
             </p>
-            <h1 className="mt-3 max-w-2xl font-display text-[34px] font-extrabold leading-[1.05] text-white sm:text-[44px] md:text-[52px]">
+            <h1 className="mt-3 max-w-2xl font-display text-[28px] font-extrabold leading-[1.05] text-white sm:text-[35px] md:text-[42px]">
               Homes. Rentals.
               <br />
               Land. All of Uganda.
             </h1>
-            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/85">
+            <p className="mt-4 max-w-md text-[14px] leading-relaxed text-white/85">
               Every listing shows the tenure, whether the title was
               searched, and what it really costs to move in.
             </p>
@@ -236,7 +236,7 @@ export default async function HomePage() {
                 name="q"
                 type="search"
                 placeholder="Enter an area, district or keyword, e.g. Ntinda"
-                className="h-12 min-w-0 flex-1 bg-transparent px-3 text-[15px] text-ink outline-none placeholder:text-subtle"
+                className="h-12 min-w-0 flex-1 bg-transparent px-3 text-[14px] text-ink outline-none placeholder:text-subtle"
               />
               <button
                 type="submit"
@@ -257,7 +257,7 @@ export default async function HomePage() {
                 <Link
                   key={link.label}
                   href={link.href}
-                  className="rounded-full border border-white/35 px-4 py-1.5 text-[13px] font-medium text-white transition-colors hover:border-white hover:bg-white/15"
+                  className="rounded-full border border-white/35 px-4 py-1.5 text-[12px] font-medium text-white transition-colors hover:border-white hover:bg-white/15"
                 >
                   {link.label}
                 </Link>
@@ -365,17 +365,17 @@ export default async function HomePage() {
                 </svg>
               </span>
 
-              <h3 className="mt-6 font-display text-[21px] font-extrabold tracking-[-0.02em] text-white">
+              <h3 className="mt-6 font-display text-[18px] font-extrabold tracking-[-0.02em] text-white">
                 {tile.title}
               </h3>
-              <p className="mb-8 mt-2.5 max-w-[30ch] flex-1 text-[14.5px] leading-[1.65] text-white/80">
+              <p className="mb-8 mt-2.5 max-w-[30ch] flex-1 text-[13.5px] leading-[1.65] text-white/80">
                 {tile.body}
               </p>
 
               {/* The arrow opens up on hover, so the card answers the cursor. */}
               <Link
                 href={tile.href}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-full px-7 text-[14.5px] font-semibold tracking-tight shadow-[0_2px_8px_rgb(16_41_31/0.20)] transition-all duration-300 ease-out hover:gap-3 hover:shadow-[0_6px_18px_rgb(16_41_31/0.30)] ${tile.button}`}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full px-7 text-[13.5px] font-semibold tracking-tight shadow-[0_2px_8px_rgb(16_41_31/0.20)] transition-all duration-300 ease-out hover:gap-3 hover:shadow-[0_6px_18px_rgb(16_41_31/0.30)] ${tile.button}`}
               >
                 {tile.cta}
                 <ArrowRight className="size-4" />

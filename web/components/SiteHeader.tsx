@@ -23,7 +23,7 @@ const RIGHT_LINKS = [
   a target with edges instead of three letters to aim at.
 */
 const linkClass =
-  "flex min-h-11 items-center rounded-lg px-3.5 text-[15px] font-semibold tracking-[-0.01em] text-ink transition-colors hover:bg-primary-tint hover:text-primary";
+  "flex min-h-11 items-center rounded-lg px-3.5 text-[14px] font-semibold tracking-[-0.01em] text-ink transition-colors hover:bg-primary-tint hover:text-primary";
 
 export function SiteHeader() {
   return (
@@ -63,7 +63,7 @@ export function SiteHeader() {
         </div>
 
         <Link href="/" aria-label="Zubia home" className="flex items-center">
-          <ZubiaLogo markClassName="size-8" wordClassName="text-[28px]" />
+          <ZubiaLogo markClassName="size-8" wordClassName="text-[24px]" />
         </Link>
 
         <div className="flex items-center justify-end gap-1">

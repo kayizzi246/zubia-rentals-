@@ -22,11 +22,11 @@ export function HeroCompact() {
       <div className="mx-auto max-w-7xl px-4 pb-6 pt-8 md:pt-10">
         <div className="grid items-end gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
           <div>
-            <h1 className="font-display text-[26px] font-bold leading-[1.1] tracking-tight text-white sm:text-[32px]">
+            <h1 className="font-display text-[22px] font-bold leading-[1.1] tracking-tight text-white sm:text-[26px]">
               Homes. Rentals. Land.
               <span className="block text-mint">All of Uganda.</span>
             </h1>
-            <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-white/70">
+            <p className="mt-2 max-w-sm text-[12px] leading-relaxed text-white/70">
               Search Kampala, Wakiso, Entebbe and Mukono, with the tenure on
               every listing.
             </p>

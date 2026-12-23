@@ -31,11 +31,11 @@ export function HeroSplit({ listingCount }: { listingCount: number }) {
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-primary">
             Uganda&rsquo;s property marketplace
           </p>
-          <h1 className="mt-2 font-display text-[28px] font-bold leading-[1.1] tracking-tight text-ink sm:text-[34px] lg:text-[40px]">
+          <h1 className="mt-2 font-display text-[24px] font-bold leading-[1.1] tracking-tight text-ink sm:text-[28px] lg:text-[32px]">
             Homes, rentals and land
             <span className="block text-primary">you can check before you pay.</span>
           </h1>
-          <p className="mb-5 mt-2.5 max-w-md text-[13px] leading-relaxed text-subtle">
+          <p className="mb-5 mt-2.5 max-w-md text-[12px] leading-relaxed text-subtle">
             Kampala, Wakiso, Entebbe and Mukono &mdash; with the tenure, the
             title status and the full move-in cost on every listing.
           </p>

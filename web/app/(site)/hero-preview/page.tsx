@@ -44,7 +44,7 @@ export default async function HeroPreviewPage() {
     <main className="flex-1 bg-surface">
       <div className="mx-auto max-w-7xl px-4 py-8">
         <h1 className="font-display text-xl font-bold text-ink">Hero options</h1>
-        <p className="mt-1 max-w-2xl text-[13px] text-subtle">
+        <p className="mt-1 max-w-2xl text-[12px] text-subtle">
           Three directions for the top of the home page, all on the flat,
           small-type system the rest of the page now uses. Pick one and it
           replaces the hero in{" "}

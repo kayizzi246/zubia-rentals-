@@ -1,7 +1,7 @@
 /*
   Zubia logo. The house mark is inline SVG so it stays crisp at every size and
-  can be recoloured for dark backgrounds; the wordmark is live text in Poppins
-  (font-display) so it scales and stays selectable.
+  can be recoloured for dark backgrounds; the wordmark is live text in Geist
+  (font-wordmark) so it scales and stays selectable.
 
   The original artwork lives in public/brand/zubia-logo.png.
 */
@@ -42,7 +42,7 @@ export function ZubiaMark({
 export function ZubiaLogo({
   className = "",
   markClassName = "size-8",
-  wordClassName = "text-[28px]",
+  wordClassName = "text-[24px]",
   tone = "brand",
   tagline = false,
 }: {

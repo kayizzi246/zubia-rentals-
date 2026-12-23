@@ -62,7 +62,7 @@ export function HeroSearch({
             <TabsTrigger
               key={t.value}
               value={t.value}
-              className="h-9 flex-none px-3 text-[13px] font-semibold text-subtle data-active:text-primary after:bg-primary"
+              className="h-9 flex-none px-3 text-[12px] font-semibold text-subtle data-active:text-primary after:bg-primary"
             >
               {t.label}
             </TabsTrigger>
@@ -82,10 +82,10 @@ export function HeroSearch({
             name="q"
             type="search"
             placeholder={PLACEHOLDERS[type]}
-            className="h-11 rounded-xl border-line bg-surface pl-9 text-[13px] shadow-none focus-visible:bg-white md:text-[13px]"
+            className="h-11 rounded-xl border-line bg-surface pl-9 text-[12px] shadow-none focus-visible:bg-white md:text-[12px]"
           />
         </div>
-        <Button type="submit" className="h-11 rounded-xl px-4 text-[13px] font-semibold sm:px-5" aria-label="Search">
+        <Button type="submit" className="h-11 rounded-xl px-4 text-[12px] font-semibold sm:px-5" aria-label="Search">
           <Search className="size-4" />
           <span className="hidden sm:inline">Search</span>
         </Button>

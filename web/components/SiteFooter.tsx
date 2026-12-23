@@ -127,7 +127,7 @@ export async function SiteFooter() {
   const groups = linkGroups(areas);
 
   return (
-    <footer className="mt-auto border-t border-line bg-white">
+    <footer className="zb-ui mt-auto border-t border-line bg-white">
       <div className="mx-auto max-w-6xl px-4 pt-10">
         {/* About blurb */}
         <div className="mx-auto max-w-4xl text-center">
@@ -170,7 +170,7 @@ export async function SiteFooter() {
               <li key={link.label}>
                 <Link
                   href={link.href}
-                  className="inline-flex min-h-11 items-center text-[15px] text-ink hover:text-primary hover:underline"
+                  className="inline-flex min-h-11 items-center text-[14px] text-ink hover:text-primary hover:underline"
                 >
                   {link.label}
                 </Link>
