@@ -2,6 +2,7 @@ import type { Listing, Tenure } from "./types";
 import {
   BATHROOM_LABELS,
   listingMoveInTotal,
+  moveInIsAssumed,
   UNIT_LABELS,
   UNIT_LOCAL_NAMES,
 } from "./uganda";
@@ -49,7 +50,12 @@ export function formatBathroom(listing: Listing): string | null {
  * the keys, which matters more day to day than the monthly rent.
  */
 export function formatMoveIn(listing: Listing): string {
-  return `${formatPriceUGX(listingMoveInTotal(listing))} to move in`;
+  const total = formatPriceUGX(listingMoveInTotal(listing));
+  // "about" when the listing never stated its terms. One word, and it
+  // is the difference between a quote and an estimate.
+  return moveInIsAssumed(listing)
+    ? `about ${total} to move in`
+    : `${total} to move in`;
 }
 
 export const TENURE_LABELS: Record<Tenure, string> = {
@@ -93,3 +99,38 @@ export const TENURE_NOTES: Record<Tenure, string> = {
   kibanja: "A right to occupy mailo land. The landlord must consent to a sale.",
   condominium: "A title for one unit in a shared building, plus a share of the common areas.",
 };
+
+
+/**
+ * How long a listing has been up, in words.
+ *
+ * Returns null when there is no date — every listing created before
+ * the column was carried through has none, and "Listed NaN days ago"
+ * is worse than saying nothing.
+ *
+ * Past two months it says the month instead of a day count. "Listed
+ * 94 days ago" reads as precision nobody needs; "Listed in September"
+ * is the thing a buyer actually wants to know.
+ */
+export function formatListedAge(listing: Listing): string | null {
+  if (!listing.createdAt) return null;
+  const then = new Date(listing.createdAt);
+  if (Number.isNaN(then.getTime())) return null;
+
+  const days = Math.floor((Date.now() - then.getTime()) / 86400000);
+  if (days < 0) return null;
+  if (days === 0) return "Listed today";
+  if (days === 1) return "Listed yesterday";
+  if (days < 7) return `Listed ${days} days ago`;
+  if (days < 14) return "Listed last week";
+  if (days < 60) return `Listed ${Math.floor(days / 7)} weeks ago`;
+  return `Listed in ${then.toLocaleDateString("en-GB", { month: "long" })}`;
+}
+
+/** Two months is where a Ugandan rental starts looking stale. */
+export function isStaleListing(listing: Listing): boolean {
+  if (!listing.createdAt) return false;
+  const then = new Date(listing.createdAt);
+  if (Number.isNaN(then.getTime())) return false;
+  return Date.now() - then.getTime() > 60 * 86400000;
+}

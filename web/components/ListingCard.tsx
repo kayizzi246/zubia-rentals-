@@ -21,6 +21,7 @@ import {
 import { toggleSaved, useSavedIds } from "@/lib/saved-store";
 import { isSelfContained } from "@/lib/uganda";
 import type { Listing, SellerType } from "@/lib/types";
+import { ListedAge } from "./ListedAge";
 import { TenureBadge } from "./TenureBadge";
 
 interface ListingCardProps {
@@ -186,6 +187,7 @@ export function ListingCard({
 }: ListingCardProps) {
   const saved = useSavedIds().includes(listing.id);
   const isRent = listing.type === "rent";
+
   // "Title checked" is a buyer's concern, so a rental shows whether it is
   // self-contained instead: the thing renters actually look for.
   const tag = listing.featured
@@ -303,6 +305,13 @@ export function ListingCard({
         <div className="mt-auto flex items-center justify-between gap-2 pt-2">
           <span className="text-[11px] font-medium uppercase tracking-wide text-subtle">
             {(isRent ? RENT_SELLER_LABELS : SELLER_LABELS)[listing.sellerType]}
+            {/*
+              How long it has been up. Uganda's listing sites are full
+              of adverts reposted for months after the place went, so
+              "Listed today" is worth as much as any feature on the
+              card -- and an old one is worth knowing before you call.
+            */}
+            <ListedAge listing={listing} />
           </span>
           {/* Tenure matters to a buyer, not to someone renting a room. */}
           {!isRent && <TenureBadge tenure={listing.tenure} />}

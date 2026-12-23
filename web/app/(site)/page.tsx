@@ -38,7 +38,7 @@ const HERO_TYPE_LABELS: Record<ListingType, string> = {
 const TILES = [
   {
     title: "Buy a home",
-    body: "Tenure and title status on every listing.",
+    body: "Tenure and title status, on every one.",
     cta: "Browse homes",
     href: "/search?type=buy",
     icon: "M4 11 12 4l8 7v9H4z M10 20v-5h4v5",
@@ -47,7 +47,7 @@ const TILES = [
   },
   {
     title: "Rent a home",
-    body: "Self-contained units to family homes.",
+    body: "Single rooms to family houses.",
     cta: "Find rentals",
     href: "/search?type=rent",
     icon: "M5 20V6h14v14 M9 10h2 M13 10h2 M9 14h2 M13 14h2",
@@ -56,7 +56,7 @@ const TILES = [
   },
   {
     title: "Sell or list",
-    body: "Pay per listing, or a monthly plan with a verified badge.",
+    body: "Pay per listing, or take a monthly plan.",
     cta: "See plans",
     href: "/pricing",
     icon: "M4 20h16 M6 20V9l6-5 6 5v11 M12 9v6 M9 12h6",
@@ -213,8 +213,7 @@ export default async function HomePage() {
               Homes. Rentals. Land. All of Uganda.
             </h1>
             <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/90">
-              Every listing shows the tenure, whether the title was
-              searched, and what it really costs to move in.
+              Tenure, title status and the real move-in cost on every listing.
             </p>
           </div>
         </div>
@@ -295,9 +294,7 @@ export default async function HomePage() {
       {recommended.length > 0 && (
         <section className="mx-auto max-w-[1500px] px-4 pt-8 md:pt-10">
           <SectionHead
-            title="Recommended."
-            accent="Start here."
-            blurb="Tenure and real move-in cost on every card."
+            title="Recommended"
             action={{ href: "/search", label: "Browse everything" }}
           />
           <FeaturedCarousel listings={recommended} label="Recommended listings" />
@@ -307,9 +304,7 @@ export default async function HomePage() {
       {affordable.length > 0 && (
         <section className="mx-auto max-w-[1500px] px-4 pt-10 md:pt-12">
           <SectionHead
-            title="On a budget."
-            accent="Cheapest first."
-            blurb="Lowest rent first, move-in cost included."
+            title="Cheapest rentals"
             action={{ href: "/search?type=rent", label: "All rentals" }}
           />
           <FeaturedCarousel listings={affordable} label="Rentals on a budget" />
@@ -319,9 +314,7 @@ export default async function HomePage() {
       {checked.length > 0 && (
         <section className="mx-auto max-w-[1500px] px-4 pt-10 md:pt-12">
           <SectionHead
-            title="Title checked."
-            accent="Papers in order."
-            blurb="Each title searched at the land registry."
+            title="Title checked"
             action={{ href: "/search?title=1", label: "All title-checked" }}
           />
           <FeaturedCarousel listings={checked} label="Title checked listings" />

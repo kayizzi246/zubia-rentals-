@@ -21,7 +21,13 @@ export default function SignInPage() {
         Welcome to Zubia
       </h1>
       <p className="mb-8 mt-2 text-center text-[14px] text-ink">
-        Sign in to list a property and keep your saved homes.
+        {/*
+          Was "...and keep your saved homes". It does not: saved homes
+          live in this browser's localStorage and an account does
+          nothing for them yet. The first promise the site makes about
+          accounts should not be one it breaks.
+        */}
+        Sign in to list a property and manage your listings.
       </p>
 
       {/*
@@ -32,8 +38,7 @@ export default function SignInPage() {
       {!anyEnabled && (
         <p className="mb-6 rounded-lg border border-warning/40 bg-warning-tint px-4 py-3 text-[13px] leading-relaxed text-ink">
           Google and SMS sign-in aren&apos;t connected yet. You can still
-          create an account with an email and password below — homes you
-          save before that are kept on this device.
+          create an account with an email and password below.
         </p>
       )}
 

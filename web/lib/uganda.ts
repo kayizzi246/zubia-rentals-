@@ -205,10 +205,21 @@ export interface MoveInRow {
   note?: string;
 }
 
-/** Each part of the move-in cost, for the breakdown on a listing page. */
+/**
+ * Each part of the move-in cost, for the breakdown on a listing page.
+ *
+ * `assumed` matters more than it looks. When a listing has not stated
+ * its terms the site falls back to the normal Ugandan ones, and every
+ * note below then describes a landlord nobody has spoken to. Said as
+ * fact — "the landlord pays the broker on this one, you pay nothing"
+ * — that is an invented claim about somebody's money, and a tenant
+ * will travel across Kampala on it. So when the terms are assumed the
+ * notes say what is usual instead of what is true here.
+ */
 export function moveInBreakdown(
   rentUGX: number,
   terms: MoveInTerms,
+  assumed = false,
 ): MoveInRow[] {
   const rows: MoveInRow[] = [
     {
@@ -216,8 +227,9 @@ export function moveInBreakdown(
         terms.advanceMonths === 1 ? "First month's rent" : "Rent in advance",
       months: terms.advanceMonths,
       amountUGX: rentUGX * terms.advanceMonths,
-      note:
-        terms.advanceMonths > 2
+      note: assumed
+        ? "Not stated on this listing. One month in advance is usual — confirm it."
+        : terms.advanceMonths > 2
           ? "More than two months in advance is a lot. Ask for a lower monthly rent in exchange."
           : undefined,
     },
@@ -225,8 +237,9 @@ export function moveInBreakdown(
       label: "Security deposit",
       months: terms.depositMonths,
       amountUGX: rentUGX * terms.depositMonths,
-      note:
-        terms.depositMonths > 1
+      note: assumed
+        ? "Not stated on this listing. One month is usual — confirm it, and agree in writing how you get it back."
+        : terms.depositMonths > 1
           ? "A deposit above one month's rent is unusual. Agree in writing how you get it back."
           : "Refundable when you leave, if nothing is damaged. Get it in writing.",
     },
@@ -234,8 +247,9 @@ export function moveInBreakdown(
       label: "Broker fee",
       months: terms.brokerFeeMonths,
       amountUGX: rentUGX * terms.brokerFeeMonths,
-      note:
-        terms.brokerFeeMonths > 0
+      note: assumed
+        ? "Not stated on this listing. In Uganda the landlord usually pays the broker — ask before you view."
+        : terms.brokerFeeMonths > 0
           ? "In Uganda the landlord usually pays the broker. Ask why you are being charged."
           : "The landlord pays the broker on this one. You pay nothing.",
     },
@@ -283,6 +297,17 @@ export function rentVersusTypical(
 /** The listing's own terms, or the normal Ugandan terms if it hasn't said. */
 export function listingMoveInTerms(listing: Listing): MoveInTerms {
   return listing.moveIn ?? DEFAULT_MOVE_IN;
+}
+
+/**
+ * Whether the move-in figure is this listing's, or the usual terms
+ * standing in for it.
+ *
+ * Every surface that shows the number needs to know: a cash figure the
+ * seller never stated must not look like one they did.
+ */
+export function moveInIsAssumed(listing: Listing): boolean {
+  return listing.moveIn === null;
 }
 
 /** Cash this listing needs before the keys change hands. */

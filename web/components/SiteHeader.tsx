@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ZubiaLogo } from "@/components/brand/ZubiaLogo";
+import { getSessionUser } from "@/lib/auth/session";
 
 const LEFT_LINKS = [
   { href: "/search?type=buy", label: "Buy" },
@@ -11,8 +13,44 @@ const LEFT_LINKS = [
 const RIGHT_LINKS = [
   { href: "/pricing", label: "For agents" },
   { href: "/saved", label: "Saved homes" },
-  { href: "/sign-in", label: "Sign in" },
 ];
+
+/*
+  The last link depends on who is asking, and that is why it streams.
+
+  It used to say "Sign in" to everybody, signed in or not, so signing
+  in changed nothing you could see anywhere except /account — which
+  there was then no link to. People re-signed in, doubted it had
+  worked, and never found their own listings.
+
+  Reading the session in the header itself made every page on the site
+  dynamic, because the header is on every page: /listing/[id] stopped
+  prerendering entirely. On the connections this codebase works hard
+  to protect, that is a real cost for one word.
+
+  So only this link waits. The rest of the header prerenders, and the
+  fallback is "Sign in" because most visitors are not signed in — the
+  common case renders immediately and is already correct.
+*/
+async function AccountLink() {
+  const user = await getSessionUser();
+  return (
+    <Link
+      href={user ? "/account" : "/sign-in"}
+      className={linkClass}
+    >
+      {user ? "My account" : "Sign in"}
+    </Link>
+  );
+}
+
+function SignInFallback() {
+  return (
+    <Link href="/sign-in" className={linkClass}>
+      Sign in
+    </Link>
+  );
+}
 
 /*
   Bolder and tighter than before, with the hover drawn as a filled pill
@@ -78,6 +116,9 @@ export function SiteHeader() {
                   {link.label}
                 </Link>
               ))}
+              <Suspense fallback={<SignInFallback />}>
+                <AccountLink />
+              </Suspense>
             </nav>
           </details>
         </div>
@@ -93,6 +134,9 @@ export function SiteHeader() {
                 {link.label}
               </Link>
             ))}
+            <Suspense fallback={<SignInFallback />}>
+              <AccountLink />
+            </Suspense>
           </nav>
           {/*
             Amber, not blue. This is the only action in the header, and

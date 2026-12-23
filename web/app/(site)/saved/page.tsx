@@ -13,7 +13,13 @@ export default async function SavedPage() {
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8">
       <h1 className="font-display text-3xl font-bold text-ink">Saved homes</h1>
       <p className="mb-6 mt-1 text-subtle">
-        Saved on this device. Sign in (coming soon) to keep them on your phone too.
+        {/*
+          Stale twice over: sign-in shipped months ago, and it still
+          does not carry saved homes between devices. Says what is
+          actually true until saved_listings exists.
+        */}
+        Saved in this browser only. Clearing your browser, or opening Zubia on
+        another phone, will not show these.
       </p>
       <SavedSearches />
       <SavedList listings={listings} />

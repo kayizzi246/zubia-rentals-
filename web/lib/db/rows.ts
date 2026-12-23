@@ -63,6 +63,9 @@ export function rowToListing(row: ListingDbRow): Listing {
       row.featured ||
       (row.boostedUntil !== null && row.boostedUntil > new Date()),
     photos: row.photos ?? [],
+    // ISO, not a Date: this object is serialised to the client and
+    // sent over the API, and a Date would arrive as a string anyway.
+    createdAt: row.createdAt?.toISOString(),
     sellerName: row.sellerName,
     sellerPhone: row.sellerPhone,
     // Listings without coordinates are left off the map rather than dropped.

@@ -20,6 +20,7 @@ import {
   listingMoveInTerms,
   listingMoveInTotal,
   moveInBreakdown,
+  moveInIsAssumed,
   moveInWarnings,
   POWER_LABELS,
   rentVersusTypical,
@@ -202,14 +203,21 @@ function Summary({ listing }: { listing: Listing }) {
 function MoveInPanel({ listing }: { listing: Listing }) {
   const terms = listingMoveInTerms(listing);
   const total = listingMoveInTotal(listing);
-  const rows = moveInBreakdown(listing.priceUGX, terms);
+  // Whether these are the listing's stated terms or the usual ones
+  // standing in. The difference is a money claim, so it is shown.
+  const assumed = moveInIsAssumed(listing);
+  const rows = moveInBreakdown(listing.priceUGX, terms, assumed);
   const warnings = moveInWarnings(terms);
   const typical = rentVersusTypical(listing.unitType, listing.priceUGX);
 
   return (
     <section className="space-y-3">
       <div className="rounded-card border border-primary/30 bg-primary/5 p-4">
-        <p className="text-sm text-subtle">Cash needed before you move in</p>
+        <p className="text-sm text-subtle">
+          {assumed
+            ? "Cash needed before you move in, if the terms are the usual ones"
+            : "Cash needed before you move in"}
+        </p>
         <p className="font-display text-3xl font-extrabold tracking-tight text-primary">
           {formatPriceUGX(total)}
         </p>
@@ -217,6 +225,20 @@ function MoveInPanel({ listing }: { listing: Listing }) {
           That is {formatPriceUGX(listing.priceUGX)} a month, plus what the
           landlord asks for up front.
         </p>
+
+        {/*
+          Said plainly, not in a footnote. This listing never stated its
+          terms, so the figure above is the normal Ugandan arrangement
+          standing in for one nobody has quoted — and a tenant will
+          travel across Kampala on it.
+        */}
+        {assumed && (
+          <p className="mt-2 rounded-lg bg-warning-tint px-3 py-2 text-[13px] leading-relaxed text-ink">
+            This listing hasn&apos;t said what it asks for up front. The figure
+            above assumes the usual one month&apos;s rent plus one month&apos;s
+            deposit — <b>ask before you travel</b>.
+          </p>
+        )}
 
         <dl className="mt-4 space-y-2 border-t border-primary/20 pt-3">
           {rows.map((row) => (

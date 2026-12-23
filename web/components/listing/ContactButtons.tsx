@@ -26,8 +26,17 @@ export function ContactButtons({ listing, compact = false }: { listing: Listing;
             <Phone className="size-5" /> Call
           </span>
         </div>
+        {/*
+          Says what is true: there is no number on this listing. It
+          used to say "this is a sample listing", which fires on any
+          real listing whose seller left the phone field empty — and
+          then tells a visitor that a genuine property is fake.
+        */}
         {!compact && (
-          <p className="mt-2 text-xs text-subtle">This is a sample listing, so it has no real contact details.</p>
+          <p className="mt-2 text-xs text-subtle">
+            No contact number on this listing yet. Use the enquiry form, or
+            try another listing from the same seller.
+          </p>
         )}
       </div>
     );

@@ -87,7 +87,7 @@ export function SearchView({ listings, filters }: SearchViewProps) {
           <h1 className="font-display text-[22px] font-black tracking-[-0.02em] text-ink md:text-[26px]">{describeSearch(filters)}</h1>
           <div className="mb-4 mt-1 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-subtle" aria-live="polite">
-              {results.length} {results.length === 1 ? "listing" : "listings"} · sample data
+              {results.length} {results.length === 1 ? "listing" : "listings"}
             </p>
             <div className="flex items-center gap-2 text-sm text-subtle">
               <span id="sort-label">Sort:</span>

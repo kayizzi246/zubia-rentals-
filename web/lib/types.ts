@@ -47,6 +47,12 @@ export interface Listing {
   sellerName?: string | null;
   /** Phone in international form without "+", e.g. "256772123456". Used for WhatsApp and Call. */
   sellerPhone?: string | null;
+  /**
+   * When the listing went up. Carried through so buyers can see how
+   * long it has been sitting: in a market full of reposted adverts,
+   * "listed today" is a real signal and "listed in March" is one too.
+   */
+  createdAt?: string;
   lat: number;
   lng: number;
   description: string;

@@ -3,6 +3,7 @@ import {
   listingMoveInTerms,
   listingMoveInTotal,
   moveInBreakdown,
+  moveInIsAssumed,
   moveInWarnings,
   rentVersusTypical,
   UNIT_LABELS,
@@ -78,7 +79,11 @@ export async function GET(
           depositMonths: terms.depositMonths,
           brokerFeeMonths: terms.brokerFeeMonths,
           totalUGX: listingMoveInTotal(listing),
-          breakdown: moveInBreakdown(listing.priceUGX, terms),
+          // Clients need to know these are the usual terms standing in
+          // for terms the listing never gave, or they will print an
+          // invented figure as a quote.
+          assumed: moveInIsAssumed(listing),
+          breakdown: moveInBreakdown(listing.priceUGX, terms, moveInIsAssumed(listing)),
           warnings: moveInWarnings(terms),
         }
       : null,
