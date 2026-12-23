@@ -107,10 +107,22 @@ export function FeaturedCarousel({
         ref={trackRef}
         role="region"
         aria-label={label}
-        className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-1"
+        className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
       >
+        {/*
+          Cards are sized to the viewport on a phone, fixed from sm up.
+
+          A flat 280px card on a 360px screen leaves 80px of the next
+          one showing — too little to read and too much to ignore, so
+          the strip looked broken rather than scrollable. 78vw leaves a
+          clear slice of the next card, which is what tells somebody
+          there is more to swipe to.
+        */}
         {listings.map((listing) => (
-          <div key={listing.id} className="w-[280px] shrink-0 snap-start">
+          <div
+            key={listing.id}
+            className="w-[78vw] max-w-[300px] shrink-0 snap-start sm:w-[280px]"
+          >
             <ListingCard listing={listing} anchor />
           </div>
         ))}

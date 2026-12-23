@@ -22,7 +22,7 @@ export function HeroTypeSelect({ options }: { options: DropdownOption[] }) {
   const [value, setValue] = useState("rent");
 
   return (
-    <div className="shrink-0 sm:w-48">
+    <div className="w-full shrink-0 sm:w-48">
       {/*
         No border and no radius of its own: it is a segment inside the
         white block, not a control sitting on top of one. The hairline
@@ -39,7 +39,7 @@ export function HeroTypeSelect({ options }: { options: DropdownOption[] }) {
         value={value}
         onValueChange={setValue}
         options={options}
-        triggerClassName="min-h-14 self-stretch rounded-none border-0 bg-transparent px-4 text-[15px] font-semibold text-ink hover:bg-surface"
+        triggerClassName="min-h-14 self-stretch rounded-none border-0 bg-transparent px-4 text-[15px] font-semibold text-ink hover:bg-surface sm:min-h-16"
       />
     </div>
   );

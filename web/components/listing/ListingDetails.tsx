@@ -99,13 +99,13 @@ export async function ListingDetails({ id, variant = "page" }: { id: string; var
           {/* The facts, before the prose. */}
           <Highlights listing={listing} />
           <section>
-            <h2 className="mb-2 font-display text-xl font-bold text-ink">About this place</h2>
+            <h2 className="mb-2 font-display text-[19px] font-extrabold tracking-[-0.02em] text-ink">About this place</h2>
             <p className="whitespace-pre-line leading-relaxed text-ink">{listing.description}</p>
           </section>
           <FactsTable listing={listing} />
           {(listing.lat !== 0 || listing.lng !== 0) && (
             <section>
-              <h2 className="mb-1 font-display text-xl font-bold text-ink">Location</h2>
+              <h2 className="mb-1 font-display text-[19px] font-extrabold tracking-[-0.02em] text-ink">Location</h2>
               <p className="mb-3 text-sm text-subtle">
                 {listing.area}, {listing.district}. The pin is approximate; confirm the exact plot on a visit.
               </p>
@@ -122,7 +122,7 @@ export async function ListingDetails({ id, variant = "page" }: { id: string; var
 
       {similar.length > 0 && (
         <section className="mx-auto mt-12 max-w-6xl px-4 sm:px-6 lg:px-8">
-          <h2 className="mb-4 font-display text-2xl font-bold text-ink">Similar places</h2>
+          <h2 className="mb-4 font-display text-[22px] font-extrabold tracking-[-0.02em] text-ink">Similar places</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {similar.map((l) => (
               <ListingCard key={l.id} listing={l} />
@@ -173,7 +173,7 @@ function Summary({ listing }: { listing: Listing }) {
             )}
             {listing.featured && <span className="rounded-md bg-primary-dark px-2 py-1 text-xs font-semibold text-white">Featured</span>}
           </div>
-          <p className="font-display text-4xl font-extrabold tracking-tight text-ink">{formatListingPrice(listing)}</p>
+          <p className="font-display text-[38px] font-black leading-none tracking-[-0.03em] text-ink">{formatListingPrice(listing)}</p>
           <h1 className="mt-1 text-lg text-ink">
             {listing.title}, {listing.area}, {listing.district}
           </h1>
@@ -289,7 +289,7 @@ function MoveInPanel({ listing }: { listing: Listing }) {
         state the usual range and let them judge.
       */}
       {typical && listing.unitType && (
-        <div className="rounded-card border border-line p-4">
+        <div className="rounded-card bg-white p-4 shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)]">
           <p className="text-sm text-subtle">Is this a fair rent?</p>
           <p className="mt-1 text-sm text-ink">
             A {UNIT_LABELS[listing.unitType].toLowerCase()} around Kampala
@@ -309,9 +309,9 @@ function MoveInPanel({ listing }: { listing: Listing }) {
       )}
 
       {listing.bathroom && (
-        <div className="rounded-card border border-line p-4">
+        <div className="rounded-card bg-white p-4 shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)]">
           <p className="text-sm text-subtle">Toilet and shower</p>
-          <p className="font-display text-xl font-bold text-ink">
+          <p className="font-display text-[19px] font-extrabold tracking-[-0.02em] text-ink">
             {formatBathroom(listing)}
           </p>
           <p className="mt-1 text-sm text-subtle">
@@ -321,7 +321,7 @@ function MoveInPanel({ listing }: { listing: Listing }) {
       )}
 
       {listing.unitType && (
-        <div className="rounded-card border border-line p-4">
+        <div className="rounded-card bg-white p-4 shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)]">
           <p className="text-sm text-subtle">
             What a {UNIT_LABELS[listing.unitType].toLowerCase()} means
           </p>
@@ -337,14 +337,14 @@ function MoveInPanel({ listing }: { listing: Listing }) {
 function TenurePanel({ listing }: { listing: Listing }) {
   return (
     <section className="grid gap-3 sm:grid-cols-2">
-      <div className="rounded-card border border-line p-4">
+      <div className="rounded-card bg-white p-4 shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)]">
         <p className="text-sm text-subtle">Tenure</p>
-        <p className="font-display text-xl font-bold text-ink">{TENURE_LABELS[listing.tenure]}</p>
+        <p className="font-display text-[19px] font-extrabold tracking-[-0.02em] text-ink">{TENURE_LABELS[listing.tenure]}</p>
         <p className="mt-1 text-sm text-subtle">{TENURE_NOTES[listing.tenure]}</p>
       </div>
       {listing.titleChecked ? (
         <div className="rounded-card border border-primary/30 bg-primary/5 p-4">
-          <p className="flex items-center gap-1.5 font-display text-xl font-bold text-primary">
+          <p className="flex items-center gap-1.5 font-display text-[19px] font-extrabold tracking-[-0.02em] text-primary">
             <BadgeCheck className="size-6" /> Title checked
           </p>
           <p className="mt-1 text-sm text-ink">
@@ -353,7 +353,7 @@ function TenurePanel({ listing }: { listing: Listing }) {
         </div>
       ) : (
         <div className="rounded-card border border-warning/40 bg-warning-tint p-4">
-          <p className="flex items-center gap-1.5 font-display text-xl font-bold text-ink">
+          <p className="flex items-center gap-1.5 font-display text-[19px] font-extrabold tracking-[-0.02em] text-ink">
             <AlertTriangle className="size-5 text-[#9a7200]" /> Title not checked yet
           </p>
           <p className="mt-1 text-sm text-ink">
@@ -412,7 +412,7 @@ function FactsTable({ listing }: { listing: Listing }) {
   ];
   return (
     <section>
-      <h2 className="mb-2 font-display text-xl font-bold text-ink">Facts and features</h2>
+      <h2 className="mb-2 font-display text-[19px] font-extrabold tracking-[-0.02em] text-ink">Facts and features</h2>
       <dl className="grid overflow-hidden rounded-card border border-line sm:grid-cols-2">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-4 border-b border-line px-4 py-3 text-sm sm:odd:border-r">
@@ -428,9 +428,9 @@ function FactsTable({ listing }: { listing: Listing }) {
 function SellerCard({ listing }: { listing: Listing }) {
   const name = listing.sellerName || `${SELLER_LABELS[listing.sellerType]} (name not shown)`;
   return (
-    <div className="rounded-card border border-line bg-white p-5 shadow-sm">
+    <div className="rounded-card bg-white p-5 shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)]">
       <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Listed by {SELLER_LABELS[listing.sellerType].toLowerCase()}</p>
-      <p className="mt-1 font-display text-lg font-bold text-ink">{name}</p>
+      <p className="mt-1 font-display text-[17px] font-extrabold tracking-[-0.02em] text-ink">{name}</p>
       {listing.sellerPhone && <p className="text-sm text-subtle">{formatPhone(listing.sellerPhone)}</p>}
       <div className="mt-4 hidden lg:block">
         <ContactButtons listing={listing} />

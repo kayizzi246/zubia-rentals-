@@ -127,7 +127,7 @@ export async function SiteFooter() {
   const groups = linkGroups(areas);
 
   return (
-    <footer className="zb-ui mt-auto border-t border-line bg-white">
+    <footer className="mt-auto border-t border-line bg-white">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-10">
         {/* About blurb */}
         <div className="mx-auto max-w-4xl text-center">

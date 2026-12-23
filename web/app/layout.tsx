@@ -1,34 +1,26 @@
 import type { Metadata } from "next";
-import { Geist, Host_Grotesk, Inter } from "next/font/google";
+import { Geist } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 /*
-  Three families, each with one job. All three are variable fonts, so
-  each is a single file covering every weight rather than one file per
-  weight — which is the only reason loading three is affordable.
+  One family, one file.
 
-  Where each is used is set in globals.css, not here: see the @theme
-  inline block and the .zb-ui scope.
+  Geist is variable, so a single download covers every weight from the
+  nav at 600 to the price at 900. It replaced three faces — Geist,
+  Host Grotesk and Inter — which between them needed three downloads
+  and a scope class to keep straight.
+
+  Where it is used is set in globals.css, not here.
 */
 
-// Geist: headings and the wordmark.
+// Geist: everything.
 const geist = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
 });
 
-// Host Grotesk: body copy, and headings inside the dashboards.
-const hostGrotesk = Host_Grotesk({
-  variable: "--font-host",
-  subsets: ["latin"],
-});
 
-// Inter: the map search, the results list and the footer.
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "Zubia: homes and land in Uganda",
@@ -52,7 +44,7 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geist.variable} ${hostGrotesk.variable} ${inter.variable} h-full antialiased`}
+      className={`${geist.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans">
         {children}

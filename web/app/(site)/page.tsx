@@ -276,7 +276,7 @@ export default async function HomePage() {
                 id="hero-q"
                 name="q"
                 staticPlaceholder="Enter an area, district or keyword, e.g. Ntinda"
-                className="h-14 min-w-0 flex-1 bg-transparent px-4 text-[15px] text-ink outline-none placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+                className="h-14 w-full min-w-0 shrink-0 bg-transparent px-4 text-[15px] text-ink outline-none placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:h-16 sm:flex-1"
               />
 
               {/*
@@ -299,7 +299,7 @@ export default async function HomePage() {
 
             <button
               type="submit"
-              className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-7 text-[15px] font-bold text-white transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-9"
+              className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-7 text-[15px] font-bold text-white transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-16 sm:px-9"
             >
               <Search className="size-[18px]" aria-hidden="true" />
               Search
