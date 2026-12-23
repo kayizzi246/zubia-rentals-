@@ -23,8 +23,21 @@ const RIGHT_LINKS = [
   makes them register as the navigation, and the pill gives the pointer
   a target with edges instead of three letters to aim at.
 */
+/*
+  Set in Geist at 900, not in the body face.
+
+  Host Grotesk carries the body copy, and its weight axis stops at
+  800 — asking it for 900 does not fail loudly, it just clamps and
+  renders 800, so the nav would have looked unchanged. Geist is loaded
+  across the full 100–900 range and is already the heading face, which
+  is where navigation belongs anyway: it is chrome, not prose.
+
+  Tracking tightens to -0.02em. Letterforms gain width as they gain
+  weight, and at 900 the default spacing leaves the words looking
+  loose and set apart rather than solid.
+*/
 const linkClass =
-  "flex min-h-11 items-center rounded-lg px-3.5 text-[14px] font-semibold tracking-[-0.01em] text-ink transition-colors hover:bg-primary-tint hover:text-primary";
+  "flex min-h-11 items-center rounded-lg px-3.5 font-display text-[14px] font-black tracking-[-0.02em] text-ink transition-colors hover:bg-primary-tint hover:text-primary";
 
 export function SiteHeader() {
   return (
@@ -86,7 +99,7 @@ export function SiteHeader() {
           */}
           <Link
             href="/pricing"
-            className="ml-2 flex min-h-11 items-center rounded-lg bg-action px-4 text-sm font-bold text-ink transition-colors hover:bg-action-dark hover:text-white"
+            className="ml-2 flex min-h-11 items-center rounded-lg bg-action px-4 font-display text-sm font-black tracking-[-0.02em] text-ink transition-colors hover:bg-action-dark hover:text-white"
           >
             <span className="hidden sm:inline">List a property</span>
             <span className="sm:hidden">List</span>
