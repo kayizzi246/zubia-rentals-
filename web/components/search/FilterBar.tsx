@@ -58,7 +58,9 @@ function FilterButton({
   active,
   icon,
   children,
-  width = 'w-80',
+  // Capped to the viewport: a fixed 20rem panel is wider than a
+  // 360px phone, so the filters hung off the side of the screen.
+  width = 'w-[min(20rem,calc(100vw-2rem))]',
   resultCount,
   onClear,
 }: {
@@ -349,7 +351,7 @@ export function FilterBar({ filters, resultCount, onChange, onClear }: FilterBar
         label={TYPE_BUTTON_LABELS[filters.type]}
         title="What are you looking for"
         active
-        width="w-64"
+        width="w-[min(16rem,calc(100vw-2rem))]"
         resultCount={resultCount}
       >
         <ChoiceList
@@ -448,7 +450,7 @@ export function FilterBar({ filters, resultCount, onChange, onClear }: FilterBar
           label={roomLabel}
           title="Room type"
           active={roomLabel !== 'Room type'}
-          width="w-80"
+          width="w-[min(20rem,calc(100vw-2rem))]"
           resultCount={resultCount}
           onClear={() => onChange({ unit: null, selfContained: false })}
         >
@@ -499,7 +501,7 @@ export function FilterBar({ filters, resultCount, onChange, onClear }: FilterBar
           label={bedsLabel}
           title="Beds & baths"
           active={bedsLabel !== 'Beds & baths'}
-          width="w-96"
+          width="w-[min(24rem,calc(100vw-2rem))]"
           resultCount={resultCount}
           onClear={() => onChange({ beds: null, baths: null })}
         >
@@ -522,7 +524,7 @@ export function FilterBar({ filters, resultCount, onChange, onClear }: FilterBar
           label={filters.tenure ? TENURE_LABELS[filters.tenure] : 'Tenure'}
           title="Land tenure"
           active={!!filters.tenure}
-          width="w-64"
+          width="w-[min(16rem,calc(100vw-2rem))]"
           resultCount={resultCount}
           onClear={() => onChange({ tenure: null })}
         >

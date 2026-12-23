@@ -264,7 +264,37 @@
   body {
     @apply bg-background text-foreground;
   }
-  h1, h2, h3, h4 {
+  /*
+    iOS Safari zooms the page in whenever you focus a form control
+    whose font-size is under 16px. Ours are 14-15px, so every tap on
+    every field on every form jerked the page bigger and left it
+    there — the single worst thing about this site on a phone, and
+    the reason it felt broken rather than merely small.
+
+    The usual "fix" is maximum-scale=1 on the viewport meta, which
+    works by disabling pinch-zoom entirely. That trades one annoyance
+    for taking magnification away from anybody who needs it, on a
+    property site full of photographs and small print. Not a trade
+    worth making.
+
+    So the controls get 16px below the sm breakpoint instead. They
+    keep their designed size on larger screens, where no browser
+    zooms, and nobody loses the ability to zoom anything.
+
+    16px exactly, not 1rem: the rem scale was tuned down earlier in
+    this file, so 1rem is 14px here and would not clear the threshold.
+  */
+  @media (max-width: 639px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+
+  /* Every heading level, not just the first four: an h5 or h6 in the
+     body face is the one that gives a page away as inconsistent. */
+  h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
     /* A grotesque set large needs the tracking pulled in to look solid. */
     letter-spacing: -0.025em;
@@ -280,9 +310,20 @@
              body, so the admin reads as one flat tool rather than
              borrowing the marketing site's display face.
   */
+  /*
+    Inter for the TEXT here, not for the headings.
+
+    The search page, the results list and the footer are dense and
+    functional, and Inter is the better face for reading rows of them.
+    Headings are a different job: they are the same furniture as every
+    other page's headings, and setting them in a second face made the
+    search page read as a different site.
+
+    So only the body family is re-pointed. --font-heading and
+    --font-display stay as they are, which keeps headings and prices
+    in the display face everywhere.
+  */
   .zb-ui {
-    --font-heading: var(--font-ui);
-    --font-display: var(--font-ui);
     font-family: var(--font-ui);
   }
   .zb-dash {

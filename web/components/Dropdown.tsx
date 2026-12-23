@@ -95,7 +95,7 @@ export function Dropdown({
         hit on a phone. 44px is the smallest target that is reliably
         tappable, and these lists are picked from on phones.
       */}
-      <SelectContent className="max-h-72 min-w-[var(--radix-select-trigger-width)] rounded-xl p-1.5 shadow-[0_16px_40px_-12px_rgb(16_41_31/0.35)] ring-1 ring-ink/10">
+      <SelectContent className="max-h-72 w-[min(var(--radix-select-trigger-width),calc(100vw-2rem))] min-w-[var(--radix-select-trigger-width)] rounded-xl p-1.5 shadow-[0_16px_40px_-12px_rgb(16_41_31/0.35)] ring-1 ring-ink/10">
         {options.map((o) => (
           <SelectItem
             key={o.value}

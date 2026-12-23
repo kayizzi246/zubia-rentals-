@@ -211,7 +211,7 @@ export default async function HomePage() {
       <section>
         {/* relative + isolate so the backdrop sits behind the words
             and its z-index cannot escape the band. */}
-        <div className="relative isolate overflow-hidden bg-primary-dark pt-14 pb-24 md:pt-24 md:pb-32">
+        <div className="relative isolate overflow-hidden bg-primary-dark pt-20 pb-28 md:pt-24 md:pb-32">
           <HeroBackdrop />
           <div className="relative mx-auto w-full max-w-[1500px] px-4 sm:px-6 lg:px-8">
             <h1 className="max-w-3xl font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em] text-white sm:text-[35px] md:text-[42px]">
@@ -268,7 +268,7 @@ export default async function HomePage() {
               The button stays separate, because it is the only thing
               here that does something.
             */}
-            <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg bg-white sm:flex-row sm:divide-x sm:divide-line">
+            <div className="flex min-w-0 flex-1 flex-col divide-y divide-line overflow-hidden rounded-lg bg-white sm:flex-row sm:divide-x sm:divide-y-0">
               <label htmlFor="hero-q" className="sr-only">
                 Area, district or keyword
               </label>
