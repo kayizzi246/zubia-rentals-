@@ -1,17 +1,12 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
+import { ArrowRight, BadgeCheck, CheckCircle2, Infinity as InfinityIcon, Loader2, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { signUpUser } from "@/app/(auth)/sign-in/actions";
 import { startPlanCheckout } from "@/app/(site)/account/billing/actions";
 import { StepBar } from "@/components/shell/SplitShell";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { DialogAside, SplitDialog } from "@/components/shell/SplitDialog";
 
 /*
   Join without leaving the page.
@@ -50,7 +45,6 @@ export function JoinDialog({
   const [step, setStep] = useState(1);
   const [done, setDone] = useState(false);
 
-  const [isAgent, setIsAgent] = useState(true);
   const [agencyName, setAgencyName] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -66,7 +60,7 @@ export function JoinDialog({
 
   const canContinue =
     step === 1
-      ? !isAgent || agencyName.trim().length >= 2
+      ? agencyName.trim().length >= 2
       : step === 2
         ? fullName.trim().length >= 2
         : step === 3
@@ -76,7 +70,8 @@ export function JoinDialog({
   function submit() {
     const data = new FormData();
     data.set("inModal", "1");
-    data.set("accountType", isAgent ? "agent" : "user");
+    // Always an agent: every route into this dialog is a plan CTA.
+    data.set("accountType", "agent");
     data.set("agencyName", agencyName);
     data.set("fullName", fullName);
     data.set("email", email);
@@ -86,24 +81,37 @@ export function JoinDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-        <DialogTitle className="sr-only">
-          {done ? "Account created" : `Join Zubia on ${planName}`}
-        </DialogTitle>
-        <DialogDescription className="sr-only">
-          {done
-            ? "Your account is ready."
-            : `Step ${step} of ${STEPS} of creating your account.`}
-        </DialogDescription>
-
+    <SplitDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      label={done ? "Account created" : `Join Zubia on ${planName}`}
+      aside={
+        <DialogAside
+          badge={planName}
+          title="List your property on Zubia"
+          subtitle="Four questions, then you can post. Payment comes later."
+          points={JOIN_POINTS}
+          footer={
+            <span className="flex items-center gap-2">
+              <ShieldCheck className="size-3.5" aria-hidden="true" />
+              Pay by Mobile Money or card, through Pesapal
+            </span>
+          }
+        />
+      }
+    >
+      <>
         {done ? (
           <Finished planId={planId} planName={planName} />
         ) : (
           <>
+            <p className="mb-2 text-[12.5px] font-semibold text-subtle">
+              Step {step} of {STEPS} · {["Your name", "About you", "Contact", "Password"][step - 1]}
+            </p>
             <StepBar
               step={step}
               total={STEPS}
+              showCount={false}
               onBack={step > 1 ? () => setStep((v) => v - 1) : undefined}
             />
 
@@ -121,40 +129,29 @@ export function JoinDialog({
             >
               {step === 1 && (
                 <>
+                  {/*
+                    No "are you looking for a place?" here.
+
+                    Everything that opens this dialog is a plan CTA, so
+                    the person has already said they want to list. Asking
+                    again is a question with one right answer, and
+                    offering the wrong one would quietly make them a
+                    buyer account that cannot use the plan they clicked.
+
+                    The sign-in page keeps the choice, because arriving
+                    there says nothing about which you are.
+                  ${''}*/}
                   <Ask
                     title={`Start on ${planName}`}
-                    hint="First, what will you use Zubia for?"
+                    hint="First, the name buyers will see on your listings."
                   />
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {[
-                      { agent: true, label: "An agent or owner", hint: "List property" },
-                      { agent: false, label: "Looking for a place", hint: "Save and enquire" },
-                    ].map((o) => (
-                      <button
-                        key={o.label}
-                        type="button"
-                        onClick={() => setIsAgent(o.agent)}
-                        aria-pressed={isAgent === o.agent}
-                        className={`rounded-lg border-2 px-4 py-3 text-left transition-colors ${
-                          isAgent === o.agent
-                            ? "border-primary bg-primary/10"
-                            : "border-line bg-white hover:border-ink/30"
-                        }`}
-                      >
-                        <span className="block text-[14px] font-bold text-ink">{o.label}</span>
-                        <span className="block text-[12.5px] text-subtle">{o.hint}</span>
-                      </button>
-                    ))}
-                  </div>
-                  {isAgent && (
-                    <Field
-                      label="Name buyers will see"
-                      value={agencyName}
-                      onChange={setAgencyName}
-                      placeholder="Your agency, or your own name"
-                      error={err.agencyName}
-                    />
-                  )}
+                  <Field
+                    label="Name buyers will see"
+                    value={agencyName}
+                    onChange={setAgencyName}
+                    placeholder="Your agency, or your own name"
+                    error={err.agencyName}
+                  />
                 </>
               )}
 
@@ -205,10 +202,34 @@ export function JoinDialog({
             </form>
           </>
         )}
-      </DialogContent>
-    </Dialog>
+      </>
+    </SplitDialog>
   );
 }
+
+/*
+  Every line is something the code does today. The trial is granted at
+  signup, the quota during it is real, and the review step is real.
+  Leads and the verified badge are deliberately absent — neither is
+  reachable yet, and a modal is a bad place to start promising.
+*/
+const JOIN_POINTS = [
+  {
+    icon: BadgeCheck,
+    title: "14 days free",
+    body: "Starts now. No card, nothing to cancel.",
+  },
+  {
+    icon: InfinityIcon,
+    title: "List as much as you like",
+    body: "No cap on listings while the trial runs.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Every listing is checked",
+    body: "Zubia reviews each one before buyers see it.",
+  },
+];
 
 /*
   The last step, and the one place this flow could lie.

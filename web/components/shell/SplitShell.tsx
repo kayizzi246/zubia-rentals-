@@ -65,11 +65,14 @@ export function StepBar({
   step,
   total,
   onBack,
+  showCount = true,
 }: {
   step: number;
   total: number;
   /** Omitted on the first step, where there is nowhere to go back to. */
   onBack?: () => void;
+  /** Off where the caller already prints "Step 2 of 4" above the bar. */
+  showCount?: boolean;
 }) {
   return (
     <div className="flex items-center gap-4">
@@ -99,9 +102,11 @@ export function StepBar({
         ))}
       </ol>
 
-      <span className="shrink-0 text-[13px] font-semibold text-subtle">
-        {step} of {total}
-      </span>
+      {showCount && (
+        <span className="shrink-0 text-[13px] font-semibold text-subtle">
+          {step} of {total}
+        </span>
+      )}
     </div>
   );
 }
