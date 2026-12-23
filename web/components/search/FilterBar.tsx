@@ -57,7 +57,7 @@ function FilterButton({
         row of nine where most people touch one or two.
       */}
       <PopoverTrigger
-        className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors data-[state=open]:border-primary ${
+        className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full border-2 px-4 text-sm font-semibold transition-colors data-[state=open]:border-primary ${
           active
             ? "border-primary bg-primary/10 text-primary"
             : "border-line bg-white text-ink hover:border-ink/40"
@@ -250,7 +250,7 @@ export function FilterBar({ filters, onChange, onClear }: FilterBarProps) {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Area, district or keyword"
-          className="h-11 w-full rounded-full border border-line bg-white pl-4 pr-20 text-[14px] text-ink placeholder:text-subtle focus:border-primary focus:outline-none"
+          className="h-11 w-full rounded-full border-2 border-line bg-white pl-4 pr-20 text-[14px] text-ink placeholder:text-subtle focus:border-primary focus:outline-none"
         />
         {draft && (
           <button

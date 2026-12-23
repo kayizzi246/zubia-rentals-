@@ -78,7 +78,7 @@ export async function ListingDetails({ id, variant = "page" }: { id: string; var
           Back to search
         </Link>
         )}
-        <PhotoGallery title={listing.title} photos={listing.photos} />
+        <PhotoGallery title={listing.title} photos={listing.photos} listingId={listing.id} />
       </div>
 
       <div className="mx-auto mt-6 grid max-w-6xl gap-8 px-4 lg:grid-cols-[1fr_360px]">

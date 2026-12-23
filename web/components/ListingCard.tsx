@@ -203,7 +203,19 @@ export function ListingCard({
       id={anchor ? `listing-${listing.id}` : undefined}
       onMouseEnter={() => onHoverChange?.(listing.id)}
       onMouseLeave={() => onHoverChange?.(null)}
-      className={`group relative flex h-full scroll-mt-4 flex-col overflow-hidden rounded-card border border-line bg-white transition-colors hover:border-clay/50 ${
+      /*
+        A shadow, not a border.
+
+        A hairline border draws a box; a shadow lifts the card off the
+        page, which is what makes a grid of these read as objects you
+        can pick up rather than cells in a table. Two layers: a tight
+        one for the edge, a wide soft one for the lift -- a single
+        blur does one or the other, never both.
+
+        Built from the ink green rather than black, so the shadow
+        matches the rest of the palette instead of greying it.
+      */
+      className={`group relative flex h-full scroll-mt-4 flex-col overflow-hidden rounded-card bg-white shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)] transition-shadow hover:shadow-[0_2px_4px_rgb(16_41_31/0.10),0_14px_32px_-10px_rgb(16_41_31/0.30)] ${
         highlighted ? "ring-2 ring-primary" : ""
       }`}
     >
