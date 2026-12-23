@@ -22,7 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 //  The one line to change when you deploy. Must match the value in
 //  home.dart, search.dart, listing.dart and profile.dart.
 // ═══════════════════════════════════════════════════════════════
-const String _apiBase = 'http://localhost:3001';
+const String _apiBase = 'http://localhost:3000';
 
 // ═══════════════════════════════════════════════════════════════
 //  TOKENS — identical in home, search, listing, saved and profile.
@@ -50,9 +50,7 @@ const Color _brandPale = Color(0xFFEDF7ED);
 const Color _action = Color(0xFFD97706);
 /// Mint, for marks that sit on a dark photo overlay, where the brand
 /// green is too close to the dark behind it to read.
-const Color _mint = Color(0xFF9BD79C);
 const Color _clay = Color(0xFFA8441F);
-const Color _clayPale = Color(0xFFFBF1EC);
 
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 const double _tabBarHeight = 56;
@@ -407,12 +405,16 @@ class _Listing {
   int? get moveInTotal =>
       ((json['moveIn'] as Map<String, dynamic>?)?['totalUGX'] as num?)?.toInt();
 
+  /// The unit in words, from the server. Spelling it out from the raw
+  /// code here is what put "bq" on the card.
+  String? get unitLabel => json['unitLabel'] as String?;
+
   String get priceLabel => 'UGX ${_shortUgx(priceUGX)}${isRent ? '/month' : ''}';
 
   String get facts {
     if (isRent) {
       final parts = <String>[
-        if (unitType != null) unitType!.replaceAll('_', ' '),
+        if (unitLabel != null) unitLabel!,
         if (selfContained == true) 'Self-contained',
       ];
       if (parts.isEmpty && bedrooms != null) parts.add('$bedrooms bd');
@@ -427,6 +429,39 @@ class _Listing {
   }
 
   String get address => '$titleText, $area, $district';
+
+  /*
+    "Listed 33 days ago", the way every property app opens a card.
+
+    Age is the first thing a renter uses to guess whether a listing is
+    still real, and it is the one fact that cannot be baked into a
+    cached response - so the server sends the timestamp and this works
+    the phrase out at the moment the card is drawn.
+
+    toLocal() before subtracting: the server sends UTC, and comparing a
+    UTC instant against a local DateTime.now() in Kampala would read
+    three hours into the future and show "Just listed" all day.
+
+    A listing dated in the future is a clock problem, not a new
+    listing, so it clamps to "Just listed" rather than printing a
+    negative number of days.
+  */
+  DateTime? get listedAt {
+    final raw = json['createdAt'] as String?;
+    if (raw == null) return null;
+    return DateTime.tryParse(raw)?.toLocal();
+  }
+
+  String? get listedAgo {
+    final at = listedAt;
+    if (at == null) return null;
+    final days = DateTime.now().difference(at).inDays;
+    if (days <= 0) return 'Just listed';
+    if (days == 1) return '1 day ago';
+    if (days < 60) return '$days days ago';
+    final months = (days / 30.44).round();
+    return '$months months ago';
+  }
 }
 
 class _SavedStore extends ChangeNotifier {
@@ -703,20 +738,53 @@ class _ZubiaSavedState extends State<ZubiaSaved> {
 
   // --- One card ----------------------------------------------------------
 
+  /*
+    A saved listing, drawn exactly as the search results draw it.
+
+    It was a different card before - a different radius, a different
+    type scale, the move-in figure in a coloured chip instead of
+    beside the price. Nothing was wrong with it on its own, but a
+    listing seen in search and then opened from Favourites looked like
+    two different listings, which quietly costs trust on the one
+    screen where somebody is comparing places they already like.
+
+    One shape, one scale, one place to change either.
+  */
   Widget _card(_Listing l) {
     final photos = l.photos;
+    final ago = l.listedAgo;
+
+    final badge = l.featured
+        ? _tag('Featured', solid: true)
+        : l.selfContained == true
+            ? _tag('Self-contained')
+            : l.titleChecked
+                ? _tag('Title checked')
+                : null;
 
     return _Pressable(
-      scale: 0.98,
+      scale: 0.99,
       onTap: () => _openListing(l.id),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: AspectRatio(
-              aspectRatio: 3 / 2,
+      child: Container(
+        decoration: BoxDecoration(
+          color: _white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _hairline),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0F0E1C16),
+              blurRadius: 10,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 10,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -727,71 +795,94 @@ class _ZubiaSavedState extends State<ZubiaSaved> {
                       imageUrl: photos.first,
                       fit: BoxFit.cover,
                       memCacheWidth: 900,
-                      placeholder: (_, __) => const ColoredBox(color: _tile),
-                      errorWidget: (_, __, ___) => const ColoredBox(
+                      placeholder: (_, _) => const ColoredBox(color: _tile),
+                      errorWidget: (_, _, _) => const ColoredBox(
                         color: _tile,
                         child: Icon(Icons.image_not_supported_outlined,
                             color: _light, size: 28),
                       ),
                     ),
-                  if (l.featured)
-                    Positioned(
-                        left: 10, top: 10, child: _tag('Featured', solid: true))
-                  else if (l.selfContained == true)
-                    Positioned(
-                        left: 10, top: 10, child: _tag('Self-contained'))
-                  else if (l.titleChecked)
-                    Positioned(left: 10, top: 10, child: _tag('Title checked')),
+
                   Positioned(
-                    right: 8,
-                    top: 8,
+                    left: 10,
+                    top: 10,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (ago != null) _tag(ago),
+                        if (ago != null && badge != null)
+                          const SizedBox(height: 6),
+                        if (badge != null) badge,
+                      ],
+                    ),
+                  ),
+
+                  // Always saved on this page, so this is the way back
+                  // out. The card leaves as soon as it is tapped,
+                  // which is the clearest confirmation there is.
+                  Positioned(
+                    right: 2,
+                    top: 2,
                     child: _Pressable(
                       scale: 0.82,
-                      // Always saved on this page, so this is the way
-                      // back out. The card leaves as soon as it is
-                      // tapped, which is the clearest confirmation
-                      // there is.
                       onTap: () => _SavedStore().toggle(l.id),
-                      child: Container(
-                        width: 34,
-                        height: 34,
-                        decoration: _liquid(circle: true, onDark: true),
-                        child: const Icon(Icons.favorite_rounded,
-                            size: 18, color: _mint),
+                      child: const SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Icon(
+                          Icons.favorite_rounded,
+                          size: 27,
+                          color: _clay,
+                          shadows: [
+                            Shadow(color: Color(0x80000000), blurRadius: 6),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(l.priceLabel, style: _title(20)),
-          const SizedBox(height: 3),
-          Text(l.facts,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: _txt(13, color: _inkSoft)),
-          if (l.moveInTotal != null) ...[
-            const SizedBox(height: 5),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: _clayPale,
-                borderRadius: BorderRadius.circular(7),
+
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(l.priceLabel,
+                          style: _title(21, weight: FontWeight.w800)),
+                      if (l.moveInTotal != null) ...[
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Move in ${_fullUgx(l.moveInTotal!)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _txt(13,
+                                weight: FontWeight.w600, color: _clay),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(l.facts,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _txt(14.5, color: _inkSoft)),
+                  const SizedBox(height: 3),
+                  Text(l.address,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _txt(14.5, color: _mid)),
+                ],
               ),
-              child: Text('Move in ${_fullUgx(l.moveInTotal!)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _txt(11.5, weight: FontWeight.w600, color: _clay)),
             ),
           ],
-          const SizedBox(height: 5),
-          Text(l.address,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: _txt(12.5, color: _mid, height: 1.35)),
-        ],
+        ),
       ),
     );
   }

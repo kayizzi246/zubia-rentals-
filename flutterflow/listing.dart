@@ -8,13 +8,14 @@ import 'package:flutter/material.dart' hide RepeatMode;
 // DO NOT REMOVE OR MODIFY THE CODE ABOVE!
 
 import 'dart:convert';
-import 'dart:ui' as ui;
 
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 // ═══════════════════════════════════════════════════════════════
 //  WHERE THE WEB APP LIVES
@@ -22,7 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 //  The one line to change when you deploy. Must match the value in
 //  home.dart, search.dart, saved.dart and profile.dart.
 // ═══════════════════════════════════════════════════════════════
-const String _apiBase = 'http://localhost:3001';
+const String _apiBase = 'http://localhost:3000';
 
 // The listing to show travels in `ZubiaListing.openId` — a static on
 // the widget class, declared further down.
@@ -38,7 +39,6 @@ const String _apiBase = 'http://localhost:3001';
 //  TOKENS — identical in home, search, listing, saved and profile.
 // ═══════════════════════════════════════════════════════════════
 const Color _white = Color(0xFFFFFFFF);
-const Color _bg = Color(0xFFFFFFFF);
 const Color _ink = Color(0xFF10291F);
 const Color _inkSoft = Color(0xFF26443A);
 const Color _mid = Color(0xFF5C6B62);
@@ -149,89 +149,6 @@ BoxDecoration _liquid({
     borderRadius: circle ? null : BorderRadius.circular(radius),
     border: Border.all(color: rim, width: 1),
   );
-}
-
-class _GradientRim extends BoxBorder {
-  const _GradientRim(this.gradient, {this.width = 1});
-
-  final Gradient gradient;
-  final double width;
-
-  @override
-  BorderSide get top => BorderSide.none;
-  @override
-  BorderSide get bottom => BorderSide.none;
-  @override
-  EdgeInsetsGeometry get dimensions => EdgeInsets.all(width);
-  @override
-  bool get isUniform => true;
-
-  @override
-  void paint(
-    Canvas canvas,
-    Rect rect, {
-    ui.TextDirection? textDirection,
-    BoxShape shape = BoxShape.rectangle,
-    BorderRadius? borderRadius,
-  }) {
-    final paint = Paint()
-      ..strokeWidth = width
-      ..shader = gradient.createShader(rect)
-      ..style = PaintingStyle.stroke;
-    final inner = rect.deflate(width / 2);
-    if (borderRadius != null) {
-      canvas.drawRRect(borderRadius.toRRect(inner), paint);
-    } else {
-      canvas.drawRect(inner, paint);
-    }
-  }
-
-  @override
-  ShapeBorder scale(double t) => _GradientRim(gradient, width: width * t);
-}
-
-class _Glass extends StatelessWidget {
-  const _Glass({
-    required this.child,
-    this.height,
-    this.radius = 22,
-    this.blur = 24,
-    this.padding,
-  });
-
-  final Widget child;
-  final double? height;
-  final double radius;
-  final double blur;
-  final EdgeInsetsGeometry? padding;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Container(
-            height: height,
-            padding: padding,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(radius),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [_white.withOpacity(0.78), _white.withOpacity(0.58)],
-              ),
-              border: _GradientRim(
-                LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [_white.withOpacity(0.95), _ink.withOpacity(0.12)],
-                ),
-              ),
-            ),
-            child: child,
-          ),
-        ),
-      );
 }
 
 class _Pressable extends StatefulWidget {
@@ -465,6 +382,31 @@ class _Listing {
   String get tenure => json['tenure'] as String? ?? '';
   String get sellerType => json['sellerType'] as String? ?? 'owner';
   String? get sellerName => json['sellerName'] as String?;
+  String? get sellerPhone => json['sellerPhone'] as String?;
+
+  /// The unit in words, from the server. Never the raw code: writing
+  /// it out here is what produced "bq" on the page where the website
+  /// says "Boys' quarters".
+  String? get unitLabel => json['unitLabel'] as String?;
+
+  bool? get ownKitchen => json['ownKitchen'] as bool?;
+  String? get water => json['water'] as String?;
+  String? get power => json['power'] as String?;
+  bool? get fenced => json['fenced'] as bool?;
+
+  /// "Listed 33 days ago". toLocal() first: the server sends UTC, and
+  /// subtracting it from a local now() in Kampala reads three hours
+  /// into the future and says "Just listed" all day.
+  String? get listedAgo {
+    final raw = json['createdAt'] as String?;
+    final at = raw == null ? null : DateTime.tryParse(raw)?.toLocal();
+    if (at == null) return null;
+    final days = DateTime.now().difference(at).inDays;
+    if (days <= 0) return 'Just listed';
+    if (days == 1) return 'Listed 1 day ago';
+    if (days < 60) return 'Listed $days days ago';
+    return 'Listed ${(days / 30.44).round()} months ago';
+  }
 
   List<String> get photos => ((json['photos'] as List?) ?? const [])
       .map((p) => Uri.parse(_apiBase).resolve(p as String).toString())
@@ -496,7 +438,7 @@ class _Listing {
   String get facts {
     if (isRent) {
       final parts = <String>[
-        if (unitType != null) unitType!.replaceAll('_', ' '),
+        if (unitLabel != null) unitLabel!,
         if (selfContained == true) 'Self-contained',
       ];
       if (parts.isEmpty && bedrooms != null) parts.add('$bedrooms bd');
@@ -645,6 +587,9 @@ class _ZubiaListingState extends State<ZubiaListing> {
     }
   }
 
+  /// Whether "Facts & features" is showing all of them.
+  bool _allFacts = false;
+
   double get _padH =>
       (MediaQuery.sizeOf(context).width * 0.04).clamp(14.0, 22.0);
 
@@ -666,9 +611,12 @@ class _ZubiaListingState extends State<ZubiaListing> {
         child: Container(
           width: widget.width ?? mq.size.width,
           height: widget.height ?? mq.size.height,
-          color: _bg,
+          color: _tile,
           child: Scaffold(
-            backgroundColor: _bg,
+            // The page is a tint and the panels on it are white. On a
+            // white page a white panel is only its own hairline, which
+            // disappears on a cheap screen in daylight.
+            backgroundColor: _tile,
             body: _loading
                 ? _loadingState(mq)
                 : _error != null
@@ -755,6 +703,23 @@ class _ZubiaListingState extends State<ZubiaListing> {
         ),
       );
 
+  /*
+    The page, in the shape every property app has settled on.
+
+    Photos run edge to edge under the status bar, and the white sheet
+    of words is pulled up over the bottom of them with a grabber on
+    it. That overlap is the whole reason the page reads as "a place,
+    and here are its details" rather than "a picture, then a form": it
+    says the sheet can be dragged before anyone has touched it.
+
+    Below the header the page is a stack of white panels on a tint,
+    one subject each - what it costs, what it has, what the owner says
+    - because a single unbroken column of facts is the thing people
+    scroll past without reading.
+
+    The two buttons at the bottom never scroll away. Deciding to call
+    happens anywhere on the page, not at the end of it.
+  */
   Widget _content(MediaQueryData mq) {
     final l = _listing!;
 
@@ -764,43 +729,106 @@ class _ZubiaListingState extends State<ZubiaListing> {
           physics: const BouncingScrollPhysics(),
           slivers: [
             SliverToBoxAdapter(child: _gallery(mq)),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                  _padH, 20, _padH, mq.padding.bottom + 96),
-              sliver: SliverList.list(
-                children: [
-                  Text(l.priceLabel,
-                      style: _title(30, weight: FontWeight.w800)),
-                  const SizedBox(height: 6),
-                  Text(l.facts, style: _txt(15, color: _inkSoft)),
-                  const SizedBox(height: 3),
-                  Row(
+
+            SliverToBoxAdapter(
+              child: Transform.translate(
+                offset: const Offset(0, -18),
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: _white,
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(20)),
+                  ),
+                  padding: EdgeInsets.fromLTRB(_padH, 10, _padH, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.place_outlined, size: 15, color: _mid),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text('${l.area}, ${l.district}',
-                            style: _txt(14, color: _mid)),
+                      Center(
+                        child: Container(
+                          width: 38,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: _hairline,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Text(l.priceLabel,
+                              style: _title(30, weight: FontWeight.w800)),
+                          const SizedBox(width: 10),
+                          if (l.listedAgo != null)
+                            Expanded(
+                              child: Text(l.listedAgo!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _txt(13,
+                                      weight: FontWeight.w600, color: _mid)),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      _statRow(l),
+                      const SizedBox(height: 12),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.only(top: 2),
+                            child: Icon(Icons.place_outlined,
+                                size: 16, color: _mid),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${l.titleText}, ${l.area}, ${l.district}',
+                              style: _txt(14.5, color: _mid, height: 1.4),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
+                ),
+              ),
+            ),
 
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                  _padH, 0, _padH, mq.padding.bottom + 108),
+              sliver: SliverList.list(
+                children: [
                   if (l.moveInTotal != null) ...[
-                    const SizedBox(height: 20),
                     _moveInPanel(l),
+                    const SizedBox(height: 12),
                   ],
 
-                  const SizedBox(height: 22),
-                  _facts(l),
+                  _panel(
+                    title: 'Facts & features',
+                    child: _facts(l),
+                  ),
 
-                  const SizedBox(height: 24),
-                  Text('About this place', style: _title(17)),
-                  const SizedBox(height: 8),
-                  Text(l.description,
-                      style: _txt(14.5, color: _inkSoft, height: 1.55)),
+                  if (l.description.trim().isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _panel(
+                      title: "What's special",
+                      child: Text(l.description,
+                          style: _txt(14.5, color: _inkSoft, height: 1.6)),
+                    ),
+                  ],
+
+                  const SizedBox(height: 12),
+                  _panel(
+                    title: 'Listed by',
+                    child: Text(l.sellerLabel,
+                        style: _txt(15, weight: FontWeight.w600, color: _ink)),
+                  ),
 
                   if (l.isRent && _viewingFeeWarning.isNotEmpty) ...[
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(15),
                       decoration: BoxDecoration(
@@ -815,8 +843,8 @@ class _ZubiaListingState extends State<ZubiaListing> {
                           const SizedBox(width: 11),
                           Expanded(
                             child: Text(_viewingFeeWarning,
-                                style: _txt(13,
-                                    color: _inkSoft, height: 1.5)),
+                                style:
+                                    _txt(13, color: _inkSoft, height: 1.5)),
                           ),
                         ],
                       ),
@@ -828,7 +856,14 @@ class _ZubiaListingState extends State<ZubiaListing> {
           ],
         ),
 
-        // Floating controls over the gallery.
+        /*
+          The controls over the photos.
+
+          Grouped into one translucent capsule on the right rather than
+          left floating separately: over a photo, several loose circles
+          read as clutter, and whatever is behind them decides whether
+          each one is legible on its own.
+        */
         Positioned(
           left: _padH,
           right: _padH,
@@ -838,33 +873,116 @@ class _ZubiaListingState extends State<ZubiaListing> {
               _circle(Icons.arrow_back_rounded,
                   onDark: true, onTap: () => Navigator.of(context).maybePop()),
               const Spacer(),
-              ListenableBuilder(
-                listenable: _SavedStore(),
-                builder: (_, __) {
-                  final saved = _SavedStore().isSaved(l.id);
-                  return _circle(
-                    saved
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                    onDark: true,
-                    colour: saved ? _mint : _white,
-                    onTap: () => _SavedStore().toggle(l.id),
-                  );
-                },
+              Container(
+                decoration: _liquid(radius: 22, onDark: true),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ListenableBuilder(
+                      listenable: _SavedStore(),
+                      builder: (_, _) {
+                        final saved = _SavedStore().isSaved(l.id);
+                        return _barIcon(
+                          saved
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          colour: saved ? _mint : _white,
+                          onTap: () => _SavedStore().toggle(l.id),
+                        );
+                      },
+                    ),
+                    _barIcon(
+                      Icons.ios_share_rounded,
+                      onTap: () => SharePlus.instance.share(
+                        ShareParams(
+                          uri: Uri.parse(_apiBase)
+                              .resolve('/listing/${l.id}'),
+                          subject: l.titleText,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
         ),
 
         Positioned(
-          left: 14,
-          right: 14,
-          bottom: mq.padding.bottom + 10,
-          child: _enquireBar(l),
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: _actionBar(l, mq),
         ),
       ],
     );
   }
+
+  /// Beds, baths and plot size as icons, the way the facts line is set
+  /// on every listing anywhere. Only what this listing actually has:
+  /// land has no bedrooms, and "0 beds" is a lie, not a fact.
+  Widget _statRow(_Listing l) {
+    final stats = <(IconData, String)>[
+      if (l.unitLabel != null) (Icons.home_outlined, l.unitLabel!),
+      if (l.bedrooms != null)
+        (Icons.bed_outlined, '${l.bedrooms} ${l.bedrooms == 1 ? 'bed' : 'beds'}'),
+      if (l.bathrooms != null)
+        (Icons.shower_outlined,
+            '${l.bathrooms} ${l.bathrooms == 1 ? 'bath' : 'baths'}'),
+      if (l.sizeDecimals > 0)
+        (Icons.straighten_rounded, '${l.sizeDecimals} decimals'),
+    ];
+    if (stats.isEmpty) return const SizedBox.shrink();
+
+    return Wrap(
+      spacing: 18,
+      runSpacing: 8,
+      children: [
+        for (final (icon, label) in stats)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 18, color: _ink),
+              const SizedBox(width: 6),
+              Text(label,
+                  style: _txt(14.5, weight: FontWeight.w600, color: _ink)),
+            ],
+          ),
+      ],
+    );
+  }
+
+  /// A white panel with a heading. One subject each.
+  Widget _panel({required String title, required Widget child}) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+        decoration: BoxDecoration(
+          color: _white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _hairline),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: _title(19, weight: FontWeight.w800)),
+            const SizedBox(height: 14),
+            child,
+          ],
+        ),
+      );
+
+  Widget _barIcon(IconData icon,
+          {required VoidCallback onTap, Color colour = _white}) =>
+      _Pressable(
+        scale: 0.88,
+        onTap: onTap,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(icon, size: 20, color: colour),
+        ),
+      );
 
   Widget _circle(
     IconData icon, {
@@ -1054,40 +1172,179 @@ class _ZubiaListingState extends State<ZubiaListing> {
 
   // --- Facts -------------------------------------------------------------
 
+  /*
+    Facts & features, as a two-column grid of icon and word.
+
+    This was a stack of label-and-value rows - "Tenure ... Mailo" -
+    which is how a spreadsheet lists facts, not how anyone reads one.
+    An icon beside each is scannable at arm's length, and the grid
+    fits twice as many in the same height.
+
+    Six are shown and the rest are behind "Show more", because the
+    list runs to eleven on a well-filled rental and nobody needs the
+    water source before they know the rent.
+
+    Only facts the server actually sent. A missing field is left out
+    rather than printed as "No" - "no kitchen" and "nobody said"
+    are different things, and guessing between them on a listing
+    someone will travel across Kampala for is not a small matter.
+  */
   Widget _facts(_Listing l) {
-    final rows = <(String, String)>[
-      ('Tenure', l.tenureLabel),
-      ('Title checked', l.titleChecked ? 'Yes' : 'Not yet'),
-      ('Plot size', '${l.sizeDecimals} decimals'),
-      ('Listed by', l.sellerLabel),
+    final items = <(IconData, String)>[
+      if (l.unitLabel != null) (Icons.home_outlined, l.unitLabel!),
+      if (l.bedrooms != null)
+        (Icons.bed_outlined, '${l.bedrooms} ${l.bedrooms == 1 ? 'bedroom' : 'bedrooms'}'),
+      if (l.selfContained == true)
+        (Icons.shower_outlined, 'Self-contained')
+      else if (l.selfContained == false)
+        (Icons.shower_outlined, 'Shared bathroom'),
+      if (l.ownKitchen == true) (Icons.countertops_outlined, 'Own kitchen'),
+      if (l.sizeDecimals > 0)
+        (Icons.straighten_rounded, '${l.sizeDecimals} decimals'),
+      if (l.tenure.isNotEmpty)
+        (Icons.description_outlined, '${l.tenureLabel} tenure'),
+      (
+        l.titleChecked
+            ? Icons.verified_outlined
+            : Icons.pending_outlined,
+        l.titleChecked ? 'Title checked' : 'Title not checked yet',
+      ),
+      if (l.water != null) (Icons.water_drop_outlined, _waterLabel(l.water!)),
+      if (l.power != null) (Icons.bolt_outlined, _powerLabel(l.power!)),
+      if (l.fenced == true) (Icons.fence_outlined, 'Fenced compound'),
     ];
 
-    return Container(
-      decoration: BoxDecoration(
-        color: _tile,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0)
-              const Padding(
-                padding: EdgeInsets.only(left: 14),
-                child: Divider(height: 1, thickness: 1, color: _hairline),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(rows[i].$1,
-                        style: _txt(14.5, color: _inkSoft)),
+    const shown = 6;
+    final visible =
+        _allFacts || items.length <= shown ? items : items.take(shown).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        LayoutBuilder(
+          builder: (context, c) {
+            // Two columns, with the gutter taken out before the split
+            // rather than after it - otherwise the right column
+            // overflows by exactly the gutter on a narrow phone.
+            const gutter = 14.0;
+            final colW = (c.maxWidth - gutter) / 2;
+            return Wrap(
+              spacing: gutter,
+              runSpacing: 16,
+              children: [
+                for (final (icon, label) in visible)
+                  SizedBox(
+                    width: colW,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(icon, size: 20, color: _ink),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(label,
+                              style: _txt(14.5,
+                                  color: _inkSoft, height: 1.35)),
+                        ),
+                      ],
+                    ),
                   ),
-                  Text(rows[i].$2,
-                      style:
-                          _txt(14.5, weight: FontWeight.w600, color: _ink)),
-                ],
+              ],
+            );
+          },
+        ),
+        if (items.length > shown) ...[
+          const SizedBox(height: 16),
+          _Pressable(
+            scale: 0.97,
+            onTap: () => setState(() => _allFacts = !_allFacts),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_allFacts ? 'Show less' : 'Show more',
+                    style:
+                        _txt(15, weight: FontWeight.w700, color: _brand)),
+                const SizedBox(width: 2),
+                Icon(
+                  _allFacts
+                      ? Icons.keyboard_arrow_up_rounded
+                      : Icons.keyboard_arrow_right_rounded,
+                  size: 20,
+                  color: _brand,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// The server sends codes for these two; /meta sends the words. The
+  /// words are not fetched for one line on one page, so the mapping is
+  /// here - and anything unrecognised falls through to the code with
+  /// its underscores stripped rather than vanishing.
+  String _waterLabel(String v) => switch (v) {
+        'piped' => 'Piped water',
+        'borehole' => 'Borehole',
+        'tank' => 'Water tank',
+        'well' => 'Well',
+        _ => v.replaceAll('_', ' '),
+      };
+
+  String _powerLabel(String v) => switch (v) {
+        'umeme' => 'Umeme (grid)',
+        'yaka' => 'Yaka prepaid',
+        'solar' => 'Solar',
+        'none' => 'No power connected',
+        _ => v.replaceAll('_', ' '),
+      };
+
+  // --- Enquire -----------------------------------------------------------
+
+  /*
+    The two things to do about a place, always on screen.
+
+    Solid, not frosted. The glass bar floated over the words and the
+    words showed through it, which on a photo-heavy page meant the
+    buttons were legible or not depending on what happened to be
+    scrolling underneath them. A flat white bar with a hairline above
+    it is always readable, and it is also what the website's listing
+    page does.
+
+    "Call" only appears when the listing actually carries a number.
+    A call button that opens the dialler with nothing in it is the
+    kind of dead end that teaches somebody the app does not work.
+
+    The bar is padded by the device's own bottom inset, so on a phone
+    with a home indicator the buttons sit above it rather than under
+    it.
+  */
+  Widget _actionBar(_Listing l, MediaQueryData mq) {
+    final phone = l.sellerPhone?.trim();
+    final canCall = phone != null && phone.isNotEmpty;
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: _white,
+        border: Border(top: BorderSide(color: _hairline)),
+      ),
+      padding: EdgeInsets.fromLTRB(_padH, 12, _padH, mq.padding.bottom + 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: _barButton(
+              label: l.isRent ? 'Request a viewing' : 'Enquire',
+              filled: true,
+              onTap: () => _openEnquiry(l),
+            ),
+          ),
+          if (canCall) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: _barButton(
+                label: 'Call',
+                filled: false,
+                onTap: () => _call(phone),
               ),
             ),
           ],
@@ -1096,57 +1353,68 @@ class _ZubiaListingState extends State<ZubiaListing> {
     );
   }
 
-  // --- Enquire -----------------------------------------------------------
-
-  Widget _enquireBar(_Listing l) => _Glass(
-        height: 64,
-        radius: 32,
-        blur: 26,
-        padding: const EdgeInsets.fromLTRB(18, 0, 6, 0),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l.priceLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _title(17)),
-                  if (l.moveInTotal != null)
-                    Text('Move in ${_fullUgx(l.moveInTotal!)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _txt(11.5, color: _clay)),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            _Pressable(
-              scale: 0.98,
-              onTap: () => _openEnquiry(l),
-              child: Container(
-                height: 52,
-                padding: const EdgeInsets.symmetric(horizontal: 22),
-                alignment: Alignment.center,
-                decoration: _liquid(tint: _action, radius: 26),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.chat_bubble_outline_rounded,
-                        size: 18, color: _ink),
-                    const SizedBox(width: 8),
-                    Text('Enquire',
-                        style: _txt(15,
-                            weight: FontWeight.w700, color: _ink)),
-                  ],
-                ),
-              ),
-            ),
-          ],
+  Widget _barButton({
+    required String label,
+    required bool filled,
+    required VoidCallback onTap,
+  }) =>
+      _Pressable(
+        scale: 0.98,
+        onTap: onTap,
+        child: Container(
+          height: 50,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: filled ? _brand : _white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: _brand, width: filled ? 0 : 1.5),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _txt(15.5,
+                weight: FontWeight.w700, color: filled ? _white : _brand),
+          ),
         ),
       );
+
+  /*
+    Open the dialler with the number in it.
+
+    It does not place the call: tel: fills the dialler and the person
+    presses the green button themselves, which is the only behaviour
+    the platforms allow and the only one anybody would want.
+
+    The number is normalised to +256 first. The server stores them as
+    "256772000046", and a tel: with no plus is dialled as a local
+    number - which works in Kampala and fails for anybody roaming.
+  */
+  Future<void> _call(String raw) async {
+    final digits = raw.replaceAll(RegExp(r'[^0-9+]'), '');
+    final e164 = digits.startsWith('+')
+        ? digits
+        : digits.startsWith('0')
+            ? '+256${digits.substring(1)}'
+            : '+$digits';
+
+    final uri = Uri.parse('tel:$e164');
+    final opened = await launchUrl(uri);
+    if (opened || !mounted) return;
+
+    // No dialler - a tablet, or an emulator. Hand over the number
+    // instead of failing silently.
+    await Clipboard.setData(ClipboardData(text: e164));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: _ink,
+        content: Text('No dialler here. Number copied: $e164',
+            style: _txt(14, color: _white)),
+      ),
+    );
+  }
 
   Future<void> _openEnquiry(_Listing l) => showModalBottomSheet<void>(
         context: context,

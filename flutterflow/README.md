@@ -37,12 +37,44 @@ the box of every widget that needs it.
 | `http` | every API call | all four |
 | `cached_network_image` | listing photos, cached on disk | search, listing, saved |
 | `shared_preferences` | the saved-listing ids | all four |
+| `google_fonts: ^9.0.0` | **Geist**, the website's typeface | **all four** |
 | `flutter_map: ^8.3.2` | the map on the landing page | **search only** |
 | `latlong2: ^0.10.1` | `LatLng` for the map | **search only** |
+| `share_plus: ^13.3.1` | sharing a listing's link | search, listing |
+| `url_launcher: ^6.3.3` | the Call button's `tel:` | **listing only** |
 | `flutter_secure_storage: ^9.2.2` | the session token | **profile only** |
 
-The first three usually resolve already. The last three are the ones
-that produce `Couldn't resolve the package …` if you skip them:
+Every one of these is in use. The build fails with `Couldn't resolve
+the package …` for any that is missing from the box of a widget that
+imports it, and FlutterFlow will not tell you which widget — so when
+that error appears, check this table rather than guessing.
+
+- **`google_fonts` goes in all four boxes.** Every widget calls
+  `GoogleFonts.geist` in its own `_font()`; they cannot share one,
+  because FlutterFlow compiles each custom widget separately.
+
+  It fetches Geist once and caches it on the device. A cold first
+  launch with no network falls back to the system font for that
+  session and picks Geist up next time — legible, not blank.
+
+- **`url_launcher` needs one line of Android config** that pub cannot
+  add for you. Without it `launchUrl` returns false on Android 11 and
+  later and the Call button quietly does nothing. In
+  `android/AndroidManifest.xml`, as a direct child of `<manifest>`:
+
+  ```xml
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.DIAL" />
+      <data android:scheme="tel" />
+    </intent>
+  </queries>
+  ```
+
+  The app handles the refusal anyway — it copies the number and says
+  so — but that is the fallback, not the behaviour you want.
+
+The rest:
 
 - **`flutter_map` and `latlong2` both go in `ZubiaSearch`'s box.**
   latlong2 is not optional: flutter_map depends on it but does not

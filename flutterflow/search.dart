@@ -21,6 +21,7 @@ import 'package:flutter_map/flutter_map.dart';
 // different class also called LatLng. Importing latlong2 plainly makes
 // the name ambiguous and the build fails on every use of it.
 import 'package:latlong2/latlong.dart' as ll;
+import 'package:share_plus/share_plus.dart';
 
 // ═══════════════════════════════════════════════════════════════
 //  DEPENDENCIES for this widget's box in FlutterFlow
@@ -187,14 +188,20 @@ Color get _mapBackdrop => switch (_mapStyle) {
 // ═══════════════════════════════════════════════════════════════
 //  WHERE THE WEB APP LIVES
 //
-//  The one line to change when you deploy. Must match the value in
-//  home.dart, listing.dart, saved.dart and profile.dart.
+//  The one line to change when you deploy. The same value has to be
+//  in all four widgets - search, listing, saved and profile - because
+//  FlutterFlow compiles each one on its own and they cannot share a
+//  constant.
 //
-//    local dev   http://localhost:3001   (3000 if nothing else has it)
-//    Android emulator talking to your laptop:  http://10.0.2.2:3001
+//    local dev   http://localhost:3000   <- what "npm run dev" serves
+//    Android emulator talking to your laptop:  http://10.0.2.2:3000
 //    live        https://zubia.ug
+//
+//  3000, not 3001. next dev serves 3000 unless something already has
+//  it, so the old default pointed at a port nothing was listening on
+//  and every screen in the app opened on its network error state.
 // ═══════════════════════════════════════════════════════════════
-const String _apiBase = 'http://localhost:3001';
+const String _apiBase = 'http://localhost:3000';
 
 // The listing type Search opens on travels in `ZubiaSearch.openType` —
 // a static on the widget class, declared further down. See the note in
@@ -688,6 +695,39 @@ class _Listing {
   }
 
   String get address => '$titleText, $area, $district';
+
+  /*
+    "Listed 33 days ago", the way every property app opens a card.
+
+    Age is the first thing a renter uses to guess whether a listing is
+    still real, and it is the one fact that cannot be baked into a
+    cached response - so the server sends the timestamp and this works
+    the phrase out at the moment the card is drawn.
+
+    toLocal() before subtracting: the server sends UTC, and comparing a
+    UTC instant against a local DateTime.now() in Kampala would read
+    three hours into the future and show "Just listed" all day.
+
+    A listing dated in the future is a clock problem, not a new
+    listing, so it clamps to "Just listed" rather than printing a
+    negative number of days.
+  */
+  DateTime? get listedAt {
+    final raw = json['createdAt'] as String?;
+    if (raw == null) return null;
+    return DateTime.tryParse(raw)?.toLocal();
+  }
+
+  String? get listedAgo {
+    final at = listedAt;
+    if (at == null) return null;
+    final days = DateTime.now().difference(at).inDays;
+    if (days <= 0) return 'Just listed';
+    if (days == 1) return '1 day ago';
+    if (days < 60) return '$days days ago';
+    final months = (days / 30.44).round();
+    return '$months months ago';
+  }
 }
 
 /// The vocabulary and filter options, served rather than hardcoded.
@@ -707,6 +747,26 @@ class _Meta {
       ((json['unitTypes'] as List?) ?? const [])
           .cast<Map<String, dynamic>>()
           .toList(growable: false);
+
+  /// A unit code in words, from the vocabulary the server serves.
+  ///
+  /// Static because the filter chips need it and they are built from a
+  /// plain model with no widget to read from. _Meta.current is set as
+  /// soon as the first /meta response lands, which is before any
+  /// filter can have been applied.
+  ///
+  /// Falls back to the code with its underscores stripped only if meta
+  /// has not arrived at all - that fallback is what used to put "bq"
+  /// on the chip, so it is now the exception rather than the rule.
+  static String unitLabelFor(String value) {
+    for (final u in current?.unitTypes ?? const <Map<String, dynamic>>[]) {
+      if (u['value'] == value) {
+        final label = u['label'] as String?;
+        if (label != null && label.isNotEmpty) return label;
+      }
+    }
+    return value.replaceAll('_', ' ');
+  }
 
   List<String> get districts =>
       ((json['districts'] as List?) ?? const []).cast<String>().toList();
@@ -837,7 +897,7 @@ class _Filters {
     }
     if (beds != null) out.add(('$beds+ bd', copyWith(clearBeds: true)));
     if (unit != null) {
-      out.add((unit!.replaceAll('_', ' '), copyWith(clearUnit: true)));
+      out.add((_Meta.unitLabelFor(unit!), copyWith(clearUnit: true)));
     }
     if (selfContained) {
       out.add(('Self-contained', copyWith(selfContained: false)));
@@ -1525,7 +1585,11 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   Widget _sheet(ScrollController controller, double safeBottom) {
     return Container(
       decoration: const BoxDecoration(
-        color: _white,
+        // A tint, not white. The result cards are white with a
+        // hairline round them, and a white card on a white sheet is
+        // only that hairline - which is the first thing to disappear
+        // on a cheap screen outdoors.
+        color: _tile,
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
         boxShadow: [
           BoxShadow(color: Color(0x1F0E1C16), blurRadius: 20, offset: Offset(0, -4)),
@@ -1707,7 +1771,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
         controller: controller,
         padding: EdgeInsets.fromLTRB(_padH, 0, _padH, bottom),
         itemCount: 4,
-        separatorBuilder: (_, __) => const SizedBox(height: 26),
+        separatorBuilder: (_, _) => const SizedBox(height: 14),
         itemBuilder: (_, i) {
           if (i == 0) return _sheetHead();
           return Column(
@@ -1771,7 +1835,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
       controller: controller,
       padding: EdgeInsets.fromLTRB(_padH, 0, _padH, bottom),
       itemCount: _listings.length + 1,
-      separatorBuilder: (_, __) => const SizedBox(height: 26),
+      separatorBuilder: (_, _) => const SizedBox(height: 14),
       itemBuilder: (_, i) =>
           i == 0 ? _sheetHead() : _card(_listings[i - 1]),
     );
@@ -1819,20 +1883,47 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   /// Photo, price, facts, address — in that order, the way the big
   /// property apps set it. Flat: no border, no shadow. The photo's own
   /// rounded corner is what separates one card from the next.
+  /*
+    One result.
+
+    The card is a real card now: white, bordered, with the photo
+    clipped into its top corners and the words inside it. It used to be
+    a bare photo with text loose underneath on the page background,
+    which left nothing to say where one listing stopped and the next
+    began except the gap between them - on a phone, scrolling fast,
+    that reads as one long column rather than a stack of things you can
+    pick from.
+
+    Everything on it is a fact the server sent. Nothing here is
+    computed from a guess.
+  */
   Widget _card(_Listing l) {
     final photos = l.photos;
     final badge = _badge(l);
+    final ago = l.listedAgo;
 
     return _Press(
       scale: 0.99,
       onTap: () => _openListing(l.id),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: AspectRatio(
+      child: Container(
+        decoration: BoxDecoration(
+          color: _white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _line),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0F0E1C16),
+              blurRadius: 10,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AspectRatio(
               aspectRatio: 16 / 10,
               child: Stack(
                 fit: StackFit.expand,
@@ -1844,38 +1935,64 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                       imageUrl: photos.first,
                       fit: BoxFit.cover,
                       memCacheWidth: 900,
-                      placeholder: (_, __) => const ColoredBox(color: _tile),
-                      errorWidget: (_, __, ___) => const ColoredBox(
+                      placeholder: (_, _) => const ColoredBox(color: _tile),
+                      errorWidget: (_, _, _) => const ColoredBox(
                         color: _tile,
                         child: Icon(Icons.image_not_supported_outlined,
                             color: _light, size: 28),
                       ),
                     ),
 
-                  // One badge, top left. More than one and the photo
-                  // stops being a photo.
-                  if (badge != null)
-                    Positioned(left: 12, top: 12, child: badge),
-
+                  // Age first, because it is the fact that decides
+                  // whether somebody bothers calling: a listing from
+                  // five months ago is usually gone. The badge, when
+                  // there is one, sits under it.
                   Positioned(
-                    right: 10,
+                    left: 10,
                     top: 10,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (ago != null) _photoPill(ago),
+                        if (ago != null && badge != null)
+                          const SizedBox(height: 6),
+                        if (badge != null) badge,
+                      ],
+                    ),
+                  ),
+
+                  /*
+                    44px of tappable area around a 27px heart.
+
+                    The icon alone was the target before, which is
+                    under half the 44px Apple and Android both ask for,
+                    and it sits in the corner of a photo that is itself
+                    a link - so a near miss opened the listing instead
+                    of saving it.
+                  */
+                  Positioned(
+                    right: 2,
+                    top: 2,
                     child: ListenableBuilder(
                       listenable: _SavedStore(),
-                      builder: (_, __) {
+                      builder: (_, _) {
                         final saved = _SavedStore().isSaved(l.id);
                         return _Press(
                           scale: 0.82,
                           onTap: () => _SavedStore().toggle(l.id),
-                          child: Icon(
-                            saved
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_border_rounded,
-                            size: 27,
-                            color: saved ? _clay : _white,
-                            shadows: const [
-                              Shadow(color: Color(0x80000000), blurRadius: 6),
-                            ],
+                          child: SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: Icon(
+                              saved
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              size: 27,
+                              color: saved ? _clay : _white,
+                              shadows: const [
+                                Shadow(color: Color(0x80000000), blurRadius: 6),
+                              ],
+                            ),
                           ),
                         );
                       },
@@ -1900,8 +2017,9 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                                   const EdgeInsets.symmetric(horizontal: 2.5),
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color:
-                                    i == 0 ? _white : _white.withOpacity(0.55),
+                                color: i == 0
+                                    ? _white
+                                    : _white.withValues(alpha: 0.55),
                               ),
                             ),
                         ],
@@ -1910,37 +2028,64 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 11),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(l.priceLabel, style: _title(21, weight: FontWeight.w800)),
-              if (l.moveInTotal != null) ...[
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Move in ${_fullUgx(l.moveInTotal!)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _txt(13, weight: FontWeight.w600, color: _clay),
+
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 6, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(l.priceLabel,
+                          style: _title(21, weight: FontWeight.w800)),
+                      if (l.moveInTotal != null) ...[
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Move in ${_fullUgx(l.moveInTotal!)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _txt(13,
+                                weight: FontWeight.w600, color: _clay),
+                          ),
+                        ),
+                      ] else
+                        const Spacer(),
+                      _Press(
+                        scale: 0.85,
+                        onTap: () => _openCardMenu(l),
+                        child: const SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Icon(Icons.more_horiz_rounded,
+                              size: 22, color: _mid),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 5),
-          Text(l.facts,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: _txt(14.5, color: _body)),
-          const SizedBox(height: 3),
-          Text(l.address,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: _txt(14.5, color: _mid)),
-        ],
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l.facts,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _txt(14.5, color: _body)),
+                        const SizedBox(height: 3),
+                        Text(l.address,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _txt(14.5, color: _mid)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1965,6 +2110,126 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
         ),
         child: Text(label,
             style: _txt(12, weight: FontWeight.w700, color: color ?? _ink)),
+      );
+
+  /*
+    The "..." on a card.
+
+    Every row in here does something. An entry that opens a sheet and
+    then apologises is worse than no entry, so there is no "Hide this
+    listing" and no "Report": nothing on the server records either,
+    and a button that silently does nothing is the one thing people
+    never forgive.
+
+    The link is the website's own URL for the listing, not a deep link
+    into the app, so whoever receives it can open it on any phone
+    whether or not they have the app.
+  */
+  Future<void> _openCardMenu(_Listing l) async {
+    final url = Uri.parse(_apiBase).resolve('/listing/${l.id}').toString();
+    final saved = _SavedStore().isSaved(l.id);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheet) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 38,
+              height: 4,
+              margin: const EdgeInsets.only(top: 10, bottom: 6),
+              decoration: BoxDecoration(
+                color: _line,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(l.titleText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _title(16)),
+                  ),
+                ],
+              ),
+            ),
+            _menuRow(
+              icon: saved
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              label: saved ? 'Remove from saved' : 'Save this listing',
+              colour: saved ? _clay : _ink,
+              onTap: () {
+                _SavedStore().toggle(l.id);
+                Navigator.of(sheet).pop();
+              },
+            ),
+            _menuRow(
+              icon: Icons.ios_share_rounded,
+              label: 'Share',
+              onTap: () {
+                Navigator.of(sheet).pop();
+                SharePlus.instance.share(
+                  ShareParams(uri: Uri.parse(url), subject: l.titleText),
+                );
+              },
+            ),
+            _menuRow(
+              icon: Icons.link_rounded,
+              label: 'Copy link',
+              onTap: () async {
+                await Clipboard.setData(ClipboardData(text: url));
+                if (!sheet.mounted) return;
+                Navigator.of(sheet).pop();
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    behavior: SnackBarBehavior.floating,
+                    backgroundColor: _ink,
+                    content: Text('Link copied.',
+                        style: _txt(14, color: _white)),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 6),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _menuRow({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    Color colour = _ink,
+  }) =>
+      _Press(
+        scale: 0.99,
+        onTap: onTap,
+        child: Container(
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          alignment: Alignment.centerLeft,
+          child: Row(
+            children: [
+              Icon(icon, size: 21, color: colour),
+              const SizedBox(width: 14),
+              Text(label,
+                  style: _txt(15.5, weight: FontWeight.w600, color: colour)),
+            ],
+          ),
+        ),
       );
 
   // --- Tab bar -----------------------------------------------------------

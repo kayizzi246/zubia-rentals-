@@ -22,7 +22,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 //  The one line to change when you deploy. Must match the value in
 //  home.dart, search.dart, listing.dart and saved.dart.
 // ═══════════════════════════════════════════════════════════════
-const String _apiBase = 'http://localhost:3001';
+const String _apiBase = 'http://localhost:3000';
 
 // ═══════════════════════════════════════════════════════════════
 //  TOKENS — identical in home, search, listing, saved and profile.
