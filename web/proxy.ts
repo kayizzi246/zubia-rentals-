@@ -28,23 +28,57 @@ import { NextResponse, type NextRequest } from "next/server";
 
   Native builds (Android, iOS) never hit this: CORS is a browser rule.
 
-  Deliberately narrow:
+  Two different answers, and the difference is credentials.
 
-    - Only localhost and 127.0.0.1, and only outside production. A
-      stranger's website must never be able to call this API from their
-      visitors' browsers using their visitors' sessions.
-    - The origin is echoed back rather than answered with "*", because "*"
-      cannot be combined with credentials and would also allow every site
-      on the internet.
-    - If a real web client is ever hosted on its own domain, add that one
-      origin here. Do not reach for a wildcard.
+  This used to return nothing at all in production, on the reasoning
+  that a stranger's website must never call this API using a visitor's
+  session. The reasoning was right; the conclusion was too broad, and
+  it broke the thing the API exists for. FlutterFlow's Test Mode runs
+  the app in a browser, so every request to the deployed API is
+  cross-origin, and a browser reports a blocked response as a network
+  failure - which surfaced in the app as "Can't reach Zubia. Check
+  your connection." on a server that was answering perfectly.
+
+  It also hid itself well: /api/v1/meta appeared to work, because
+  Vercel serves prerendered responses with its own
+  Access-Control-Allow-Origin: *. Only the live, uncached endpoints
+  were blocked, so the app half-worked.
+
+  What makes opening this up safe is that the wildcard and credentials
+  are mutually exclusive, by the standard. A browser refuses to send
+  cookies to a response marked "*", and refuses the response entirely
+  if it carries both. So:
+
+    - Any origin gets "*", with NO Allow-Credentials. Cookies are never
+      attached, which matters because getApiUser() falls back to the
+      session cookie when there is no Bearer token - under a wildcard
+      that fallback simply cannot be reached from another site.
+      Anything authenticated therefore needs the Bearer token the app
+      holds, which a stranger's page does not have.
+
+    - localhost keeps the old echoed origin WITH credentials, so
+      cookie-based work against a dev server still behaves. Dev only.
+
+  Nothing here is a substitute for the checks in the route handlers.
+  CORS protects a visitor's browser from another site; it has never
+  protected an endpoint from curl, and these endpoints are public
+  reads plus rate-limited writes either way.
 */
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 function allowedOrigin(request: NextRequest): string | null {
-  if (process.env.NODE_ENV === "production") return null;
   const origin = request.headers.get("origin");
-  return origin && LOCAL_ORIGIN.test(origin) ? origin : null;
+
+  // A request with no Origin is not a browser request, and needs none
+  // of this: a native Android or iOS build never sends one.
+  if (!origin) return null;
+
+  // Dev only, and the only case that gets credentials.
+  if (process.env.NODE_ENV !== "production" && LOCAL_ORIGIN.test(origin)) {
+    return origin;
+  }
+
+  return "*";
 }
 
 function applyCors(headers: Headers, origin: string) {
@@ -53,7 +87,18 @@ function applyCors(headers: Headers, origin: string) {
   headers.set("Vary", "Origin");
   headers.set("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
   headers.set("Access-Control-Allow-Headers", "Content-Type,Authorization");
-  headers.set("Access-Control-Allow-Credentials", "true");
+
+  /*
+    Credentials only for the echoed local origin, never with "*".
+
+    This is the load-bearing line. A browser rejects a response that
+    carries both, and - more to the point - will not attach cookies to
+    a wildcard request at all. That is what stops another site reaching
+    the session-cookie fallback in getApiUser().
+  */
+  if (origin !== "*") {
+    headers.set("Access-Control-Allow-Credentials", "true");
+  }
 }
 
 function corsProxy(request: NextRequest) {
