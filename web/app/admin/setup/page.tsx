@@ -38,7 +38,7 @@ export default function SetupPage() {
   const connected = isDatabaseConfigured();
 
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-12">
+    <main className="mx-auto w-full max-w-2xl flex-1 px-4 sm:px-6 lg:px-8 py-12">
       <div className="mb-6 flex items-center gap-2">
         <ZubiaLogo markClassName="size-8" wordClassName="text-2xl" />
         <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-primary">

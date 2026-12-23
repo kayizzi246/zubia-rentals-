@@ -213,7 +213,7 @@ export default async function HomePage() {
             and its z-index cannot escape the band. */}
         <div className="relative isolate overflow-hidden bg-primary-dark pt-14 pb-24 md:pt-24 md:pb-32">
           <HeroBackdrop />
-          <div className="relative mx-auto w-full max-w-[1500px] px-4">
+          <div className="relative mx-auto w-full max-w-[1500px] px-4 sm:px-6 lg:px-8">
             <h1 className="max-w-3xl font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em] text-white sm:text-[35px] md:text-[42px]">
               Homes. Rentals. Land. All of Uganda.
             </h1>
@@ -252,7 +252,7 @@ export default async function HomePage() {
           instead of leaving it to which element happens to be
           positioned.
         */}
-        <div className="relative z-10 mx-auto -mt-8 w-full max-w-[1500px] px-4">
+        <div className="relative z-10 mx-auto -mt-8 w-full max-w-[1500px] px-4 sm:px-6 lg:px-8">
           <Form
             action="/search"
             role="search"
@@ -319,7 +319,7 @@ export default async function HomePage() {
         stop working.
       */}
       {recommended.length > 0 && (
-        <section className="mx-auto max-w-[1500px] px-4 pt-8 md:pt-10">
+        <section className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-8 pt-8 md:pt-10">
           <SectionHead
             title="Recommended"
             action={{ href: "/search", label: "Browse everything" }}
@@ -329,7 +329,7 @@ export default async function HomePage() {
       )}
 
       {affordable.length > 0 && (
-        <section className="mx-auto max-w-[1500px] px-4 pt-10 md:pt-12">
+        <section className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-8 pt-10 md:pt-12">
           <SectionHead
             title="Cheapest rentals"
             action={{ href: "/search?type=rent", label: "All rentals" }}
@@ -339,7 +339,7 @@ export default async function HomePage() {
       )}
 
       {checked.length > 0 && (
-        <section className="mx-auto max-w-[1500px] px-4 pt-10 md:pt-12">
+        <section className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-8 pt-10 md:pt-12">
           <SectionHead
             title="Title checked"
             action={{ href: "/search?title=1", label: "All title-checked" }}
@@ -349,7 +349,7 @@ export default async function HomePage() {
       )}
 
       {/* Buy / Rent / Sell */}
-      <section className="mx-auto max-w-[1500px] px-4 pb-16 pt-6 md:pb-20 md:pt-8">
+      <section className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-8 pb-16 pt-6 md:pb-20 md:pt-8">
         <div className="grid gap-6 md:grid-cols-3">
           {TILES.map((tile) => (
             <div

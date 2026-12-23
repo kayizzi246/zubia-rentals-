@@ -54,7 +54,7 @@ export default async function MyListingsPage({
   */
   if (!canAgent(user.role, "listings.own.manage")) {
     return (
-      <main className="mx-auto w-full max-w-md flex-1 px-4 py-12 text-center">
+      <main className="mx-auto w-full max-w-md flex-1 px-4 sm:px-6 lg:px-8 py-12 text-center">
         <h1 className="font-display text-[26px] font-black tracking-[-0.02em] text-ink">
           Listing needs an agent account
         </h1>
@@ -120,7 +120,7 @@ export default async function MyListingsPage({
   const atLimit = quota !== null && live >= quota;
 
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10">
+    <main className="mx-auto w-full max-w-4xl flex-1 px-4 sm:px-6 lg:px-8 py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-[26px] font-black tracking-[-0.02em] text-ink">

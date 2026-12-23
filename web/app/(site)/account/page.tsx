@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "My account | Zubia" };
 
 export default function AccountPage() {
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-12">
+    <main className="mx-auto w-full max-w-2xl flex-1 px-4 sm:px-6 lg:px-8 py-12">
       <h1 className="font-display text-3xl font-extrabold text-ink">My account</h1>
       <Suspense fallback={<div className="mt-6 h-40 animate-pulse rounded-card bg-surface" />}>
         <AccountDetails />

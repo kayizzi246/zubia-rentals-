@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Inbox | Zubia" };
 // TODO(db): in-app chat between buyers and sellers.
 export default function InboxPage() {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-4 py-16 text-center">
+    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-4 sm:px-6 lg:px-8 py-16 text-center">
       <span className="flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
         <MessageSquare className="size-8" />
       </span>

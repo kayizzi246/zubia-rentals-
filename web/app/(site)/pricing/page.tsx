@@ -138,7 +138,7 @@ export default function PricingPage() {
   const paymentsLive = isPesapalConfigured();
   return (
     <main className="flex-1 bg-white">
-      <section className="mx-auto max-w-[1500px] px-4 pt-12 text-center md:pt-16">
+      <section className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-8 pt-12 text-center md:pt-16">
         <h1 className="font-display text-[26px] font-black leading-[1.1] text-ink md:text-[34px]">
           Free to look. <span className="text-primary">Fair to list.</span>
         </h1>
@@ -149,7 +149,7 @@ export default function PricingPage() {
         </p>
       </section>
 
-      <section className="mx-auto mt-10 grid max-w-[1500px] gap-5 px-4 md:grid-cols-3">
+      <section className="mx-auto mt-10 grid max-w-[1500px] gap-5 px-4 sm:px-6 lg:px-8 md:grid-cols-3">
         {PLANS.map((plan) => (
           <div
             key={plan.name}
@@ -214,7 +214,7 @@ export default function PricingPage() {
         ))}
       </section>
 
-      <section className="mx-auto max-w-[1500px] px-4 pt-16 md:pt-20">
+      <section className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-8 pt-16 md:pt-20">
         <h2 className="font-display text-[21px] font-black text-ink md:text-[24px]">
           Pay only when you need it.
         </h2>
@@ -245,7 +245,7 @@ export default function PricingPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1500px] px-4 pt-16 md:pt-20">
+      <section className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-8 pt-16 md:pt-20">
         <h2 className="font-display text-[21px] font-black text-ink md:text-[24px]">
           What you will never be charged for.
         </h2>
@@ -263,7 +263,7 @@ export default function PricingPage() {
         </dl>
       </section>
 
-      <section className="mx-auto max-w-[1500px] px-4 pb-20 pt-10 md:pb-24">
+      <section className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-8 pb-20 pt-10 md:pb-24">
         <p className="rounded-2xl bg-surface p-5 text-[13px] leading-relaxed text-ink">
           {paymentsLive ? (
             <>

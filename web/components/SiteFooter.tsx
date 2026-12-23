@@ -128,7 +128,7 @@ export async function SiteFooter() {
 
   return (
     <footer className="zb-ui mt-auto border-t border-line bg-white">
-      <div className="mx-auto max-w-6xl px-4 pt-10">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-10">
         {/* About blurb */}
         <div className="mx-auto max-w-4xl text-center">
           <h2 className="text-[14px] font-bold text-ink">About Zubia&apos;s listings</h2>

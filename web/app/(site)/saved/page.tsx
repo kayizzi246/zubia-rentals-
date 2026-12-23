@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default async function SavedPage() {
   const listings = await getPublicListings();
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8">
+    <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8 py-8">
       <h1 className="font-display text-3xl font-bold text-ink">Saved homes</h1>
       <p className="mb-6 mt-1 text-subtle">
         {/*

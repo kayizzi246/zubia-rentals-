@@ -42,7 +42,7 @@ export default async function HeroPreviewPage() {
 
   return (
     <main className="flex-1 bg-surface">
-      <div className="mx-auto max-w-7xl px-4 py-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
         <h1 className="font-display text-xl font-bold text-ink">Hero options</h1>
         <p className="mt-1 max-w-2xl text-[12px] text-subtle">
           Three directions for the top of the home page, all on the flat,
@@ -54,7 +54,7 @@ export default async function HeroPreviewPage() {
 
       {OPTIONS.map((option, i) => (
         <section key={option.key} className="pb-10">
-          <div className="mx-auto max-w-7xl px-4">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-3 border-b border-line pb-2">
               <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-primary">
                 Option {option.key}

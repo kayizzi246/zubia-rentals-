@@ -90,7 +90,7 @@ const linkClass =
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white">
-      <div className="mx-auto grid h-16 max-w-[1500px] grid-cols-[1fr_auto_1fr] items-center px-4">
+      <div className="mx-auto grid h-16 max-w-[1500px] grid-cols-[1fr_auto_1fr] items-center px-4 sm:px-6 lg:px-8">
         {/* Left: main links on desktop, menu button on phones. */}
         <div className="flex items-center">
           <nav aria-label="Browse" className="hidden items-center xl:flex">

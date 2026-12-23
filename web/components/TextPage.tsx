@@ -12,7 +12,7 @@ export function TextPage({
   children: React.ReactNode;
 }) {
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 sm:px-6 lg:px-8 py-12">
       <h1 className="font-display text-4xl font-extrabold tracking-tight text-ink">{title}</h1>
       {intro && <p className="mt-3 text-lg text-subtle">{intro}</p>}
       {note && <p className="mt-4 rounded-lg border border-warning/40 bg-warning-tint px-4 py-3 text-sm text-ink">{note}</p>}

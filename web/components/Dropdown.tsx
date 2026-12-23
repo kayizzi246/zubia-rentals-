@@ -68,19 +68,23 @@ export function Dropdown({
       <SelectTrigger
         aria-label={ariaLabel}
         /*
-          data-[size=default]:h-auto is doing real work.
+          Height is a min-height here, and that is deliberate.
 
           shadcn's SelectTrigger sets its height with a variant class,
-          data-[size=default]:h-8. That is an attribute selector, so it
-          outranks a plain h-11 or h-14 in specificity no matter what
-          order the classes are written in or what tailwind-merge does
-          with them — the trigger came out 32px tall inside a 56px
-          search bar, a short pill floating in a band of amber.
+          data-[size=default]:h-8. An attribute selector outranks a
+          plain h-11 or h-14 whatever the class order and whatever
+          tailwind-merge does, so a caller's height never won.
+          Cancelling it with h-auto did not help either: h-auto is the
+          same variant and still outranked the caller, leaving the
+          trigger as tall as its text and pinned to the top of a 56px
+          row.
 
-          Cancelling the variant once here lets every caller set the
-          height the ordinary way.
+          min-h-* is in a different property group, so nothing in the
+          primitive competes with it. The variant stays cancelled, the
+          caller's minimum decides the height, and items-center puts
+          the label in the middle of it.
         */
-        className={`h-11 w-full rounded-lg border-2 border-line bg-white px-3 text-[14px] font-medium text-ink items-center py-0 leading-none data-[size=default]:h-auto data-[state=open]:border-primary ${triggerClassName ?? ""} ${className ?? ""}`}
+        className={`min-h-11 w-full items-center rounded-lg border-2 border-line bg-white px-3 py-0 text-[14px] font-medium leading-none text-ink data-[size=default]:h-auto data-[state=open]:border-primary ${triggerClassName ?? ""} ${className ?? ""}`}
       >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>

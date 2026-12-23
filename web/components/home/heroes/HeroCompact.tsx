@@ -19,7 +19,7 @@ const POINTS = [
 export function HeroCompact() {
   return (
     <section className="bg-primary-dark">
-      <div className="mx-auto max-w-7xl px-4 pb-6 pt-8 md:pt-10">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-6 pt-8 md:pt-10">
         <div className="grid items-end gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
           <div>
             <h1 className="font-display text-[22px] font-bold leading-[1.1] tracking-tight text-white sm:text-[26px]">

@@ -215,7 +215,7 @@ export default async function AgentsPage({
     other. A directory is read down the page, not across it.
   */
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6 lg:px-8 py-8">
       <h1 className="font-display text-[22px] font-black tracking-[-0.02em] text-ink md:text-[26px]">
         Estate agents in Uganda
       </h1>
@@ -232,11 +232,12 @@ export default async function AgentsPage({
         sentence the reader has already read; what they need within
         reach is the controls, not the title.
 
-        -mx-4 px-4 so the white band spans the full width of the
-        column rather than leaving the gutters transparent, which
-        would let cards show through at the edges as they pass under.
+        The negative margins match the page gutter at every breakpoint,
+        so the white band spans the full column. Out of step with the
+        gutter, the band insets and cards show through at the edges as
+        they scroll beneath it.
       */}
-      <div className="sticky top-16 z-20 -mx-4 border-b border-line bg-white/95 px-4 pb-3 pt-3 backdrop-blur supports-[backdrop-filter]:bg-white/80">
+      <div className="sticky top-16 z-20 -mx-4 border-b border-line bg-white/95 px-4 pb-3 pt-3 backdrop-blur supports-[backdrop-filter]:bg-white/80 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         {/* A plain GET form, so it works before JavaScript does. */}
         <Form action="/agents" role="search" className="flex flex-wrap gap-2">
         {district && <input type="hidden" name="district" value={district} />}

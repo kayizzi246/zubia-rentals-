@@ -24,7 +24,7 @@ export default function AcceptInvitePage({
   searchParams: Promise<{ token?: string }>;
 }) {
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-4 py-12">
+    <main className="mx-auto w-full max-w-md flex-1 px-4 sm:px-6 lg:px-8 py-12">
       <h1 className="font-display text-3xl font-extrabold text-ink">
         Set your password
       </h1>

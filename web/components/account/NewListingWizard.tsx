@@ -121,7 +121,7 @@ export function NewListingWizard() {
               value={type}
               onValueChange={setType}
               options={TYPES}
-              triggerClassName="h-14 text-[15px]"
+              triggerClassName="min-h-14 text-[15px]"
             />
             <FieldError message={err.type} />
           </Question>
@@ -138,7 +138,7 @@ export function NewListingWizard() {
                 value={district}
                 onValueChange={setDistrict}
                 options={DISTRICTS.map((d) => ({ value: d, label: d }))}
-                triggerClassName="h-14 text-[15px]"
+                triggerClassName="min-h-14 text-[15px]"
               />
             </Labelled>
             <FieldError message={err.district} />
@@ -209,7 +209,7 @@ export function NewListingWizard() {
                 value={tenure}
                 onValueChange={setTenure}
                 options={TENURES}
-                triggerClassName="h-14 text-[15px]"
+                triggerClassName="min-h-14 text-[15px]"
               />
               <p className="mt-1 text-[12px] text-subtle">
                 Buyers check this first. Getting it wrong wastes the trip.

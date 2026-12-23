@@ -26,7 +26,7 @@ export function HeroPhoto() {
       {/* Fixed wash: the headline must stay legible on any photo swapped in. */}
       <div className="absolute inset-0 -z-10 bg-ink/78" aria-hidden="true" />
 
-      <div className="mx-auto flex max-w-7xl flex-col items-center px-4 py-14 text-center md:py-20">
+      <div className="mx-auto flex max-w-7xl flex-col items-center px-4 sm:px-6 lg:px-8 py-14 text-center md:py-20">
         <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-mint">
           Homes &middot; Rentals &middot; Land
         </p>

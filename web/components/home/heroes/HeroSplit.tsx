@@ -26,7 +26,7 @@ export function HeroSplit({ listingCount }: { listingCount: number }) {
 
   return (
     <section className="border-b border-line bg-white">
-      <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-10 lg:grid-cols-[1.05fr_1fr] lg:py-14">
+      <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 sm:px-6 lg:px-8 py-10 lg:grid-cols-[1.05fr_1fr] lg:py-14">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-primary">
             Uganda&rsquo;s property marketplace

@@ -47,7 +47,7 @@ const SELLER_LABELS: Record<SellerType, string> = {
 /** Placeholder while a listing loads. */
 export function ListingSkeleton() {
   return (
-    <div className="mx-auto max-w-6xl animate-pulse space-y-6 px-4 py-6">
+    <div className="mx-auto max-w-6xl animate-pulse space-y-6 px-4 sm:px-6 lg:px-8 py-6">
       <div className="h-[300px] rounded-card bg-surface md:h-[440px]" />
       <div className="h-10 w-64 rounded bg-surface" />
       <div className="h-6 w-96 max-w-full rounded bg-surface" />
@@ -70,7 +70,7 @@ export async function ListingDetails({ id, variant = "page" }: { id: string; var
 
   return (
     <>
-      <div className="mx-auto max-w-6xl px-4 pt-4">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-4">
         {variant === "page" && (
         <Link
           href={`/search?type=${listing.type}`}
@@ -83,7 +83,7 @@ export async function ListingDetails({ id, variant = "page" }: { id: string; var
         <PhotoGallery title={listing.title} photos={listing.photos} listingId={listing.id} />
       </div>
 
-      <div className="mx-auto mt-6 grid max-w-6xl gap-8 px-4 lg:grid-cols-[1fr_360px]">
+      <div className="mx-auto mt-6 grid max-w-6xl gap-8 px-4 sm:px-6 lg:px-8 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-8">
           <Summary listing={listing} />
           {/*
@@ -121,7 +121,7 @@ export async function ListingDetails({ id, variant = "page" }: { id: string; var
       </div>
 
       {similar.length > 0 && (
-        <section className="mx-auto mt-12 max-w-6xl px-4">
+        <section className="mx-auto mt-12 max-w-6xl px-4 sm:px-6 lg:px-8">
           <h2 className="mb-4 font-display text-2xl font-bold text-ink">Similar places</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {similar.map((l) => (
