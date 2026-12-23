@@ -34,8 +34,42 @@ interface AuthFormsProps {
 }
 
 export function AuthForms({ googleEnabled, smsEnabled }: AuthFormsProps) {
+  /*
+    The mode lives here, not inside the email form, because the heading
+    has to follow it. "Welcome to Zubia" over a Create account form is
+    a page that does not know what it is asking for, and the wizard
+    next door leads every step with the question it wants answered.
+  */
+  const [mode, setMode] = useState<"in" | "up">("up");
+
   return (
     <div className="space-y-5">
+      <div>
+        <h1 className="font-display text-[30px] font-black leading-[1.1] tracking-[-0.03em] text-ink">
+          {mode === "up" ? "Create your account" : "Welcome back"}
+        </h1>
+        <p className="mt-2 text-[14px] leading-relaxed text-subtle">
+          {mode === "up"
+            ? "List property, manage your listings, and start a free trial."
+            : "Sign in to manage your listings."}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface p-1">
+        {(["up", "in"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => setMode(m)}
+            aria-pressed={mode === m}
+            className={`h-10 rounded-md text-[13.5px] font-bold transition-colors ${
+              mode === m ? "bg-white text-ink shadow-sm" : "text-subtle hover:text-ink"
+            }`}
+          >
+            {m === "up" ? "Create account" : "Sign in"}
+          </button>
+        ))}
+      </div>
       <GoogleButton enabled={googleEnabled} />
 
       <div className="flex items-center gap-3" aria-hidden="true">
@@ -64,7 +98,7 @@ export function AuthForms({ googleEnabled, smsEnabled }: AuthFormsProps) {
           Or use an email and password
         </summary>
         <div className="pt-3">
-          <EmailPassword />
+          <EmailPassword mode={mode} />
         </div>
       </details>
     </div>
@@ -72,28 +106,8 @@ export function AuthForms({ googleEnabled, smsEnabled }: AuthFormsProps) {
 }
 
 /** The one working method: email and password against Postgres. */
-function EmailPassword() {
-  const [mode, setMode] = useState<"in" | "up">("in");
-
-  return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface p-1">
-        {(["in", "up"] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => setMode(m)}
-            className={`h-9 rounded-md text-[13px] font-bold transition-colors ${
-              mode === m ? "bg-white text-ink shadow-sm" : "text-subtle hover:text-ink"
-            }`}
-          >
-            {m === "in" ? "Sign in" : "Create account"}
-          </button>
-        ))}
-      </div>
-      {mode === "in" ? <SignInForm /> : <SignUpForm />}
-    </div>
-  );
+function EmailPassword({ mode }: { mode: "in" | "up" }) {
+  return mode === "in" ? <SignInForm /> : <SignUpForm />;
 }
 
 function SignInForm() {
@@ -181,7 +195,7 @@ function TextField({
         id={id}
         name={id}
         aria-invalid={!!error}
-        className="h-12 w-full rounded-lg border-2 border-line bg-white px-3 text-[15px] text-ink placeholder:text-subtle focus:border-primary focus:outline-none aria-[invalid=true]:border-destructive"
+        className="h-14 w-full rounded-lg border-2 border-line bg-white px-4 text-[15px] text-ink placeholder:text-subtle focus:border-primary focus:outline-none aria-[invalid=true]:border-destructive"
         {...props}
       />
       {error ? (
@@ -198,7 +212,7 @@ function SubmitButton({ pending, children }: { pending: boolean; children: React
     <button
       type="submit"
       disabled={pending}
-      className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-action text-[15px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white disabled:opacity-60"
+      className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-action text-[15px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white disabled:opacity-60"
     >
       {pending && <Loader2 className="size-5 animate-spin" />}
       {children}
@@ -223,7 +237,7 @@ function GoogleButton({ enabled }: { enabled: boolean }) {
       // The href is filled in once the OAuth routes exist; until then
       // there is nowhere to send anyone, so the control is inert.
       onClick={enabled ? () => { window.location.href = "/api/auth/google"; } : undefined}
-      className="flex h-12 w-full items-center justify-center gap-3 rounded-lg border-2 border-line bg-white text-[15px] font-bold text-ink transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-white"
+      className="flex h-14 w-full items-center justify-center gap-3 rounded-lg border-2 border-line bg-white text-[15px] font-bold text-ink transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-white"
     >
       {/* Google's mark, in its own four colours - it is not ours to recolour. */}
       <svg viewBox="0 0 48 48" className="size-5" aria-hidden="true">
@@ -309,7 +323,7 @@ function PhoneStep({
             onChange={(e) => setValue(e.target.value)}
             disabled={!enabled}
             aria-invalid={value.length > 0 && !looksRight}
-            className="h-12 min-w-0 flex-1 bg-white px-3 text-[15px] text-ink placeholder:text-subtle focus:outline-none disabled:bg-surface/60"
+            className="h-14 min-w-0 flex-1 bg-white px-4 text-[15px] text-ink placeholder:text-subtle focus:outline-none disabled:bg-surface/60"
           />
         </div>
         {value.length > 0 && !looksRight && (
@@ -324,7 +338,7 @@ function PhoneStep({
       <button
         type="submit"
         disabled={!enabled || pending || !looksRight}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-action text-[15px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-action disabled:hover:text-ink"
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-action text-[15px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-action disabled:hover:text-ink"
       >
         {pending ? <Loader2 className="size-5 animate-spin" /> : <Phone className="size-4" />}
         Send me a code
@@ -368,7 +382,7 @@ function CodeStep({
           autoComplete="one-time-code"
           maxLength={6}
           placeholder="______"
-          className="h-12 w-full rounded-lg border-2 border-line bg-white px-3 text-center text-[20px] font-bold tracking-[0.5em] text-ink placeholder:tracking-[0.3em] placeholder:text-subtle focus:border-primary focus:outline-none"
+          className="h-14 w-full rounded-lg border-2 border-line bg-white px-4 text-center text-[20px] font-bold tracking-[0.5em] text-ink placeholder:tracking-[0.3em] placeholder:text-subtle focus:border-primary focus:outline-none"
         />
       </div>
 
@@ -377,7 +391,7 @@ function CodeStep({
       <button
         type="submit"
         disabled={pending}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-action text-[15px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white disabled:opacity-55"
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-action text-[15px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white disabled:opacity-55"
       >
         {pending && <Loader2 className="size-5 animate-spin" />}
         Verify and sign in
