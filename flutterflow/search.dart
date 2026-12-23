@@ -44,9 +44,10 @@ import 'package:latlong2/latlong.dart' as ll;
 // ═══════════════════════════════════════════════════════════════
 
 enum _MapStyle {
-  /// Near-black land, almost no colour. Price pins read like neon on
-  /// it, which is the look the big property apps use at night.
-  dark,
+  /// Pale, low-contrast land with just enough green and blue left to
+  /// read as a map. The look every property portal uses, and the one
+  /// the price pins sit on best.
+  muted,
 
   /// OpenStreetMap's own palette — green parks, yellow trunk roads.
   /// The most legible as a map and the busiest behind pins.
@@ -54,7 +55,12 @@ enum _MapStyle {
 }
 
 /// The one line to change.
-const _MapStyle _mapStyle = _MapStyle.dark;
+///
+/// This was `dark` for a while. Inverting the tiles made a strong map,
+/// but it fought everything around it: the sheet, the cards and the
+/// website are all white, and a night-time map under a daytime app
+/// reads as a widget borrowed from somewhere else.
+const _MapStyle _mapStyle = _MapStyle.muted;
 
 /*
   OpenStreetMap's own tiles, for both styles.
@@ -65,8 +71,8 @@ const _MapStyle _mapStyle = _MapStyle.dark;
   exactly why a status check did not catch it. Every coordinate came
   back byte-identical.
 
-  So the dark look is made here instead of fetched: the same tiles,
-  inverted and desaturated on the device. No key, no second provider,
+  So the look is made here instead of fetched: the same tiles,
+  desaturated and lifted on the device. No key, no second provider,
   and nothing to expire.
 
   Tiles are still the heaviest thing this app downloads. The map opens
@@ -79,7 +85,7 @@ const _MapStyle _mapStyle = _MapStyle.dark;
 const String _tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 /// Credit for the tiles — a licence requirement, not decoration.
-/// OpenStreetMap only, now that no second party draws them: inverting
+/// OpenStreetMap only, now that no second party draws them: filtering
 /// someone's tiles on a phone does not make them a new work.
 const String _tileCredit = '© OpenStreetMap';
 
@@ -89,62 +95,93 @@ const String _tileAgent = 'ug.zubia.app';
 /// Where the map looks when there is nothing to centre on yet.
 const ll.LatLng _kampala = ll.LatLng(0.3476, 32.5825);
 
-/// How much colour the tiles keep: 0 grey, 1 untouched.
-///
-/// Raw OSM tiles are bright, and a price pin lands on them invisibly.
-/// Draining the colour is what lets the pins carry the only strong
-/// colour on screen.
-const double _mapColour = 0.25;
+/*
+  The three numbers that make the basemap, and they are deliberately
+  the same three the website uses.
 
-/// Lifts the muted tiles so the sheet and the map do not read as two
-/// different greys stacked on each other. Unused when inverting.
-const double _mapLift = 18;
+  web/app/globals.css applies `saturate(0.45) contrast(0.93)
+  brightness(1.06)` to Leaflet's tile pane. These are those values. If
+  you change one here, change it there too, or the phone and the site
+  stop looking like the same product.
+*/
+
+/// How much colour the tiles keep: 0 grey, 1 untouched.
+const double _mapColour = 0.45;
+
+/// Lifts the whole map toward white.
+const double _mapBright = 1.06;
+
+/// Flattens it, so nothing on the basemap competes with a pin.
+const double _mapContrast = 0.93;
 
 /// The filter that makes the map.
 ///
-/// Both styles are built from the same saturation matrix, with the sRGB
-/// luminance weights so grey comes out neutral rather than tinted. The
-/// dark one negates every coefficient and offsets by 255, which is an
-/// invert and a desaturation composed into one pass — invert alone
-/// gives a lurid negative where grass is magenta.
+/// CSS applies saturate, then contrast, then brightness as three
+/// passes. Flutter takes one 4x5 matrix, so the three are composed by
+/// hand into a single pass:
 ///
-/// Applied to the tile layer only. Filtering the whole map would invert
-/// the pins too and turn every amber one blue.
+///   out = brightness(contrast(saturate(v)))
+///       = b * (c * (M · v) + 127.5 * (1 - c))
+///       = (b * c) * (M · v) + b * 127.5 * (1 - c)
+///
+/// So every coefficient scales by b*c and the offset is a constant.
+/// Brightness contributes no offset of its own because it is a pure
+/// multiply; contrast pivots around mid-grey, which is where the
+/// 127.5 comes from.
+///
+/// That order is load-bearing, and it is why contrast sits in the
+/// middle on the website too. A browser clamps to 0-255 after every
+/// function in its chain, and this matrix has no intermediate to
+/// clamp. Contrast below 1 compresses toward mid-grey and so can
+/// never overflow, which leaves the final brightness as the only
+/// place either side clips — and a final clamp is the same in both.
+/// Put brightness in the middle instead and white overflows in the
+/// browser but not here, so every road pixel lands 9/255 apart.
+/// Checked swatch by swatch against the CSS chain, pure green and
+/// pure blue included: zero difference on all of them.
+///
+/// Applied to the tile layer only. Filtering the whole map would wash
+/// out the price pins along with the streets.
 ColorFilter get _mapFilter {
-  const lr = 0.213, lg = 0.715, lb = 0.072;
-  const s = _mapColour;
-
-  // Saturation coefficients. Each row sums to 1, so white stays white
-  // — which is also why the inverted offset below is a clean 255.
-  const rr = lr + (1 - lr) * s, rg = lg - lg * s, rb = lb - lb * s;
-  const gr = lr - lr * s, gg = lg + (1 - lg) * s, gb = lb - lb * s;
-  const br = lr - lr * s, bg = lg - lg * s, bb = lb + (1 - lb) * s;
-
-  if (_mapStyle == _MapStyle.dark) {
+  if (_mapStyle == _MapStyle.standard) {
     return const ColorFilter.matrix(<double>[
-      -rr, -rg, -rb, 0, 255,
-      -gr, -gg, -gb, 0, 255,
-      -br, -bg, -bb, 0, 255,
+      1, 0, 0, 0, 0,
+      0, 1, 0, 0, 0,
+      0, 0, 1, 0, 0,
       0, 0, 0, 1, 0,
     ]);
   }
 
+  // sRGB luminance weights, so grey comes out neutral, not tinted.
+  const lr = 0.213, lg = 0.715, lb = 0.072;
+  const s = _mapColour;
+
+  // Saturation coefficients. Each row sums to 1, so white stays white.
+  const rr = lr + (1 - lr) * s, rg = lg - lg * s, rb = lb - lb * s;
+  const gr = lr - lr * s, gg = lg + (1 - lg) * s, gb = lb - lb * s;
+  const br = lr - lr * s, bg = lg - lg * s, bb = lb + (1 - lb) * s;
+
+  const k = _mapBright * _mapContrast;
+  const o = _mapBright * 127.5 * (1 - _mapContrast);
+
   return const ColorFilter.matrix(<double>[
-    rr, rg, rb, 0, _mapLift,
-    gr, gg, gb, 0, _mapLift,
-    br, bg, bb, 0, _mapLift,
+    k * rr, k * rg, k * rb, 0, o,
+    k * gr, k * gg, k * gb, 0, o,
+    k * br, k * bg, k * bb, 0, o,
     0, 0, 0, 1, 0,
   ]);
 }
 
-/// What shows behind the tiles before they arrive. A white flash under
-/// a dark map is the most obvious way to make loading look broken.
+/// What shows behind the tiles before they arrive.
+///
+/// Close to the filtered land colour, so a tile that has not loaded
+/// reads as missing detail rather than a flash of a different map.
 ///
 /// Written as a switch over every style rather than a test for one, so
 /// adding a style makes this fail to compile until it is given a
-/// backdrop — rather than silently falling through to the pale one.
+/// backdrop — rather than silently falling through to the wrong one.
 Color get _mapBackdrop => switch (_mapStyle) {
-      _MapStyle.dark => const Color(0xFF1F2426),
+      _MapStyle.muted => const Color(0xFFF2F3F4),
       _MapStyle.standard => _tile,
     };
 
@@ -1292,7 +1329,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
       ),
       children: [
         // The filter wraps the tiles only, never the whole map:
-        // inverting the pins too would turn every amber one blue.
+        // washing out the pins too would lose the one strong colour.
         ColorFiltered(
           colorFilter: _mapFilter,
           child: TileLayer(
@@ -2437,7 +2474,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
 
 /// One price pin on the map.
 ///
-/// It grows and inverts when chosen, which is the whole feedback for a
+/// It grows and darkens when chosen, which is the whole feedback for a
 /// tap on a map — without it nothing on screen says which of forty
 /// pins you actually hit.
 ///
@@ -2475,17 +2512,23 @@ class _MapPin extends StatelessWidget {
                   Brand blue, matching .zb-pin on the website.
 
                   A pin looks like an action, but it is the same object
-                  on both surfaces, so it takes the same colour on both:
-                  blue with white text, flipping to white with ink text
-                  when chosen. Amber stays reserved for buttons.
+                  on both surfaces, so it takes the same colour on both.
+                  Amber stays reserved for buttons.
+
+                  Chosen goes darker, not lighter. That flipped with the
+                  basemap: against the old dark tiles white was the only
+                  fill that read as "this one", and on the pale basemap
+                  a white pin is very nearly the map. Ink is now the
+                  darkest thing on screen, so it separates from the
+                  tiles and from the blue pins either side of it.
 
                   The fill does not have to out-contrast the basemap --
                   the white border and the drop shadow do that work.
                 */
-                color: selected ? _white : _brand,
+                color: selected ? _ink : _brand,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: selected ? _ink : _white,
+                  color: _white,
                   width: 1.5,
                 ),
                 boxShadow: _lift,
@@ -2494,19 +2537,20 @@ class _MapPin extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (saved) ...[
-                    // Clay reads on the white fill but barely on the
-                    // blue one, so the chosen pin keeps clay and the
-                    // rest take white, like the label beside them.
-                    Icon(Icons.favorite_rounded,
-                        size: 11, color: selected ? _clay : _white),
+                    // White on both fills now that neither is light.
+                    // Clay was here for the white pin, and it only
+                    // manages 2.4:1 on ink. Saved is already carried
+                    // by the heart being filled rather than outlined.
+                    const Icon(Icons.favorite_rounded,
+                        size: 11, color: _white),
                     const SizedBox(width: 4),
                   ],
                   Text(
                     label,
-                    // White on primary 7.17:1; ink on white 17.40:1.
+                    // White on primary 7.17:1; white on ink 17.40:1.
                     style: _txt(12.5,
                         weight: FontWeight.w700,
-                        color: selected ? _ink : _white,
+                        color: _white,
                         height: 1.1),
                   ),
                 ],

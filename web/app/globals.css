@@ -306,19 +306,43 @@
 }
 
 /*
-  The dark basemap, made rather than fetched.
+  The pale basemap, made rather than fetched.
 
-  These are OpenStreetMap's ordinary pale tiles, inverted and drained of
-  most of their colour. Invert alone gives a lurid negative - grass goes
-  magenta, water goes orange - and the desaturation is what leaves a
-  quiet near-neutral canvas for the price pins to sit on.
+  Raw OpenStreetMap is loud: saturated green parks, yellow and orange
+  trunk roads, pink motorways. Draining most of the colour and lifting
+  the whole thing toward white turns it into a quiet canvas, so the
+  price pins carry the only strong colour on screen.
+
+  Worked out against OSM's palette rather than guessed:
+
+    land  #f2efe9 -> rgb(247,245,243)   near-white
+    parks #c8facc -> rgb(226,248,228)   soft pale green
+    water #aad3df -> rgb(195,213,219)   pale blue-grey
+
+  The order is saturate, contrast, brightness, and it is not
+  interchangeable. A browser clamps to 0-255 after every function in
+  the chain; the phone app composes the same three into one matrix,
+  where there is no intermediate to clamp. Put brightness in the
+  middle and white overflows mid-chain in the browser only, and the
+  two drift 9/255 apart on every white pixel -- which on this map
+  means every road. Contrast below 1 compresses toward mid-grey and
+  can never overflow, so with it in the middle the only clamp is the
+  final one, which both do identically. Checked swatch by swatch,
+  including pure green and pure blue: zero difference on all of them.
+
+  Honest limit: this is a filter over raster tiles, so it can lighten
+  and desaturate but cannot recolour one feature on its own. OSM's
+  trunk roads are warm, and they come out pale cream rather than the
+  cool blue-grey a vector style would give them. Matching that exactly
+  needs vector tiles with a custom theme (MapTiler, Protomaps), which
+  is the same move the TODO in lib/mapStyle.ts already calls for.
 
   Scoped to Leaflet's tile pane on purpose. Leaflet keeps markers in a
-  separate pane, so filtering the whole map would invert the pins too
-  and turn every blue one orange.
+  separate pane, so filtering the whole map would wash the pins out
+  along with the streets.
 */
-.zb-map--dark .leaflet-tile-pane {
-  filter: invert(1) saturate(0.25) brightness(0.95) contrast(0.92);
+.zb-map--muted .leaflet-tile-pane {
+  filter: saturate(0.45) contrast(0.93) brightness(1.06);
 }
 
 /* Price pins on the search map (components/search/ListingsMap.tsx). */
@@ -341,24 +365,24 @@
   transition: transform 120ms ease;
 }
 /* Featured is clay everywhere else on the site, so it is clay here too:
-   a second green pin was indistinguishable from the default one. */
+   a second blue pin was indistinguishable from the default one. */
 .zb-pin--featured {
   background: var(--zubia-clay);
 }
 /*
-  Hover/active inverts to white with ink text.
+  Hover/active goes darker, not lighter.
 
-  It used to be ink on white-bordered blue, which worked when the map
-  was OpenStreetMap's pale palette. On the dark basemap an ink pin is
-  very nearly the map, so the selected one disappeared into it. White is
-  the one fill that reads as "this one" against dark tiles and against
-  the blue and clay pins either side of it.
+  This flipped with the basemap. Against the old dark tiles a white pin
+  was the only fill that read as "this one"; on the pale basemap a white
+  pin is very nearly the map, and the selected one disappears into it.
+  Ink is now the darkest thing on screen, so it separates both from the
+  tiles and from the blue and clay pins either side of it.
 */
 .zb-pin:hover,
 .zb-pin--active {
-  background: #fff;
-  color: var(--zubia-ink);
-  border-color: var(--zubia-ink);
+  background: var(--zubia-ink);
+  color: #fff;
+  border-color: #fff;
   transform: translate(-50%, -100%) scale(1.12);
 }
 

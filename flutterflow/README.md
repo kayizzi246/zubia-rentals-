@@ -81,24 +81,38 @@ motorways. A price pin lands on them invisibly, so the tiles go through
 a colour matrix and the pins carry the only strong colour on screen —
 which is how every property app does it.
 
-Three constants at the top of `search.dart` control it:
+Four constants at the top of `search.dart` control it:
 
 ```dart
-const _MapStyle _mapStyle = _MapStyle.dark;  // dark | standard
-const double _mapColour = 0.25;  // 0 = grey, 1 = OSM's own palette
-const double _mapLift = 18;      // offset applied to every channel
+const _MapStyle _mapStyle = _MapStyle.muted;  // muted | standard
+const double _mapColour   = 0.45;  // 0 = grey, 1 = OSM's own palette
+const double _mapBright   = 1.06;  // lifts the map toward white
+const double _mapContrast = 0.93;  // flattens it behind the pins
 ```
 
-`_mapStyle.dark` inverts the tiles, which is what turns a daylight
-basemap into a night one; there is no dark tile server behind it. The
-website does the same thing with a CSS filter
-(`.zb-map--dark .leaflet-tile-pane` in `web/app/globals.css`), so the
-two stay in step — change one, change the other.
+There is no pale tile server behind this — it is OSM's ordinary tiles
+with the colour pulled out on the device. The website does exactly the
+same thing with a CSS filter (`.zb-map--muted .leaflet-tile-pane` in
+`web/app/globals.css`), and **the three numbers are deliberately the
+same on both.** Change one, change the other, or the phone and the
+site stop looking like the same product.
+
+CSS runs `saturate`, `contrast` and `brightness` as three passes;
+Flutter takes a single 4×5 matrix, so `_mapFilter` composes them by
+hand into one. The arithmetic and why it is equivalent are written out
+above that getter.
 
 Turn `_mapColour` up if you want more of the city legible, down for a
 quieter backdrop. The filter is applied to the tile layer only, never
 to the whole map — filtering the markers too would wash the price pins
 out along with everything else.
+
+A filter can lighten and desaturate, but it cannot recolour one map
+feature on its own. OSM's trunk roads are warm, so they come out pale
+cream rather than the cool blue-grey that Google's greyscale style
+gives them. Closing that last gap needs vector tiles with a custom
+theme (MapTiler, Protomaps) — the same move the tile `TODO` already
+calls for.
 
 `cached_network_image` matters more than it looks: photos are the
 heaviest thing the app downloads, and data here is paid for by the

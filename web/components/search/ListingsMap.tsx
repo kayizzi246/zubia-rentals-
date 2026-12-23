@@ -13,7 +13,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { formatListingPrice, formatPriceShort, formatSize } from "@/lib/format";
 import { addBaseTiles } from "@/lib/map";
-import { MAP_BACKDROP, MAP_DARK_CLASS } from "@/lib/mapStyle";
+import { MAP_BACKDROP, MAP_MUTED_CLASS } from "@/lib/mapStyle";
 import type { Listing } from "@/lib/types";
 
 export interface ListingsMapProps {
@@ -122,7 +122,7 @@ export default function ListingsMap({ listings, selectedId, hoveredId, onSelect 
     <div className="relative isolate h-full w-full">
       <div
         ref={containerRef}
-        className={`h-full w-full ${MAP_DARK_CLASS}`}
+        className={`h-full w-full ${MAP_MUTED_CLASS}`}
         style={{ background: MAP_BACKDROP }}
       />
 

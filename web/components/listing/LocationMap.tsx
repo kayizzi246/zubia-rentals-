@@ -10,7 +10,7 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useRef } from "react";
 import { addBaseTiles } from "@/lib/map";
-import { MAP_BACKDROP, MAP_DARK_CLASS } from "@/lib/mapStyle";
+import { MAP_BACKDROP, MAP_MUTED_CLASS } from "@/lib/mapStyle";
 
 export default function LocationMap({ lat, lng }: { lat: number; lng: number }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -45,7 +45,7 @@ export default function LocationMap({ lat, lng }: { lat: number; lng: number }) 
       className="relative isolate h-64 overflow-hidden rounded-card md:h-80"
       style={{ background: MAP_BACKDROP }}
     >
-      <div ref={ref} className={`h-full w-full ${MAP_DARK_CLASS}`} />
+      <div ref={ref} className={`h-full w-full ${MAP_MUTED_CLASS}`} />
     </div>
   );
 }
