@@ -3,6 +3,7 @@
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Dropdown } from "@/components/Dropdown";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatPriceShort, TENURE_LABELS } from "@/lib/format";
 import { saveSearch } from "@/lib/saved-searches";
@@ -67,7 +68,22 @@ function FilterButton({
         {label}
         <ChevronDown className="size-4 opacity-70" />
       </PopoverTrigger>
-      <PopoverContent align="start" className={`${width} p-4`}>
+      {/*
+        The dropdowns inside these panels render into a portal, so a
+        click on one of their items lands outside the popover's own
+        DOM and Radix reads it as "dismiss". Without this guard,
+        choosing a price would shut the price panel.
+      */}
+      <PopoverContent
+        align="start"
+        className={`${width} p-4`}
+        onInteractOutside={(e) => {
+          const target = e.target as HTMLElement | null;
+          if (target?.closest("[data-slot='select-content']")) {
+            e.preventDefault();
+          }
+        }}
+      >
         {children}
       </PopoverContent>
     </Popover>
@@ -155,9 +171,6 @@ function ChoiceList<T extends string | null>({
     </div>
   );
 }
-
-const selectClass =
-  "h-11 w-full cursor-pointer rounded-lg border border-line bg-white px-3 text-sm text-ink focus:border-primary";
 
 const COUNT_OPTIONS: { value: number | null; label: string }[] = [
   { value: null, label: "Any" },
@@ -298,33 +311,31 @@ export function FilterBar({ filters, onChange, onClear }: FilterBarProps) {
       <FilterButton label={priceLabel} active={priceLabel !== "Price"}>
         <Section title={filters.type === "rent" ? "Rent per month" : "Price range"}>
           <div className="flex items-center gap-2">
-            <select
-              aria-label="Minimum price"
-              value={filters.minPrice ?? ""}
-              onChange={(e) => onChange({ minPrice: Number(e.target.value) || null })}
-              className={selectClass}
-            >
-              <option value="">No min</option>
-              {steps.map((p) => (
-                <option key={p} value={p}>
-                  UGX {formatPriceShort(p)}
-                </option>
-              ))}
-            </select>
+            <Dropdown
+              ariaLabel="Minimum price"
+              value={filters.minPrice?.toString() ?? ""}
+              onValueChange={(v) => onChange({ minPrice: Number(v) || null })}
+              options={[
+                { value: "", label: "No min" },
+                ...steps.map((p) => ({
+                  value: p.toString(),
+                  label: `UGX ${formatPriceShort(p)}`,
+                })),
+              ]}
+            />
             <span className="text-subtle">–</span>
-            <select
-              aria-label="Maximum price"
-              value={filters.maxPrice ?? ""}
-              onChange={(e) => onChange({ maxPrice: Number(e.target.value) || null })}
-              className={selectClass}
-            >
-              <option value="">No max</option>
-              {steps.map((p) => (
-                <option key={p} value={p}>
-                  UGX {formatPriceShort(p)}
-                </option>
-              ))}
-            </select>
+            <Dropdown
+              ariaLabel="Maximum price"
+              value={filters.maxPrice?.toString() ?? ""}
+              onValueChange={(v) => onChange({ maxPrice: Number(v) || null })}
+              options={[
+                { value: "", label: "No max" },
+                ...steps.map((p) => ({
+                  value: p.toString(),
+                  label: `UGX ${formatPriceShort(p)}`,
+                })),
+              ]}
+            />
           </div>
         </Section>
 
@@ -336,21 +347,18 @@ export function FilterBar({ filters, onChange, onClear }: FilterBarProps) {
         */}
         {isRent && (
           <Section title="Money you can raise to move in">
-            <select
-              aria-label="Maximum move-in cost"
-              value={filters.maxMoveIn ?? ""}
-              onChange={(e) =>
-                onChange({ maxMoveIn: Number(e.target.value) || null })
-              }
-              className={selectClass}
-            >
-              <option value="">Any amount</option>
-              {MOVE_IN_STEPS.map((p) => (
-                <option key={p} value={p}>
-                  Up to UGX {formatPriceShort(p)}
-                </option>
-              ))}
-            </select>
+            <Dropdown
+              ariaLabel="Maximum move-in cost"
+              value={filters.maxMoveIn?.toString() ?? ""}
+              onValueChange={(v) => onChange({ maxMoveIn: Number(v) || null })}
+              options={[
+                { value: "", label: "Any amount" },
+                ...MOVE_IN_STEPS.map((p) => ({
+                  value: p.toString(),
+                  label: `Up to UGX ${formatPriceShort(p)}`,
+                })),
+              ]}
+            />
             <p className="mt-2 text-xs leading-relaxed text-subtle">
               Advance rent, the security deposit and any broker fee added
               together. This is the cash you need before you get the keys.
@@ -444,35 +452,30 @@ export function FilterBar({ filters, onChange, onClear }: FilterBarProps) {
         icon={<SlidersHorizontal className="size-4" />}
       >
         <Section title="District">
-          <select
-            aria-label="District"
+          <Dropdown
+            ariaLabel="District"
             value={filters.district}
-            onChange={(e) => onChange({ district: e.target.value })}
-            className={selectClass}
-          >
-            <option value="">All districts</option>
-            {DISTRICTS.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
+            onValueChange={(v) => onChange({ district: v })}
+            options={[
+              { value: "", label: "All districts" },
+              ...DISTRICTS.map((d) => ({ value: d, label: d })),
+            ]}
+          />
         </Section>
         <Section title="Listed by">
-          <select
-            aria-label="Listed by"
+          <Dropdown
+            ariaLabel="Listed by"
             value={filters.seller ?? ""}
-            onChange={(e) => onChange({ seller: (e.target.value || null) as SellerType | null })}
-            className={selectClass}
-          >
-            <option value="">Anyone</option>
-            {SELLER_TYPES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {/* On a rental the owner is the landlord. */}
-                {isRent && s.value === "owner" ? "Landlord" : s.label}
-              </option>
-            ))}
-          </select>
+            onValueChange={(v) => onChange({ seller: (v || null) as SellerType | null })}
+            options={[
+              { value: "", label: "Anyone" },
+              // On a rental the owner is the landlord.
+              ...SELLER_TYPES.map((s) => ({
+                value: s.value,
+                label: isRent && s.value === "owner" ? "Landlord" : s.label,
+              })),
+            ]}
+          />
         </Section>
         {!isRent && (
           <Section title="Land title">

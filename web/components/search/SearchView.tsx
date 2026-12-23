@@ -4,6 +4,7 @@ import { List, Map as MapIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
+import { Dropdown } from "@/components/Dropdown";
 import { ListingCard } from "@/components/ListingCard";
 import {
   applyFilters,
@@ -87,20 +88,19 @@ export function SearchView({ listings, filters }: SearchViewProps) {
             <p className="text-sm text-subtle" aria-live="polite">
               {results.length} {results.length === 1 ? "listing" : "listings"} · sample data
             </p>
-            <label className="flex items-center gap-1 text-sm text-subtle">
-              Sort:
-              <select
+            <div className="flex items-center gap-2 text-sm text-subtle">
+              <span id="sort-label">Sort:</span>
+              <Dropdown
+                ariaLabel="Sort results"
                 value={filters.sort}
-                onChange={(e) => update({ sort: e.target.value as SortKey })}
-                className="h-11 cursor-pointer rounded-lg bg-transparent pr-1 font-semibold text-primary"
-              >
-                {sortOptionsFor(filters.type).map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onValueChange={(v) => update({ sort: v as SortKey })}
+                options={sortOptionsFor(filters.type).map((s) => ({
+                  value: s.value,
+                  label: s.label,
+                }))}
+                triggerClassName="h-11 w-auto gap-2 border-0 bg-transparent px-2 font-bold text-primary"
+              />
+            </div>
           </div>
 
           {results.length === 0 ? (

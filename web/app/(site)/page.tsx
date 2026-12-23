@@ -1,7 +1,8 @@
 import Form from "next/form";
 import Link from "next/link";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { FeaturedCarousel } from "@/components/home/FeaturedCarousel";
+import { HeroTypeSelect } from "@/components/home/HeroTypeSelect";
 import { getPublicListings } from "@/lib/data/listings";
 import { LISTING_TYPES } from "@/lib/search";
 import type { Listing, ListingType } from "@/lib/types";
@@ -258,41 +259,18 @@ export default async function HomePage() {
               same parameter this sends, so keeping both would have been
               two controls for one filter.
             */}
-            <label htmlFor="hero-type" className="sr-only">
-              What are you looking for
-            </label>
             {/*
-              A styled native <select>, not a custom popover.
-
-              appearance-none strips the grey OS widget so it matches the
-              field beside it, and the chevron is drawn on top with
-              pointer-events-none so clicks still reach the select.
-
-              It stays native on purpose. A Radix-style dropdown would
-              look richer but needs JavaScript to open, and the rest of
-              this site is built to work before JavaScript arrives — the
-              header menu is a <details> element for the same reason. On
-              a phone a native select also opens the OS picker, which is
-              a better control than anything rendered in the page.
+              The site Dropdown, same as every other one. It replaced a
+              styled native select that worked without JavaScript; the
+              header's Buy / Rent / Land links still do, so the choice
+              is never actually lost.
             */}
-            <div className="relative shrink-0 sm:w-48">
-              <select
-                id="hero-type"
-                name="type"
-                defaultValue="rent"
-                className="h-14 w-full cursor-pointer appearance-none rounded-lg bg-white pl-4 pr-11 text-[15px] font-bold text-ink outline-none transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
-              >
-                {LISTING_TYPES.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {HERO_TYPE_LABELS[t.value]}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                aria-hidden="true"
-                className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-primary"
-              />
-            </div>
+            <HeroTypeSelect
+              options={LISTING_TYPES.map((t) => ({
+                value: t.value,
+                label: HERO_TYPE_LABELS[t.value],
+              }))}
+            />
 
             <button
               type="submit"

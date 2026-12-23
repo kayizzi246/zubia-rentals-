@@ -2,8 +2,9 @@
 
 import { CheckCircle2, Loader2, Send } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { sendContactMessage } from "@/app/(site)/contact/actions";
+import { Dropdown } from "@/components/Dropdown";
 
 const TOPICS = [
   { value: "general", label: "General question" },
@@ -32,6 +33,7 @@ export function ContactForm({ topic = "general", listingId = "", plan = "" }: { 
   const [state, action, pending] = useActionState(sendContactMessage, null);
   const err = (name: string) => state?.errors?.[name];
   const validTopic = TOPICS.some((t) => t.value === topic) ? topic : "general";
+  const [topicChoice, setTopicChoice] = useState(validTopic);
 
   if (state?.ok) {
     return (
@@ -59,12 +61,19 @@ export function ContactForm({ topic = "general", listingId = "", plan = "" }: { 
       <input type="hidden" name="plan" value={plan} />
 
       <div className="space-y-1.5">
-        <label htmlFor="topic" className="text-sm font-medium text-ink">What is this about?</label>
-        <select id="topic" name="topic" defaultValue={validTopic} className={field}>
-          {TOPICS.map((t) => (
-            <option key={t.value} value={t.value}>{t.label}</option>
-          ))}
-        </select>
+        <span className="text-sm font-medium text-ink">What is this about?</span>
+        {/*
+          name="topic" matters here: this sits in a real form, and a
+          Radix Select only reaches the server through the hidden
+          native select it renders when given one.
+        */}
+        <Dropdown
+          name="topic"
+          ariaLabel="What is this about?"
+          value={topicChoice}
+          onValueChange={setTopicChoice}
+          options={TOPICS.map((t) => ({ value: t.value, label: t.label }))}
+        />
       </div>
 
       {listingId && (
