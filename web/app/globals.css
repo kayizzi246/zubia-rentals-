@@ -268,34 +268,6 @@
   body {
     @apply bg-background text-foreground;
   }
-  /*
-    iOS Safari zooms the page in whenever you focus a form control
-    whose font-size is under 16px. Ours are 14-15px, so every tap on
-    every field on every form jerked the page bigger and left it
-    there — the single worst thing about this site on a phone, and
-    the reason it felt broken rather than merely small.
-
-    The usual "fix" is maximum-scale=1 on the viewport meta, which
-    works by disabling pinch-zoom entirely. That trades one annoyance
-    for taking magnification away from anybody who needs it, on a
-    property site full of photographs and small print. Not a trade
-    worth making.
-
-    So the controls get 16px below the sm breakpoint instead. They
-    keep their designed size on larger screens, where no browser
-    zooms, and nobody loses the ability to zoom anything.
-
-    16px exactly, not 1rem: the rem scale was tuned down earlier in
-    this file, so 1rem is 14px here and would not clear the threshold.
-  */
-  @media (max-width: 639px) {
-    input,
-    select,
-    textarea {
-      font-size: 16px;
-    }
-  }
-
   /* Every heading level, not just the first four: an h5 or h6 in the
      body face is the one that gives a page away as inconsistent. */
   h1, h2, h3, h4, h5, h6 {
@@ -413,4 +385,40 @@
 :focus-visible {
   outline: 2px solid var(--zubia-primary);
   outline-offset: 2px;
+}
+
+/*
+  iOS Safari zooms the page in whenever you focus a form control whose
+  font-size is under 16px. Ours are 14-15px, so every tap on every
+  field jerked the page bigger and left it there.
+
+  THIS RULE IS DELIBERATELY NOT IN A LAYER.
+
+  It lived in @layer base, and that is why it did nothing: Tailwind
+  puts its utilities in @layer utilities, and a later layer beats an
+  earlier one no matter how specific the earlier selector is. Every
+  field carries text-[15px] or similar, so the utility won and the
+  page kept zooming.
+
+  Unlayered styles outrank every layer, which is exactly what is
+  needed here: one rule that no utility can override, with no
+  !important anywhere.
+
+  The usual alternative is maximum-scale=1 on the viewport meta, which
+  works by disabling pinch-zoom entirely. That takes magnification
+  away from anybody who needs it, on a site full of photographs and
+  small print. Not a trade worth making.
+
+  16px exactly, not 1rem: the rem scale is tuned down in this file, so
+  1rem is 14px here and would not clear the threshold.
+
+  Only below the sm breakpoint. Above it the designed sizes stand, and
+  no browser zooms a desktop form.
+*/
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
