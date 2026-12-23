@@ -1,6 +1,7 @@
 "use client";
 
-import { ExternalLink, Home, Inbox, LayoutDashboard, LogOut, Plus, Users } from "lucide-react";
+import { ExternalLink, Home, FileSearch,
+  Inbox, LayoutDashboard, LogOut, Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/admin/actions";
@@ -28,6 +29,9 @@ const NAV: { href: string; label: string; icon: typeof Home; needs: Permission }
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, needs: "listings.view" },
   { href: "/admin/listings", label: "Listings", icon: Home, needs: "listings.view" },
   { href: "/admin/listings/new", label: "Add listing", icon: Plus, needs: "listings.manage" },
+  // Paid work waiting on a person, so it sits beside the listings it
+  // belongs to rather than inside them.
+  { href: "/admin/title-checks", label: "Title checks", icon: FileSearch, needs: "listings.manage" },
   { href: "/admin/messages", label: "Messages", icon: Inbox, needs: "messages.manage" },
   { href: "/admin/users", label: "Users & admins", icon: Users, needs: "users.view" },
 ];

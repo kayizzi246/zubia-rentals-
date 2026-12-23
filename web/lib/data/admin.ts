@@ -1,15 +1,15 @@
 import "server-only";
-import { and, asc, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { requireAdmin, requirePermission } from "@/lib/auth";
-import { db } from "@/lib/db";
-import type { ListingStatus, MessageTopic } from "@/lib/db/enums";
+import { db, isDatabaseConfigured } from "@/lib/db";
+import type { ListingStatus, MessageTopic, PaymentStatus } from "@/lib/db/enums";
 import {
   rowToAdminListing,
   rowToAdminProfile,
   type AdminListing,
   type AdminProfile,
 } from "@/lib/db/rows";
-import { contactMessages, listings, users } from "@/lib/db/schema";
+import { contactMessages, listings, payments, users } from "@/lib/db/schema";
 
 /*
   Admin reads.
@@ -192,4 +192,83 @@ export async function getProfiles(): Promise<AdminProfile[]> {
     .orderBy(desc(users.createdAt))
     .limit(500);
   return rows.map(rowToAdminProfile);
+}
+
+/*
+  Paid title checks waiting to be done.
+
+  A title check is the one thing on Zubia that money cannot grant. The
+  badge means "somebody at Zubia searched this title at the land
+  registry", so paying buys the search and nothing else — see the note
+  in lib/billing/fulfil.ts. That leaves an order with no home, and this
+  is it.
+
+  The queue is derived rather than stored: a succeeded title_check
+  payment whose listing still has titleChecked false is outstanding, and
+  it leaves the queue when the badge goes on. No extra column, and so no
+  second place for the state to drift from the thing it describes.
+*/
+export interface TitleCheckOrder {
+  paymentId: string;
+  listingId: string;
+  listingTitle: string;
+  area: string;
+  district: string;
+  tenure: string;
+  amountUgx: number;
+  paidAt: Date | null;
+  status: PaymentStatus;
+  /** True once the badge is on, which is what completes the order. */
+  done: boolean;
+  buyerName: string | null;
+  buyerPhone: string | null;
+}
+
+export async function getTitleCheckOrders(): Promise<TitleCheckOrder[]> {
+  await requirePermission("listings.manage");
+  if (!isDatabaseConfigured()) return [];
+
+  const rows = await db
+    .select({
+      paymentId: payments.id,
+      amountUgx: payments.amountUgx,
+      paidAt: payments.paidAt,
+      status: payments.status,
+      listingId: listings.id,
+      listingTitle: listings.title,
+      area: listings.area,
+      district: listings.district,
+      tenure: listings.tenure,
+      titleChecked: listings.titleChecked,
+      buyerName: users.fullName,
+      buyerPhone: users.phone,
+    })
+    .from(payments)
+    .innerJoin(listings, eq(listings.id, payments.listingId))
+    .leftJoin(users, eq(users.id, payments.userId))
+    .where(
+      and(
+        eq(payments.purchase, "title_check"),
+        // Pending ones are not orders yet — the customer may still
+        // abandon the payment on their handset.
+        inArray(payments.status, ["succeeded", "refunded"]),
+      ),
+    )
+    .orderBy(desc(payments.paidAt))
+    .limit(200);
+
+  return rows.map((r) => ({
+    paymentId: r.paymentId,
+    listingId: r.listingId,
+    listingTitle: r.listingTitle,
+    area: r.area,
+    district: r.district,
+    tenure: r.tenure,
+    amountUgx: Number(r.amountUgx),
+    paidAt: r.paidAt,
+    status: r.status,
+    done: r.titleChecked,
+    buyerName: r.buyerName,
+    buyerPhone: r.buyerPhone,
+  }));
 }

@@ -22,7 +22,7 @@ import { deletePhotos } from "@/lib/storage/r2";
 import { db } from "@/lib/db";
 import type { ListingStatus, UserRole } from "@/lib/db/enums";
 import { USER_ROLES } from "@/lib/db/enums";
-import { contactMessages, listings, users } from "@/lib/db/schema";
+import { contactMessages, listings, payments, users } from "@/lib/db/schema";
 import { normalizeUgPhone } from "@/lib/format";
 import { assignableRoles, isAdminRole, ROLE_LABELS } from "@/lib/permissions";
 import type {
@@ -559,4 +559,59 @@ export async function deleteMessage(id: string): Promise<ActionResult> {
 
   revalidatePath("/admin/messages");
   return { ok: true, message: "Message deleted." };
+}
+
+/*
+  Completing or refusing a paid title check.
+
+  These are the two honest endings. Either Zubia searched the registry
+  and the title stands — the badge goes on — or it does not, and the
+  money goes back. There is no third option where the customer paid and
+  gets neither, which is why refusing records a reason the agent can be
+  told.
+*/
+
+/** The title checked out: put the badge on. Completes the order. */
+export async function completeTitleCheck(
+  listingId: string,
+): Promise<ActionResult> {
+  await requirePermission("listings.manage");
+
+  const done = await db
+    .update(listings)
+    .set({ titleChecked: true })
+    .where(eq(listings.id, listingId))
+    .returning({ id: listings.id });
+  if (done.length === 0) return fail("That listing no longer exists.");
+
+  refreshListings();
+  return { ok: true, message: "Title checked. The badge is on." };
+}
+
+/**
+ * The title did not check out, or the search could not be done.
+ *
+ * Marks the payment refunded and records why. It does NOT move money:
+ * Pesapal refunds are a separate API and a separate decision, so this
+ * records the outcome and leaves the transfer to whoever has the
+ * merchant account. Saying otherwise in the UI would be a lie about
+ * where the customer's money is.
+ */
+export async function refuseTitleCheck(
+  paymentId: string,
+  reason: string,
+): Promise<ActionResult> {
+  await requirePermission("listings.manage");
+
+  const note = reason.trim();
+  if (note.length < 5) return fail("Say why, so the agent can be told.");
+
+  const done = await db
+    .update(payments)
+    .set({ status: "refunded", failureReason: note.slice(0, 500) })
+    .where(and(eq(payments.id, paymentId), eq(payments.status, "succeeded")))
+    .returning({ id: payments.id });
+  if (done.length === 0) return fail("That order is no longer open.");
+
+  return { ok: true, message: "Marked for refund. Send the money back." };
 }

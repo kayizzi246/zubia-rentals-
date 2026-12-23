@@ -208,8 +208,14 @@ export default async function AgentsPage({
     return s ? `/agents?${s}` : "/agents";
   }
 
+  /*
+    max-w-5xl, narrower than the listing pages on purpose. These cards
+    are four short lines of text; at 1500px they stretch into a mostly
+    empty box with the name at one end and the Call button at the
+    other. A directory is read down the page, not across it.
+  */
   return (
-    <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 py-8">
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
       <h1 className="font-display text-[22px] font-black tracking-[-0.02em] text-ink md:text-[26px]">
         Estate agents in Uganda
       </h1>
