@@ -17,18 +17,59 @@ export function addBaseTiles(map: L.Map) {
   }).addTo(map);
 
   /*
-    Drop the "Leaflet |" prefix, keep the OpenStreetMap credit.
+    The credit goes behind an "i", the way Apple Maps and Mapbox do it.
 
-    These are two different things wearing one bar. Leaflet puts its
-    own name there by default as a courtesy to itself - its licence
-    does not ask for it, and no map on the web is expected to carry
-    it. The OpenStreetMap credit is not a courtesy: the map data is
-    ODbL, and using it without attribution is a licence breach, not an
-    untidy corner. So the first half goes and the second stays, in
-    smaller, quieter type (see globals.css).
+    It cannot simply be deleted. OpenStreetMap data is ODbL and
+    attribution is a condition of using it, so a map with no credit
+    anywhere is a licence breach rather than a clean design. But
+    nothing in the licence says it has to be a bar of text printed
+    across the corner of every map: OSM's own guidance accepts the
+    credit behind a clearly marked control where space is tight, which
+    on a phone-sized map it always is.
 
-    setPrefix(false) rather than setPrefix("") - an empty string still
-    leaves Leaflet drawing the " | " separator before the credit.
+    So: the default bar goes, a 26px "i" takes its place, and pressing
+    it shows the credit as a real link to the copyright page. The same
+    credit also sits in the site footer, so it is findable without
+    pressing anything - though not on /search, which is full-bleed map
+    and has no footer at all. That page is exactly why this control has
+    to carry the credit itself rather than lean on the footer.
+
+    Built as a Leaflet control rather than an absolutely positioned
+    div, so it keeps the map's own stacking and pointer handling and
+    cannot end up under a tile or swallow a drag.
   */
-  map.attributionControl.setPrefix(false);
+  map.attributionControl.remove();
+
+  const Credit = L.Control.extend({
+    options: { position: "bottomright" as L.ControlPosition },
+
+    onAdd() {
+      const wrap = L.DomUtil.create("div", "zb-credit");
+
+      const panel = L.DomUtil.create("div", "zb-credit__panel", wrap);
+      panel.innerHTML = MAP_ATTRIBUTION;
+      panel.hidden = true;
+
+      const button = L.DomUtil.create("button", "zb-credit__btn", wrap);
+      button.type = "button";
+      button.textContent = "i";
+      button.setAttribute("aria-label", "Map data credit");
+      button.setAttribute("aria-expanded", "false");
+
+      // Without this a press on the control pans the map underneath,
+      // and a scroll over it zooms.
+      L.DomEvent.disableClickPropagation(wrap);
+      L.DomEvent.disableScrollPropagation(wrap);
+
+      L.DomEvent.on(button, "click", () => {
+        const open = panel.hidden;
+        panel.hidden = !open;
+        button.setAttribute("aria-expanded", String(open));
+      });
+
+      return wrap;
+    },
+  });
+
+  new Credit().addTo(map);
 }

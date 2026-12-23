@@ -377,29 +377,62 @@
 }
 
 /*
-  The OpenStreetMap credit, made quiet.
+  The map credit, behind an "i" (see lib/map.ts).
 
-  It cannot be removed - the map data is ODbL and attribution is a
-  condition of using it, not decoration - but nothing says how loud it
-  has to be. Leaflet ships it at near body size on an opaque white
-  slab, which on a small map is a visible chip of furniture in the
-  corner. The "Leaflet |" half of it is gone already (lib/map.ts): that
-  part was Leaflet crediting itself, which no licence asks for.
+  OpenStreetMap data is ODbL and attribution is a condition of using
+  it, so this is not decoration and cannot be deleted. What it does
+  not have to be is a bar of text across the corner of every map -
+  OSM accepts the credit behind a clearly marked control where space
+  is tight, which on a phone it always is. The same credit is also in
+  the site footer - but not on /search, which is full-bleed map and
+  has no footer, so this control stands on its own there.
 
-  What is left: smaller, lighter, on a translucent ground, still fully
-  legible and still a real link to the copyright page. Quiet, not
-  hidden - hiding it would be the breach.
+  44px of tappable area around a 26px dot: it is a real control and
+  gets a real target, like everything else on the site.
 */
-.leaflet-container .leaflet-control-attribution {
-  background: rgb(255 255 255 / 0.72);
-  color: var(--zubia-subtle, #5C6B62);
-  font-size: 10px;
-  line-height: 1.5;
-  padding: 0 5px;
-  border-radius: 4px 0 0 0;
+.zb-credit {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin: 0 !important;
 }
-.leaflet-container .leaflet-control-attribution a {
-  color: var(--zubia-subtle, #5C6B62);
+.zb-credit__btn {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  color: var(--zubia-subtle, #5c6b62);
+  /* Longhands, not the font shorthand. A font: shorthand with a
+     var() in the family slot cannot be parsed statically, and the
+     build dropped every .zb-credit rule on the floor rather than
+     just that declaration - the control rendered at 3x18px with no
+     styling at all. */
+  font-style: italic;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  cursor: pointer;
+}
+.zb-credit__btn:hover {
+  color: var(--zubia-ink, #10291f);
+}
+.zb-credit__panel {
+  max-width: 60vw;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+  color: var(--zubia-subtle, #5c6b62);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.zb-credit__panel a {
+  color: inherit;
   text-decoration: underline;
 }
 

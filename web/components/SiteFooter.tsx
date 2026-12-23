@@ -241,6 +241,28 @@ export async function SiteFooter() {
           <span className="text-[12.5px] italic text-ink">
             © <CopyrightYear /> Zubia
           </span>
+          {/*
+            Map credit, on every page.
+
+            The maps no longer print this across their own corner - it
+            is behind the ⓘ button there instead. OpenStreetMap data is
+            ODbL and attribution is a condition of using it, so it has
+            to be findable without pressing anything too. Here it is,
+            on every page that has a footer. /search has none, which is
+            why the control on the map carries the credit itself.
+          */}
+          <span className="text-[12px] text-subtle">
+            Maps{" "}
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:text-ink"
+            >
+              © OpenStreetMap
+            </a>{" "}
+            contributors
+          </span>
         </div>
       </div>
     </footer>
