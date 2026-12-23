@@ -60,6 +60,20 @@ export async function GET(
       lng: listing.lng,
       description: listing.description,
 
+      /*
+        When it was put up, as an ISO timestamp.
+
+        The app shows "listed 33 days ago" on every card, and age is the
+        one fact a renter uses to guess whether a listing is still real.
+        It is sent raw rather than as a phrase so the client can word it
+        in its own language, and so a cached response does not freeze the
+        number at whatever it was when the cache was filled.
+
+        Optional on the type, so it is null for any listing that predates
+        the column rather than a wrong date.
+      */
+      createdAt: listing.createdAt ?? null,
+
       unitType: listing.unitType ?? null,
       unitLabel: listing.unitType ? UNIT_LABELS[listing.unitType] : null,
       unitNote: listing.unitType ? UNIT_NOTES[listing.unitType] : null,

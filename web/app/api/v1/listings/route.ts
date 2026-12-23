@@ -5,7 +5,12 @@ import {
   parseFilters,
   type SearchFilters,
 } from "@/lib/search";
-import { listingMoveInTotal, listingMoveInTerms } from "@/lib/uganda";
+import {
+  listingMoveInTotal,
+  listingMoveInTerms,
+  rentVersusTypical,
+  UNIT_LABELS,
+} from "@/lib/uganda";
 import type { Listing } from "@/lib/types";
 import { intParam, ok } from "../_lib/respond";
 
@@ -31,6 +36,21 @@ import { intParam, ok } from "../_lib/respond";
  * renters actually decide on, and working it out server-side means the
  * mobile app, the website and any future client all show the same figure.
  */
+/**
+ * The same shape the detail endpoint sends.
+ *
+ * rentVersusTypical returns { low, high }, and the detail route renames
+ * those to lowUGX/highUGX before sending them. Passing its raw result
+ * through here would have given the same field two different names
+ * depending on which endpoint you asked, which is the kind of thing a
+ * client only discovers in production.
+ */
+function typicalRentPayload(listing: Listing) {
+  const t = rentVersusTypical(listing.unitType, listing.priceUGX);
+  if (!t) return null;
+  return { lowUGX: t.low, highUGX: t.high, verdict: t.verdict };
+}
+
 function toApiListing(listing: Listing) {
   const isRent = listing.type === "rent";
   const terms = listingMoveInTerms(listing);
@@ -56,14 +76,52 @@ function toApiListing(listing: Listing) {
     lng: listing.lng,
     description: listing.description,
 
+    /*
+      When it was put up, as an ISO timestamp.
+
+      The app shows "listed 33 days ago" on every card, and age is the
+      one fact a renter uses to guess whether a listing is still real.
+      It is sent raw rather than as a phrase so the client can word it
+      in its own language, and so a cached response does not freeze the
+      number at whatever it was when the cache was filled.
+
+      Optional on the type, so it is null for any listing that predates
+      the column rather than a wrong date.
+    */
+    createdAt: listing.createdAt ?? null,
+
     // Rental fields. Null on sale and land listings.
     unitType: listing.unitType ?? null,
+
+    /*
+      The unit in words, decided here rather than in each client.
+
+      The app was already asking for this field and the API was not
+      sending it, so its fallback ran on every single rental card: the
+      raw code with its underscores stripped. That put "bq" on the card
+      where the website says "Boys' quarters" - the same listing,
+      described in a way nobody outside the office would recognise.
+
+      It is the same rule the /meta endpoint serves its labels by, so
+      rewording a unit type changes the phone and the website together.
+    */
+    unitLabel: listing.unitType ? UNIT_LABELS[listing.unitType] : null,
     bathroom: listing.bathroom ?? null,
     selfContained: isRent ? listing.bathroom === "inside" : null,
     ownKitchen: listing.ownKitchen ?? null,
     water: listing.water ?? null,
     power: listing.power ?? null,
     fenced: listing.fenced ?? null,
+    /*
+      How this rent sits against what the unit type normally asks.
+
+      Only the detail endpoint computed this, so the "Good price"
+      badge the search card draws could never appear in search - the
+      one place it is useful, where somebody is comparing listings
+      against each other.
+    */
+    typicalRent: isRent ? typicalRentPayload(listing) : null,
+
     moveIn: isRent
       ? {
           advanceMonths: terms.advanceMonths,

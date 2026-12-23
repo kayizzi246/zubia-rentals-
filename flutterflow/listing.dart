@@ -10,8 +10,7 @@ import 'package:flutter/material.dart' hide RepeatMode;
 import 'dart:convert';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart'
-    show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:cached_network_image/cached_network_image.dart';
@@ -71,10 +70,19 @@ const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 
 double _ui = 1.0;
 
-bool get _isApple =>
-    !kIsWeb &&
-    (defaultTargetPlatform == TargetPlatform.iOS ||
-        defaultTargetPlatform == TargetPlatform.macOS);
+// ══════════════════════════════════════════════════════════════
+//  THE TYPEFACE
+//
+//  Geist — the same family the website loads, and the only one it
+//  loads. The app used the system font before (SF Pro on an iPhone,
+//  Roboto on Android), which meant the phone and the website were
+//  visibly different products side by side. They are one product.
+//
+//  google_fonts fetches Geist once and caches it on the device. The
+//  first launch on a cold device with no network falls back to the
+//  system font for that session — a legible fallback, not a blank
+//  screen — and picks Geist up on the next launch.
+// ══════════════════════════════════════════════════════════════
 
 double _trackingFor(double s) {
   if (s >= 24) return -0.025;
@@ -92,10 +100,9 @@ TextStyle _font(
   double height = 1.3,
 }) {
   final s = size * _ui;
-  return TextStyle(
-    fontFamily: _isApple ? (s >= 20 ? '.SF Pro Display' : '.SF Pro Text') : null,
-    fontFamilyFallback:
-        _isApple ? const ['.SF UI Display', '.SF UI Text', 'Helvetica Neue'] : null,
+  // GoogleFonts.geist returns a TextStyle with the family already set,
+  // so everything else is passed straight through to it.
+  return GoogleFonts.geist(
     fontSize: s,
     fontWeight: weight,
     color: color,
