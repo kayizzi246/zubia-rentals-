@@ -40,29 +40,29 @@ const String _apiBase = 'http://localhost:3001';
 // ═══════════════════════════════════════════════════════════════
 const Color _white = Color(0xFFFFFFFF);
 const Color _bg = Color(0xFFFFFFFF);
-const Color _ink = Color(0xFF0D1B2A);
-const Color _inkSoft = Color(0xFF2E3C4A);
-const Color _mid = Color(0xFF5A6B7C);
-const Color _light = Color(0xFF94A3B2);
-const Color _hairline = Color(0xFFE2E8F0);
-const Color _tile = Color(0xFFF7F9FB);
-const Color _brand = Color(0xFF0A58A2);
-const Color _brandDark = Color(0xFF084785);
-const Color _brandPale = Color(0xFFEAF2FB);
+const Color _ink = Color(0xFF10291F);
+const Color _inkSoft = Color(0xFF26443A);
+const Color _mid = Color(0xFF5C6B62);
+const Color _light = Color(0xFF9BA8A0);
+const Color _hairline = Color(0xFFE3E9E5);
+const Color _tile = Color(0xFFF5F8F6);
+const Color _brand = Color(0xFF1A6B4A);
+const Color _brandDark = Color(0xFF11513A);
+const Color _brandPale = Color(0xFFEDF6F1);
 
 /// The action colour, and the point of this palette.
 ///
-/// Blue carries the brand: links, trust marks, the selected filter.
+/// Green carries the brand: links, trust marks, the selected filter.
 /// Amber carries one thing only - the button you are meant to press.
 /// If it is amber it is an action; if it is not an action it is not
 /// amber. That rule is worth more than the hue.
 ///
 /// It takes ink text, never white: white on this amber measures
-/// 3.46:1 and fails. Ink on it is 5.46:1.
+/// 3.19:1 and fails. Ink on it is 4.85:1.
 const Color _action = Color(0xFFD97706);
-/// Pale blue, for marks that sit on a dark photo overlay, where the
-/// brand blue is too close to the dark behind it to read.
-const Color _sky = Color(0xFF8FC2F0);
+/// Mint, for marks that sit on a dark photo overlay, where the brand
+/// green is too close to the dark behind it to read.
+const Color _mint = Color(0xFF74CCA4);
 const Color _clay = Color(0xFFA8441F);
 const Color _clayPale = Color(0xFFFBF1EC);
 const Color _ember = Color(0xFFC0392B);
@@ -129,7 +129,7 @@ BoxDecoration _liquid({
     fill = [_white.withOpacity(0.30), _white.withOpacity(0.12)];
     rim = _white.withOpacity(0.42);
   } else {
-    fill = const [_white, Color(0xFFF1F4F7)];
+    fill = const [_white, Color(0xFFF1F5F2)];
     rim = _ink.withOpacity(0.10);
   }
   return BoxDecoration(
@@ -840,7 +840,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
                         ? Icons.favorite_rounded
                         : Icons.favorite_border_rounded,
                     onDark: true,
-                    colour: saved ? _sky : _white,
+                    colour: saved ? _mint : _white,
                     onTap: () => _SavedStore().toggle(l.id),
                   );
                 },

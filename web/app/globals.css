@@ -20,33 +20,36 @@
     heading are obviously the same colour rather than three decisions.
 
     Every pair below was measured, not judged by eye:
-      white on primary        7.17:1
-      white on primary-dark   9.34:1
-      primary on white        7.17:1
-      primary on surface      6.79:1
-      primary on primary-tint 6.35:1
-      ink on white           17.40:1
-      ink on action           5.46:1
-      subtle on white         5.48:1
-      sky on primary-dark     4.95:1
+      white on primary        6.47:1
+      white on primary-dark   9.28:1
+      primary on white        6.47:1
+      primary on surface      6.05:1
+      primary on primary-tint 5.87:1
+      ink on white           15.46:1
+      ink on action           4.85:1
+      subtle on white         5.62:1
+      mint on primary-dark    4.82:1
 
     Note the action row: amber takes ink text, not white. White on this
-    amber is 3.46:1 and fails. A button nobody can read is not a button.
+    amber is 3.19:1 and fails. A button nobody can read is not a button.
   */
-  --zubia-primary: #0a58a2;      /* Brand, links, trust marks           */
-  --zubia-primary-dark: #084785; /* Hovers, nav, deep panels            */
-  --zubia-ink: #0d1b2a;          /* Wordmark, headlines, key text       */
-  --zubia-sky: #8fc2f0;          /* Accents on the dark blue panels     */
-  --zubia-gray: #5a6b7c;         /* Taglines, secondary text            */
+  --zubia-primary: #1a6b4a;      /* Brand, links, trust marks           */
+  --zubia-primary-dark: #11513a; /* Hovers, nav, deep panels            */
+  --zubia-ink: #10291f;          /* Wordmark, headlines, key text       */
+  --zubia-mint: #74cca4;         /* Accents on the dark green panels    */
+  --zubia-gray: #5c6b62;         /* Taglines, secondary text            */
 
   /*
     The action colour, and the point of this palette.
 
-    Blue carries the brand: links, headings, trust marks. Amber carries
-    one thing only - the button you are meant to press. Before this,
-    green did all three jobs at once, and when the same colour marks a
-    heading, a link and a button, nothing on the page reads as "press
-    this".
+    Green carries the brand: links, headings, trust marks. Amber
+    carries one thing only - the button you are meant to press.
+
+    This rule outlived a round trip. The palette went green, then blue,
+    then green again, and amber survived all of it, because the problem
+    it solves is not about hue. Originally green did all three jobs at
+    once, and when the same colour marks a heading, a link and a
+    button, nothing on the page reads as "press this".
 
     So: if it is amber, it is an action. If it is not an action, it is
     not amber. That rule is worth more than the hue.
@@ -59,13 +62,14 @@
   --zubia-clay: #a8441f;
 
   /*
-    Cool greys, to sit under a blue brand. They were warm sand when the
-    brand was green; keeping them would have left every neutral area
-    looking faintly yellow against the new blue.
+    Greys with a trace of green in them, to sit under a green brand.
+    They were cool and blue-leaning for as long as the brand was; left
+    alone they make every neutral area read faintly cold next to the
+    green, which is the same mistake in the other direction.
   */
-  --zubia-subtle: #5a6b7c;
-  --zubia-surface: #f7f9fb;
-  --zubia-line: #e2e8f0;
+  --zubia-subtle: #5c6b62;
+  --zubia-surface: #f5f8f6;
+  --zubia-line: #e3e9e5;
 
   --background: #ffffff;
   --foreground: var(--zubia-ink);
@@ -85,36 +89,36 @@
   --border: var(--zubia-line);
   --input: var(--zubia-line);
   --ring: var(--zubia-primary);
-  --chart-1: #0a58a2;
-  --chart-2: #084785;
-  --chart-3: #0d1b2a;
-  --chart-4: #8fc2f0;
+  --chart-1: #1a6b4a;
+  --chart-2: #11513a;
+  --chart-3: #10291f;
+  --chart-4: #74cca4;
   --chart-5: #d97706;
   --radius: 0.75rem;
   --sidebar: var(--zubia-ink);
-  --sidebar-foreground: #d6e4f2;
+  --sidebar-foreground: #d9e9df;
   --sidebar-primary: var(--zubia-primary);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #11365c;
+  --sidebar-accent: #16402f;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1c4572;
-  --sidebar-ring: var(--zubia-sky);
+  --sidebar-border: #1d5742;
+  --sidebar-ring: var(--zubia-mint);
 }
 
 @theme {
   /*
-    One blue at three depths. "royal" and "navy" are gone: they were a
+    One green at three depths. "royal" and "navy" are gone: they were a
     second name for primary-dark and for ink, and two names for one
     colour is how a palette drifts apart.
   */
-  --color-primary-dark: #084785;
-  --color-ink: #0d1b2a;
-  /* Cool greys - keep in step with the --zubia-* values above. */
-  --color-subtle: #5a6b7c;
-  --color-surface: #f7f9fb;
-  --color-line: #e2e8f0;
-  /* Derived from the primary, for accents on the dark blue panels. */
-  --color-mint: #8fc2f0;
+  --color-primary-dark: #11513a;
+  --color-ink: #10291f;
+  /* Greens-in-the-grey - keep in step with the --zubia-* values above. */
+  --color-subtle: #5c6b62;
+  --color-surface: #f5f8f6;
+  --color-line: #e3e9e5;
+  /* Derived from the primary, for accents on the dark green panels. */
+  --color-mint: #74cca4;
 
   /*
     The action colour. Buttons and nothing else — see the note on
@@ -129,15 +133,15 @@
     mark. It is darker than 4.5:1 on white, on --color-surface and on
     the tints, so it can hold small text.
 
-    The old --color-green is gone. It sat at #2f6b4f, a shade off the
-    new primary, and two greens that close together read as one colour
-    applied inconsistently. Trust marks now use the primary itself.
+    A separate --color-green used to sit at #2f6b4f, a shade off the
+    primary, and two greens that close together read as one colour
+    applied inconsistently. It is gone; trust marks use the primary.
   */
-  --color-primary-tint: #eaf2fb;
+  --color-primary-tint: #edf6f1;
   --color-clay: #a8441f;
   --color-clay-tint: #fbf1ec;
-  /* A cool band that separates from white without going to ink. */
-  --color-sand: #eef3f8;
+  /* A soft band that separates from white without going to ink. */
+  --color-sand: #eef3ef;
 
   /* Semantic only (pending status, caution notes) - not a brand colour. */
   --color-warning: #b45309;
@@ -365,7 +369,7 @@
   transition: transform 120ms ease;
 }
 /* Featured is clay everywhere else on the site, so it is clay here too:
-   a second blue pin was indistinguishable from the default one. */
+   a second green pin was indistinguishable from the default one. */
 .zb-pin--featured {
   background: var(--zubia-clay);
 }
@@ -376,7 +380,7 @@
   was the only fill that read as "this one"; on the pale basemap a white
   pin is very nearly the map, and the selected one disappears into it.
   Ink is now the darkest thing on screen, so it separates both from the
-  tiles and from the blue and clay pins either side of it.
+  tiles and from the green and clay pins either side of it.
 */
 .zb-pin:hover,
 .zb-pin--active {

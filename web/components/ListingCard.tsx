@@ -233,14 +233,17 @@ export function ListingCard({
           /*
             Clay when saved, a wash of ink when not.
 
-            Both were left on the old green palette: the fill was
-            #1A6B4A and the unsaved wash was built from the old
-            green-black ink. Clay is the palette's supporting hue and
-            the nearest thing it has to the red heart people expect;
-            blue would have been the brand colour doing a job it does
-            nowhere else on the card.
+            Clay, not the brand colour. It is the palette's supporting
+            hue and the nearest thing it has to the red heart people
+            expect here; primary would be the brand doing a job it
+            does nowhere else on the card, and it would also collide
+            with the green "title checked" mark beside it.
+
+            The wash is the ink green at 32%, so an unsaved heart
+            reads as part of the photo's shadow rather than a second
+            colour sitting on it.
           */
-          fill={saved ? "#A8441F" : "rgba(13,27,42,0.32)"}
+          fill={saved ? "#A8441F" : "rgba(16,41,31,0.32)"}
           stroke="currentColor"
           strokeWidth="2"
           aria-hidden="true"

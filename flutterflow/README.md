@@ -366,16 +366,17 @@ five.
 
 - **Flat by default.** No shadows, no card borders. Glass only on what
   floats above the content: the tab bar, sheets, buttons over a photo.
-- **Colours** are Zubia's, matching `web/app/globals.css` — a trust blue
-  at three depths (`#0A58A2` / `#084785` / `#EAF2FB`), cool neutrals,
-  clay (`#A8441F`) as the supporting hue, ember reserved for destructive
-  actions so it keeps its meaning.
-- **Amber (`#D97706`) means action, and nothing else.** Blue carries the
-  brand — links, trust marks, the selected filter, map pins. Amber
+- **Colours** are Zubia's, matching `web/app/globals.css` — green at
+  three depths (`#1A6B4A` / `#11513A` / `#EDF6F1`), neutrals with a
+  trace of green in them, clay (`#A8441F`) as the supporting hue, ember
+  reserved for destructive actions so it keeps its meaning.
+- **Amber (`#D97706`) means action, and nothing else.** Green carries
+  the brand — links, trust marks, the selected filter, map pins. Amber
   carries only the button you are meant to press. If it is amber it is
   an action; if it is not an action it is not amber. The rule matters
-  more than the hue. Amber always takes ink text: white on it measures
-  3.46:1 and fails WCAG AA, ink on it is 5.46:1.
+  more than the hue, and it has outlived a round trip through blue and
+  back. Amber always takes ink text: white on it measures 3.19:1 and
+  fails WCAG AA, ink on it is 4.85:1.
 - **Type** carries optical tracking: the larger it is, the tighter it
   sets. SF Pro on Apple platforms, the platform default elsewhere — no
   downloaded font, which would be a tax on the first launch.

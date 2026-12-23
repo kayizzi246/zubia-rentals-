@@ -37,7 +37,7 @@ const HERO_TYPE_LABELS: Record<ListingType, string> = {
 const TILES = [
   {
     title: "Buy a home",
-    body: "Houses and apartments for sale, with the tenure and title status on every listing.",
+    body: "Tenure and title status on every listing.",
     cta: "Browse homes",
     href: "/search?type=buy",
     icon: "M4 11 12 4l8 7v9H4z M10 20v-5h4v5",
@@ -46,7 +46,7 @@ const TILES = [
   },
   {
     title: "Rent a home",
-    body: "Apartments and houses to rent, from self-contained units to family homes.",
+    body: "Self-contained units to family homes.",
     cta: "Find rentals",
     href: "/search?type=rent",
     icon: "M5 20V6h14v14 M9 10h2 M13 10h2 M9 14h2 M13 14h2",
@@ -55,7 +55,7 @@ const TILES = [
   },
   {
     title: "Sell or list",
-    body: "Owners pay per listing. Agents and developers get a monthly plan with a verified badge.",
+    body: "Pay per listing, or a monthly plan with a verified badge.",
     cta: "See plans",
     href: "/pricing",
     icon: "M4 20h16 M6 20V9l6-5 6 5v11 M12 9v6 M9 12h6",
@@ -319,7 +319,7 @@ export default async function HomePage() {
           <SectionHead
             title="Recommended."
             accent="Start here."
-            blurb="A mix of hand-picked places, rentals, homes for sale and land - every card shows the tenure and what it really costs to move in."
+            blurb="Tenure and real move-in cost on every card."
             action={{ href: "/search", label: "Browse everything" }}
           />
           <FeaturedCarousel listings={recommended} label="Recommended listings" />
@@ -329,9 +329,9 @@ export default async function HomePage() {
       {affordable.length > 0 && (
         <section className="mx-auto max-w-[1500px] px-4 pt-10 md:pt-12">
           <SectionHead
-            title="Rentals on a budget."
+            title="On a budget."
             accent="Cheapest first."
-            blurb="Sorted by monthly rent, lowest first, with the full move-in cost on every card."
+            blurb="Lowest rent first, move-in cost included."
             action={{ href: "/search?type=rent", label: "All rentals" }}
           />
           <FeaturedCarousel listings={affordable} label="Rentals on a budget" />
@@ -343,7 +343,7 @@ export default async function HomePage() {
           <SectionHead
             title="Title checked."
             accent="Papers in order."
-            blurb="We searched the title at the land registry for each of these - rentals, homes and land alike."
+            blurb="Each title searched at the land registry."
             action={{ href: "/search?title=1", label: "All title-checked" }}
           />
           <FeaturedCarousel listings={checked} label="Title checked listings" />

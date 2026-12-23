@@ -208,11 +208,11 @@ const String _apiBase = 'http://localhost:3001';
 //  rules instead of boxes, bold section headings, generous air, one
 //  accent colour. Nothing frosted; the tab bar floats on a soft lift.
 //
-//  Blue brand, amber for actions, taken value for value from
+//  Green brand, amber for actions, taken value for value from
 //  web/app/globals.css so the phone and the website stay one product.
 //
 //  The rule matters more than the hue: if it is amber it is an action;
-//  if it is not an action it is not amber. Blue carries links, trust
+//  if it is not an action it is not amber. Green carries links, trust
 //  marks and the selected filter. Clay stays muted for the move-in
 //  cost, so it never competes with the amber.
 // ═══════════════════════════════════════════════════════════════
@@ -220,37 +220,37 @@ const Color _white = Color(0xFFFFFFFF);
 const Color _bg = Color(0xFFFFFFFF);
 
 /// Headings and prices.
-const Color _ink = Color(0xFF0D1B2A);
+const Color _ink = Color(0xFF10291F);
 
 /// Body copy and the facts line.
-const Color _body = Color(0xFF2E3C4A);
+const Color _body = Color(0xFF26443A);
 
 /// Captions, addresses, anything secondary.
-const Color _mid = Color(0xFF5A6B7C);
+const Color _mid = Color(0xFF5C6B62);
 
 /// Placeholders and disabled glyphs. Never load-bearing.
-const Color _light = Color(0xFF94A3B2);
+const Color _light = Color(0xFF9BA8A0);
 
 /// The hairline. Does the work a card border used to.
-const Color _line = Color(0xFFE2E8F0);
+const Color _line = Color(0xFFE3E9E5);
 
 /// The thick grey band that separates one block of content from the
 /// next, instead of a card edge round each.
-const Color _band = Color(0xFFEEF3F8);
+const Color _band = Color(0xFFEEF3EF);
 
-const Color _tile = Color(0xFFF7F9FB);
-const Color _brand = Color(0xFF0A58A2);
-const Color _brandPale = Color(0xFFEAF2FB);
+const Color _tile = Color(0xFFF5F8F6);
+const Color _brand = Color(0xFF1A6B4A);
+const Color _brandPale = Color(0xFFEDF6F1);
 
 /// The action colour, and the point of this palette.
 ///
-/// Blue carries the brand: links, trust marks, the selected filter.
+/// Green carries the brand: links, trust marks, the selected filter.
 /// Amber carries one thing only - the button you are meant to press.
 /// If it is amber it is an action; if it is not an action it is not
 /// amber. That rule is worth more than the hue.
 ///
 /// It takes ink text, never white: white on this amber measures
-/// 3.46:1 and fails. Ink on it is 5.46:1.
+/// 3.19:1 and fails. Ink on it is 4.85:1.
 const Color _action = Color(0xFFD97706);
 const Color _clay = Color(0xFFA8441F);
 const Color _clayPale = Color(0xFFFBF1EC);
@@ -454,7 +454,7 @@ class _CircleBtn extends StatelessWidget {
       );
 }
 
-/// A selectable pill. Flat, not glass: pale blue with a blue rule
+/// A selectable pill. Flat, not glass: pale green with a green rule
 /// when on, white with a hairline when off.
 class _Chip extends StatelessWidget {
   const _Chip({
@@ -2509,7 +2509,7 @@ class _MapPin extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
               decoration: BoxDecoration(
                 /*
-                  Brand blue, matching .zb-pin on the website.
+                  Brand green, matching .zb-pin on the website.
 
                   A pin looks like an action, but it is the same object
                   on both surfaces, so it takes the same colour on both.
@@ -2520,7 +2520,7 @@ class _MapPin extends StatelessWidget {
                   fill that read as "this one", and on the pale basemap
                   a white pin is very nearly the map. Ink is now the
                   darkest thing on screen, so it separates from the
-                  tiles and from the blue pins either side of it.
+                  tiles and from the green pins either side of it.
 
                   The fill does not have to out-contrast the basemap --
                   the white border and the drop shadow do that work.
@@ -2663,7 +2663,7 @@ class _PriceHistogram extends StatelessWidget {
                   // the row reads as a range rather than as gaps.
                   height: (counts[i] / peak * 52).clamp(3.0, 52.0),
                   decoration: BoxDecoration(
-                    // Bars inside the chosen range are blue, the rest
+                    // Bars inside the chosen range are green, the rest
                     // grey, so the slider and the shape agree at a
                     // glance.
                     color: _inRange(i) ? _brand : _line,
