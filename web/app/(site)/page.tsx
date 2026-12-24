@@ -235,7 +235,7 @@ export default async function HomePage() {
           className="absolute inset-0 -z-10 bg-gradient-to-r from-ink/60 via-ink/20 to-transparent"
         />
 
-        <div className="mx-auto flex min-h-[540px] max-w-[1500px] flex-col justify-end px-4 pb-10 pt-28 sm:min-h-[580px] sm:px-6 md:min-h-[640px] md:pb-14 lg:px-8">
+        <div className="mx-auto flex min-h-[420px] max-w-[1500px] flex-col justify-end px-4 pb-9 pt-24 sm:min-h-[450px] sm:px-6 md:min-h-[500px] md:pb-12 lg:px-8">
           <p className="mb-3 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-white/80">
             <ShieldCheck className="size-4 text-mint" aria-hidden="true" />
             Uganda&rsquo;s property marketplace
