@@ -187,7 +187,7 @@ export default async function HomePage() {
     .slice(0, RAIL_SIZE);
 
   return (
-    <main className="flex-1 bg-white">
+    <main className="flex-1 bg-surface">
       {/*
         Hero as a full-bleed photograph, the way every big property brand
         opens — a real place behind the search, not a flat panel.
@@ -235,7 +235,7 @@ export default async function HomePage() {
           className="absolute inset-0 -z-10 bg-gradient-to-r from-ink/60 via-ink/20 to-transparent"
         />
 
-        <div className="mx-auto flex min-h-[420px] max-w-[1500px] flex-col justify-end px-4 pb-9 pt-24 sm:min-h-[450px] sm:px-6 md:min-h-[500px] md:pb-12 lg:px-8">
+        <div className="mx-auto flex min-h-[340px] max-w-[1500px] flex-col justify-end px-4 pb-8 pt-16 sm:min-h-[360px] sm:px-6 md:min-h-[410px] md:pb-10 lg:px-8">
           <p className="mb-3 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-white/80">
             <ShieldCheck className="size-4 text-mint" aria-hidden="true" />
             Uganda&rsquo;s property marketplace
@@ -329,7 +329,7 @@ export default async function HomePage() {
         stop working.
       */}
       {recommended.length > 0 && (
-        <section className="mx-auto max-w-[1500px] px-4 pt-12 sm:px-6 md:pt-14 lg:px-8">
+        <section className="mx-auto max-w-[1500px] px-4 pt-8 sm:px-6 md:pt-10 lg:px-8">
           <SectionHead
             title="Recommended"
             action={{ href: "/search", label: "Browse everything" }}
@@ -339,7 +339,7 @@ export default async function HomePage() {
       )}
 
       {affordable.length > 0 && (
-        <section className="mx-auto max-w-[1500px] px-4 pt-12 sm:px-6 md:pt-14 lg:px-8">
+        <section className="mx-auto max-w-[1500px] px-4 pt-8 sm:px-6 md:pt-10 lg:px-8">
           <SectionHead
             title="Cheapest rentals"
             action={{ href: "/search?type=rent", label: "All rentals" }}
@@ -349,7 +349,7 @@ export default async function HomePage() {
       )}
 
       {checked.length > 0 && (
-        <section className="mx-auto max-w-[1500px] px-4 pt-12 sm:px-6 md:pt-14 lg:px-8">
+        <section className="mx-auto max-w-[1500px] px-4 pt-8 sm:px-6 md:pt-10 lg:px-8">
           <SectionHead
             title="Title checked"
             action={{ href: "/search?title=1", label: "All title-checked" }}
@@ -370,7 +370,7 @@ export default async function HomePage() {
         zoom-and-lift the listing cards carry. The frosted icon chip
         does the apart-coding the tint band used to.
       */}
-      <section className="mx-auto max-w-[1500px] px-4 pb-16 pt-12 sm:px-6 md:pb-20 md:pt-14 lg:px-8">
+      <section className="mx-auto max-w-[1500px] px-4 pb-14 pt-8 sm:px-6 md:pb-16 md:pt-10 lg:px-8">
         <SectionHead
           title="Buy, rent"
           accent="or list."
