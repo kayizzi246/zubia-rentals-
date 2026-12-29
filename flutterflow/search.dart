@@ -9,8 +9,10 @@ import 'package:flutter/material.dart' hide RepeatMode;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:cached_network_image/cached_network_image.dart';
@@ -257,7 +259,7 @@ const Color _clay = Color(0xFFA8441F);
 const Color _clayPale = Color(0xFFFBF1EC);
 
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
-const double _tabBarHeight = 58;
+const double _tabBarHeight = 64;
 
 double _ui = 1.0;
 
@@ -349,6 +351,17 @@ TextStyle _txt(double size,
 const List<BoxShadow> _lift = [
   BoxShadow(color: Color(0x1A0E1C16), blurRadius: 18, offset: Offset(0, 4)),
   BoxShadow(color: Color(0x0D0E1C16), blurRadius: 3, offset: Offset(0, 1)),
+];
+
+/// A card's lift: a tight edge and a wide soft drop, the pair the
+/// website's cards use.
+const List<BoxShadow> _cardLift = [
+  BoxShadow(color: Color(0x14102A1F), blurRadius: 2, offset: Offset(0, 1)),
+  BoxShadow(
+      color: Color(0x24102A1F),
+      blurRadius: 20,
+      spreadRadius: -8,
+      offset: Offset(0, 8)),
 ];
 
 // ═══════════════════════════════════════════════════════════════
@@ -551,6 +564,106 @@ class _Chip extends StatelessWidget {
       );
 }
 
+/// A card's photos, swiped in place.
+///
+/// The cards used to draw a row of dots over one still photo, which
+/// promised a swipe that did nothing. Shared by Search and Saved; each
+/// file carries its own copy because FlutterFlow compiles every custom
+/// widget alone.
+class _PhotoStrip extends StatefulWidget {
+  const _PhotoStrip({required this.photos});
+
+  final List<String> photos;
+
+  @override
+  State<_PhotoStrip> createState() => _PhotoStripState();
+}
+
+class _PhotoStripState extends State<_PhotoStrip> {
+  int _at = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final photos = widget.photos;
+    const blank = ColoredBox(
+      color: _tile,
+      child: Icon(Icons.image_not_supported_outlined, color: _light, size: 28),
+    );
+    if (photos.isEmpty) return blank;
+
+    final dots = photos.length > 5 ? 5 : photos.length;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Mouse as well as touch, or the swipe is dead in a browser
+        // preview.
+        ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context)
+              .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+          child: PageView.builder(
+            itemCount: photos.length,
+            onPageChanged: (i) => setState(() => _at = i),
+            itemBuilder: (_, i) => CachedNetworkImage(
+              imageUrl: photos[i],
+              fit: BoxFit.cover,
+              memCacheWidth: 900,
+              placeholder: (_, __) => const ColoredBox(color: _tile),
+              errorWidget: (_, __, ___) => blank,
+            ),
+          ),
+        ),
+        if (photos.length > 1) ...[
+          // White dots vanish on a white wall without this.
+          const Align(
+            alignment: Alignment.bottomCenter,
+            child: IgnorePointer(
+              child: SizedBox(
+                height: 48,
+                width: double.infinity,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x00000000), Color(0x59000000)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 11,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < dots; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: i == _at.clamp(0, dots - 1) ? 16 : 6,
+                      height: 6,
+                      margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                      decoration: BoxDecoration(
+                        color: i == _at.clamp(0, dots - 1)
+                            ? _white
+                            : _white.withOpacity(0.6),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 /// A bold section heading.
 class _SectionHead extends StatelessWidget {
   const _SectionHead(this.title);
@@ -641,6 +754,10 @@ Future<Map<String, dynamic>> _apiGet(
 }
 
 String _shortUgx(int amount) {
+  if (amount >= 1000000000) {
+    final b = (amount / 1000000000).toStringAsFixed(2);
+    return '${b.replaceFirst(RegExp(r'\.?0+$'), '')}B';
+  }
   if (amount >= 1000000) {
     final m = amount / 1000000;
     final t = m >= 100 || m == m.roundToDouble()
@@ -739,7 +856,7 @@ class _Listing {
       if (bedrooms != null) '$bedrooms bds',
       if (bathrooms != null) '$bathrooms ba',
       '$sizeDecimals decimals',
-      type == 'land' ? 'Land for sale' : 'House for sale',
+      type == 'land' ? 'Land for sale' : 'For sale',
     ].join('  |  ');
   }
 
@@ -844,6 +961,13 @@ class _Meta {
       };
 
   List<int> get moveInSteps => _ints('moveInSteps');
+
+  /// (value, label) pairs. The first is what the server does unasked.
+  List<(String, String)> sortsFor(String type) =>
+      (((json['sorts'] as Map<String, dynamic>?)?[type] as List?) ?? const [])
+          .cast<Map<String, dynamic>>()
+          .map((s) => ('${s['value']}', '${s['label']}'))
+          .toList(growable: false);
 }
 
 /// The search filters.
@@ -863,6 +987,7 @@ class _Filters {
     this.unit,
     this.selfContained = false,
     this.maxMoveIn,
+    this.sort,
   });
 
   final String type;
@@ -881,6 +1006,10 @@ class _Filters {
   /// trip across town.
   final int? maxMoveIn;
 
+  /// Null for the server's own order. Not a filter: it hides nothing, so
+  /// it is left out of the badge and the chips.
+  final String? sort;
+
   _Filters copyWith({
     String? type,
     String? q,
@@ -892,6 +1021,7 @@ class _Filters {
     String? unit,
     bool? selfContained,
     int? maxMoveIn,
+    String? sort,
     // Dart cannot tell copyWith(x: null) from copyWith(), so each
     // nullable field needs an explicit way to be cleared.
     bool clearMinPrice = false,
@@ -911,6 +1041,7 @@ class _Filters {
         unit: clearUnit ? null : (unit ?? this.unit),
         selfContained: selfContained ?? this.selfContained,
         maxMoveIn: clearMaxMoveIn ? null : (maxMoveIn ?? this.maxMoveIn),
+        sort: sort ?? this.sort,
       );
 
   Map<String, String> toQuery() {
@@ -925,12 +1056,13 @@ class _Filters {
     if (unit != null) p['unit'] = unit!;
     if (selfContained) p['sc'] = '1';
     if (maxMoveIn != null) p['movein'] = '$maxMoveIn';
+    if (sort != null) p['sort'] = sort!;
     return p;
   }
 
   /// How many filters are set beyond the listing type. Drives the badge
   /// on the filter button.
-  int get activeCount => toQuery().length - 1;
+  int get activeCount => toQuery().length - 1 - (sort == null ? 0 : 1);
 
   /// The applied filters as removable chips, in the order someone would
   /// read them. Each carries the edit that takes it off again.
@@ -1079,12 +1211,15 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
 
   /// The sheet's resting positions.
   static const double _sheetLow = 0.28;
-  static const double _sheetMid = 0.55;
-  static const double _sheetHigh = 0.94;
+  static const double _sheetMid = 0.6;
+
+  /// Set in build: as high as the controls above it allow, so the count
+  /// and the sort are never underneath them.
+  double _sheetHigh = 0.8;
 
   /// Past this the map is effectively gone, so the page stops being a
   /// map with a list on it and becomes a list.
-  static const double _listMode = 0.85;
+  double get _listMode => _sheetHigh - 0.04;
 
   /// Set once the map is built, so a result set that arrives first does
   /// not try to move a map that is not there yet.
@@ -1100,6 +1235,13 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   int _total = 0;
   bool _loading = true;
   String? _error;
+
+  bool _hasMore = false;
+  bool _loadingMore = false;
+
+  /// Counts searches, so a slow answer to an old one cannot overwrite
+  /// the answer to the one on screen.
+  int _search = 0;
 
   /// True when Search was pushed on top of another page, false when it
   /// is the Search tab. Decides whether there is a back button and
@@ -1155,20 +1297,42 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
 
   /// Puts the map over whatever the search just returned.
   ///
-  /// The centre is the average of the pins rather than a fitted
-  /// bounding box: one listing 200km away would otherwise zoom the map
-  /// out until every pin in Kampala sat on top of the others.
+  /// The middle pin rather than the average, and a zoom that fits the
+  /// nearest half rather than all of them: one listing 200km
+  /// away would otherwise pile every pin in Kampala on top of the others.
+  ///
+  /// Placed in the strip of map that is actually showing, above the
+  /// sheet, instead of behind it.
   void _recentre() {
     if (!_mapReady) return;
     final pts = _listings.map((l) => l.point).whereType<ll.LatLng>().toList();
     if (pts.isEmpty) return;
 
-    var lat = 0.0, lng = 0.0;
-    for (final p in pts) {
-      lat += p.latitude;
-      lng += p.longitude;
+    final lats = pts.map((p) => p.latitude).toList()..sort();
+    final lngs = pts.map((p) => p.longitude).toList()..sort();
+    final mid = ll.LatLng(lats[lats.length ~/ 2], lngs[lngs.length ~/ 2]);
+
+    double reach(Iterable<double> away) {
+      final d = away.map((v) => v.abs()).toList()..sort();
+      return d[((d.length - 1) * 0.5).round()];
     }
-    _map.move(ll.LatLng(lat / pts.length, lng / pts.length), pts.length == 1 ? 15 : 12);
+
+    final size = MediaQuery.sizeOf(context);
+    final top = MediaQuery.of(context).padding.top + 122;
+    final shown = size.height * (1 - _sheetMid) - top;
+    double fit(double px, double degrees) => degrees < 0.0005
+        ? 15
+        : math.log(px * 360 / (256 * degrees)) / math.ln2;
+    final zoom = math
+        .min(
+          fit(size.width / 2 - 36, reach(lngs.map((v) => v - mid.longitude))),
+          fit(shown / 2, reach(lats.map((v) => v - mid.latitude))),
+        )
+        .clamp(9.0, 15.0)
+        .floorToDouble();
+
+    _map.move(mid, zoom,
+        offset: Offset(0, top + shown / 2 - size.height / 2));
   }
 
   /// Nothing waits on this: the filter sheet simply has fewer options
@@ -1183,28 +1347,30 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   }
 
   Future<void> _load() async {
+    final search = ++_search;
     setState(() {
       _loading = true;
       _error = null;
+      _selected = null;
+      _loadingMore = false;
     });
 
     try {
       final data = await _apiGet('/api/v1/listings', {
         ..._filters.toQuery(),
-        'limit': '40',
+        'limit': '30',
         'offset': '0',
       });
-      if (!mounted) return;
+      if (!mounted || search != _search) return;
       setState(() {
-        _listings = ((data['listings'] as List?) ?? const [])
-            .map((j) => _Listing(j as Map<String, dynamic>))
-            .toList(growable: false);
+        _listings = _read(data);
         _total = (data['total'] as num?)?.toInt() ?? 0;
+        _hasMore = data['hasMore'] as bool? ?? false;
         _loading = false;
       });
       _recentre();
     } on _ApiError catch (e) {
-      if (!mounted) return;
+      if (!mounted || search != _search) return;
       setState(() {
         _error = e.message;
         _loading = false;
@@ -1212,8 +1378,39 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
     }
   }
 
+  List<_Listing> _read(Map<String, dynamic> data) =>
+      ((data['listings'] as List?) ?? const [])
+          .map((j) => _Listing(j as Map<String, dynamic>))
+          .toList(growable: false);
+
+  /// The next page. The list used to stop dead at forty, however many
+  /// the count above it promised.
+  Future<void> _loadMore() async {
+    if (_loadingMore || !_hasMore) return;
+    final search = _search;
+    setState(() => _loadingMore = true);
+    try {
+      final data = await _apiGet('/api/v1/listings', {
+        ..._filters.toQuery(),
+        'limit': '30',
+        'offset': '${_listings.length}',
+      });
+      if (!mounted || search != _search) return;
+      final next = _read(data);
+      setState(() {
+        _listings = [..._listings, ...next];
+        _hasMore = next.isNotEmpty && (data['hasMore'] as bool? ?? false);
+        _loadingMore = false;
+      });
+    } on _ApiError {
+      if (mounted && search == _search) setState(() => _loadingMore = false);
+    }
+  }
+
   void _apply(_Filters next) {
     _filters = next;
+    // Clearing a chip has to clear the box it came from as well.
+    if (_query.text.trim() != next.q) _query.text = next.q;
     _load();
   }
 
@@ -1266,6 +1463,10 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     _ui = (mq.size.width / 390).clamp(0.86, 1.08);
+
+    final controls =
+        mq.padding.top + 68 + 54 + (_chips.isEmpty ? 0 : 46);
+    _sheetHigh = (1 - controls / mq.size.height).clamp(0.6, 0.94);
 
     return MediaQuery(
       data: mq.copyWith(
@@ -1344,7 +1545,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                     minChildSize: _sheetLow,
                     maxChildSize: _sheetHigh,
                     snap: true,
-                    snapSizes: const [_sheetLow, _sheetMid, _sheetHigh],
+                    snapSizes: [_sheetLow, _sheetMid, _sheetHigh],
                     builder: (context, controller) =>
                         _sheet(controller, mq.padding.bottom),
                   ),
@@ -1378,7 +1579,8 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                       child: Column(
                         children: [
                           _searchBar(mq.padding.top),
-                          if (_filters.chips.isNotEmpty) _chipRow(),
+                          _typeBar(),
+                          if (_chips.isNotEmpty) _chipRow(),
                         ],
                       ),
                     ),
@@ -1411,9 +1613,9 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
 
                   if (!_pushed)
                     Positioned(
-                      left: 16,
-                      right: 16,
-                      bottom: mq.padding.bottom + 10,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
                       child: _tabBar(),
                     ),
                 ],
@@ -1652,7 +1854,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
         // only that hairline - which is the first thing to disappear
         // on a cheap screen outdoors.
         color: _tile,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         boxShadow: [
           BoxShadow(color: Color(0x1F0E1C16), blurRadius: 20, offset: Offset(0, -4)),
         ],
@@ -1662,30 +1864,262 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
     );
   }
 
-  /// The grabber and the count, as the first item of the list, so the
-  /// whole sheet scrolls as one piece.
-  Widget _sheetHead() => Column(
-        children: [
-          Container(
-            width: 38,
-            height: 4,
-            margin: const EdgeInsets.only(top: 8, bottom: 10),
-            decoration: BoxDecoration(
-              color: _line,
-              borderRadius: BorderRadius.circular(2),
+  /// The count and the sort stay put while the list moves under them.
+  Widget _pinnedHead() => SliverPersistentHeader(
+        pinned: true,
+        delegate: _HeadDelegate(
+          height: 70,
+          child: ColoredBox(
+            color: _tile,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: _padH),
+              child: _sheetHead(),
             ),
           ),
-          Text(
-            _loading
-                ? 'Searching…'
-                : '$_total ${_filters.type == 'rent' ? 'rentals' : 'listings'} available',
-            style: _title(17),
-          ),
-          const SizedBox(height: 14),
-        ],
+        ),
       );
 
+  /// One tap for the things people filter by most, each only where it
+  /// means something. The full set is behind the filter button.
+  Widget _quickRow() {
+    final f = _filters;
+    final rent = f.type == 'rent';
+    final cap = rent ? 500000 : 100000000;
+    final quick = <(String, bool, _Filters)>[
+      (
+        'Under ${_shortUgx(cap)}',
+        f.maxPrice == cap,
+        f.maxPrice == cap
+            ? f.copyWith(clearMaxPrice: true)
+            : f.copyWith(maxPrice: cap, clearMinPrice: true),
+      ),
+      if (rent)
+        (
+          'Self-contained',
+          f.selfContained,
+          f.copyWith(selfContained: !f.selfContained),
+        ),
+      if (rent)
+        (
+          'Move in under 1M',
+          f.maxMoveIn == 1000000,
+          f.maxMoveIn == 1000000
+              ? f.copyWith(clearMaxMoveIn: true)
+              : f.copyWith(maxMoveIn: 1000000),
+        ),
+      if (f.type == 'buy')
+        (
+          '3+ bedrooms',
+          f.beds == 3,
+          f.beds == 3 ? f.copyWith(clearBeds: true) : f.copyWith(beds: 3),
+        ),
+      (
+        'Title checked',
+        f.titleChecked,
+        f.copyWith(titleChecked: !f.titleChecked),
+      ),
+    ];
+
+    return SizedBox(
+      height: 40,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        padding: EdgeInsets.symmetric(horizontal: _padH),
+        itemCount: quick.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (_, i) => _Chip(
+          label: quick[i].$1,
+          selected: quick[i].$2,
+          onTap: () => _apply(quick[i].$3),
+        ),
+      ),
+    );
+  }
+
+  /// The grabber, the count and the sort.
+  Widget _sheetHead() {
+    final sorts = _Meta.current?.sortsFor(_filters.type) ?? const [];
+    final noun = switch (_filters.type) {
+      'buy' => _total == 1 ? 'home for sale' : 'homes for sale',
+      'land' => _total == 1 ? 'plot for sale' : 'plots for sale',
+      _ => _total == 1 ? 'place to rent' : 'places to rent',
+    };
+
+    return Column(
+      children: [
+        Container(
+          width: 40,
+          height: 5,
+          margin: const EdgeInsets.only(top: 9, bottom: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFC3D0C5),
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        // One height with the Sort button or without it, or the count
+        // jumps when the results land.
+        SizedBox(
+          height: 40,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _loading
+                      ? 'Searching…'
+                      : _error != null
+                          ? 'Search'
+                          : '$_total $noun',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _title(19, weight: FontWeight.w800),
+                ),
+              ),
+              if (sorts.isNotEmpty && _total > 1)
+                _Press(
+                  onTap: () => _openSort(sorts),
+                  child: Container(
+                    height: 40,
+                    padding: const EdgeInsets.only(left: 14, right: 10),
+                    decoration: BoxDecoration(
+                      color: _white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: _line),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.swap_vert_rounded,
+                            size: 18, color: _brand),
+                        const SizedBox(width: 5),
+                        Text('Sort',
+                            style: _txt(14,
+                                weight: FontWeight.w700, color: _brand)),
+                        const SizedBox(width: 4),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 2),
+      ],
+    );
+  }
+
+  /// The orders the server offers for this type, in its own words.
+  Future<void> _openSort(List<(String, String)> sorts) async {
+    final current = _filters.sort ?? sorts.first.$1;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: _white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheet) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
+              child:
+                  Text('Sort by', style: _title(20, weight: FontWeight.w800)),
+            ),
+            for (final (value, label) in sorts)
+              _Press(
+                scale: 0.99,
+                onTap: () => Navigator.of(sheet).pop(value),
+                child: Container(
+                  height: 54,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(label,
+                            style: _txt(16,
+                                weight: value == current
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: value == current ? _brand : _ink)),
+                      ),
+                      if (value == current)
+                        const Icon(Icons.check_rounded,
+                            size: 22, color: _brand),
+                    ],
+                  ),
+                ),
+              ),
+            const SizedBox(height: 10),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && picked != current) {
+      _apply(_filters.copyWith(sort: picked));
+    }
+  }
+
   // --- Search bar --------------------------------------------------------
+
+  /// Rent, Buy or Land.
+  ///
+  /// The app had no way to change this. It opened on rentals and every
+  /// house and plot for sale - half the listings - could not be reached
+  /// from anywhere in it. It is the first question a visitor has, so it
+  /// sits directly under the search field and never hides in a sheet.
+  Widget _typeBar() => Padding(
+        padding: EdgeInsets.fromLTRB(_padH, 0, _padH, 10),
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: _white,
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: _lift,
+          ),
+          child: Row(
+            children: [
+              _typeTab('rent', 'Rent'),
+              _typeTab('buy', 'Buy'),
+              _typeTab('land', 'Land'),
+            ],
+          ),
+        ),
+      );
+
+  Widget _typeTab(String type, String label) {
+    final on = _filters.type == type;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: on,
+        child: _Press(
+          onTap: on ? null : () => _setType(type),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: _ease,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? _brand : _white,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Text(label,
+                style: _txt(14.5,
+                    weight: FontWeight.w700, color: on ? _white : _body)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Keeps the place, drops the rest: a rent budget means nothing
+  /// against the price of a house.
+  void _setType(String type) {
+    ZubiaSearch.openType = type;
+    _apply(_Filters(type: type, q: _filters.q, district: _filters.district));
+  }
 
   /// A floating white bar, the way every property app opens: one field,
   /// one filter button, nothing else competing.
@@ -1731,18 +2165,28 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                       ),
                     ),
                   ),
-                  if (_query.text.isNotEmpty)
-                    _Press(
-                      scale: 0.85,
-                      onTap: () {
-                        _query.clear();
-                        _apply(_filters.copyWith(q: ''));
-                      },
-                      child: const Padding(
-                        padding: EdgeInsets.all(7),
-                        child: Icon(Icons.close_rounded, size: 18, color: _mid),
-                      ),
-                    ),
+                  // Listens to the field, so the X is there from the first
+                  // letter rather than from the next search.
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _query,
+                    builder: (_, value, __) => value.text.isEmpty
+                        ? const SizedBox.shrink()
+                        : _Press(
+                            scale: 0.85,
+                            onTap: () {
+                              _query.clear();
+                              if (_filters.q.isNotEmpty) {
+                                _apply(_filters.copyWith(q: ''));
+                              }
+                            },
+                            child: const SizedBox(
+                              width: 40,
+                              height: 48,
+                              child: Icon(Icons.cancel_rounded,
+                                  size: 20, color: _light),
+                            ),
+                          ),
+                  ),
                 ],
               ),
             ),
@@ -1795,6 +2239,20 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   }
 
   /// The applied filters, each removable with one tap.
+  /// The filters that need a chip over the map: all but the ones the
+  /// quick row in the sheet is already showing as switched on.
+  List<(String, _Filters)> get _chips {
+    final rent = _filters.type == 'rent';
+    final quick = {
+      'Up to ${_shortUgx(rent ? 500000 : 100000000)}',
+      'Title checked',
+      if (rent) 'Self-contained',
+      if (rent) 'Move in ≤ 1M',
+      if (_filters.type == 'buy') '3+ bd',
+    };
+    return _filters.chips.where((c) => !quick.contains(c.$1)).toList();
+  }
+
   Widget _chipRow() => SizedBox(
         height: 46,
         child: ListView(
@@ -1802,7 +2260,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
           physics: const BouncingScrollPhysics(),
           padding: EdgeInsets.fromLTRB(_padH, 0, _padH, 8),
           children: [
-            for (final c in _filters.chips) ...[
+            for (final c in _chips) ...[
               _Chip(
                 label: c.$1,
                 selected: true,
@@ -1823,85 +2281,119 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   // --- Results -----------------------------------------------------------
 
   Widget _results(ScrollController controller, double safeBottom) {
-    final bottom = _pushed ? safeBottom + 28 : safeBottom + _tabBarHeight + 28;
+    final bottom = safeBottom + (_pushed ? 28 : _tabBarHeight + 24);
     final cardW = MediaQuery.sizeOf(context).width - _padH * 2;
+
+    final List<Widget> items;
+    if (_loading) {
+      items = [
+        for (var i = 0; i < 3; i++)
+          Container(
+            decoration: BoxDecoration(
+              color: _white,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Skeleton(cardW, cardW / 1.6, radius: 0),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 16, 16, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _Skeleton(150, 20, radius: 6),
+                      SizedBox(height: 10),
+                      _Skeleton(210, 13, radius: 5),
+                      SizedBox(height: 8),
+                      _Skeleton(170, 13, radius: 5),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ];
+    } else if (_error != null) {
+      items = [
+        _state(
+          icon: Icons.cloud_off_rounded,
+          iconBg: _clayPale,
+          iconColor: _clay,
+          title: "Couldn't load that",
+          body: _error!,
+          action: 'Try again',
+          onAction: _load,
+        ),
+      ];
+    } else if (_listings.isEmpty) {
+      items = [
+        _state(
+          icon: Icons.search_off_rounded,
+          iconBg: _brandPale,
+          iconColor: _brand,
+          title: 'No matches yet',
+          body: 'Try a higher budget, a different room type, or a nearby area.',
+          action: _filters.activeCount > 0 ? 'Clear filters' : null,
+          onAction: _filters.activeCount > 0
+              ? () => _apply(_Filters(type: _filters.type))
+              : null,
+        ),
+      ];
+    } else {
+      items = const [];
+    }
+
+    final count =
+        items.isEmpty ? _listings.length + (_hasMore ? 1 : 0) : items.length;
 
     // The sheet's own controller has to drive whatever scrolls inside
     // it, or dragging the list will not drag the sheet.
-    if (_loading) {
-      return ListView.separated(
-        controller: controller,
-        padding: EdgeInsets.fromLTRB(_padH, 0, _padH, bottom),
-        itemCount: 4,
-        separatorBuilder: (_, __) => const SizedBox(height: 14),
-        itemBuilder: (_, i) {
-          if (i == 0) return _sheetHead();
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _Skeleton(cardW, cardW / 1.6, radius: 12),
-              const SizedBox(height: 12),
-              const _Skeleton(150, 20, radius: 6),
-              const SizedBox(height: 9),
-              const _Skeleton(210, 13, radius: 5),
-              const SizedBox(height: 7),
-              const _Skeleton(170, 13, radius: 5),
-            ],
-          );
-        },
-      );
-    }
-
-    if (_error != null) {
-      return ListView(
-        controller: controller,
-        padding: EdgeInsets.only(bottom: bottom),
-        children: [
-          _sheetHead(),
-          _state(
-            icon: Icons.cloud_off_rounded,
-            iconBg: _clayPale,
-            iconColor: _clay,
-            title: "Couldn't load that",
-            body: _error!,
-            action: 'Try again',
-            onAction: _load,
-          ),
-        ],
-      );
-    }
-
-    if (_listings.isEmpty) {
-      return ListView(
-        controller: controller,
-        padding: EdgeInsets.only(bottom: bottom),
-        children: [
-          _sheetHead(),
-          _state(
-            icon: Icons.search_off_rounded,
-            iconBg: _brandPale,
-            iconColor: _brand,
-            title: 'No matches yet',
-            body:
-                'Try a higher budget, a different room type, or a nearby area.',
-            action: _filters.activeCount > 0 ? 'Clear filters' : null,
-            onAction: _filters.activeCount > 0
-                ? () => _apply(_Filters(type: _filters.type))
-                : null,
-          ),
-        ],
-      );
-    }
-
-    return ListView.separated(
+    return CustomScrollView(
       controller: controller,
-      padding: EdgeInsets.fromLTRB(_padH, 0, _padH, bottom),
-      itemCount: _listings.length + 1,
-      separatorBuilder: (_, __) => const SizedBox(height: 14),
-      itemBuilder: (_, i) =>
-          i == 0 ? _sheetHead() : _card(_listings[i - 1]),
+      slivers: [
+        _pinnedHead(),
+        if (_error == null)
+          SliverPadding(
+            padding: const EdgeInsets.only(bottom: 14),
+            sliver: SliverToBoxAdapter(child: _quickRow()),
+          ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(_padH, 0, _padH, bottom),
+          sliver: SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (_, i) => Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: items.isNotEmpty
+                    ? items[i]
+                    : i < _listings.length
+                        ? _card(_listings[i])
+                        : _more(),
+              ),
+              childCount: count,
+            ),
+          ),
+        ),
+      ],
     );
   }
+
+  Widget _more() => Center(
+        child: _loadingMore
+            ? const Padding(
+                padding: EdgeInsets.all(14),
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2.4, color: _brand),
+                ),
+              )
+            : _GhostPill(
+                label: 'Show ${_total - _listings.length} more',
+                onTap: _loadMore),
+      );
 
   Widget _state({
     required IconData icon,
@@ -1942,9 +2434,6 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
 
   // --- One card ----------------------------------------------------------
 
-  /// Photo, price, facts, address — in that order, the way the big
-  /// property apps set it. Flat: no border, no shadow. The photo's own
-  /// rounded corner is what separates one card from the next.
   /*
     One result.
 
@@ -1960,7 +2449,6 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
     computed from a guess.
   */
   Widget _card(_Listing l) {
-    final photos = l.photos;
     final badge = _badge(l);
     final ago = l.listedAgo;
 
@@ -1970,15 +2458,8 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
       child: Container(
         decoration: BoxDecoration(
           color: _white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _line),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0F0E1C16),
-              blurRadius: 10,
-              offset: Offset(0, 2),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: _cardLift,
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -1990,36 +2471,25 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (photos.isEmpty)
-                    const ColoredBox(color: _tile)
-                  else
-                    CachedNetworkImage(
-                      imageUrl: photos.first,
-                      fit: BoxFit.cover,
-                      memCacheWidth: 900,
-                      placeholder: (_, __) => const ColoredBox(color: _tile),
-                      errorWidget: (_, __, ___) => const ColoredBox(
-                        color: _tile,
-                        child: Icon(Icons.image_not_supported_outlined,
-                            color: _light, size: 28),
-                      ),
-                    ),
+                  _PhotoStrip(photos: l.photos),
 
                   // Age first, because it is the fact that decides
                   // whether somebody bothers calling: a listing from
                   // five months ago is usually gone. The badge, when
                   // there is one, sits under it.
                   Positioned(
-                    left: 10,
-                    top: 10,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (ago != null) _photoPill(ago),
-                        if (ago != null && badge != null)
-                          const SizedBox(height: 6),
-                        if (badge != null) badge,
-                      ],
+                    left: 12,
+                    right: 52,
+                    top: 12,
+                    child: IgnorePointer(
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (ago != null) _photoPill(ago),
+                          if (badge != null) badge,
+                        ],
+                      ),
                     ),
                   ),
 
@@ -2061,38 +2531,12 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                     ),
                   ),
 
-                  if (photos.length > 1)
-                    Positioned(
-                      bottom: 10,
-                      left: 0,
-                      right: 0,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          for (var i = 0;
-                              i < (photos.length > 5 ? 5 : photos.length);
-                              i++)
-                            Container(
-                              width: 5,
-                              height: 5,
-                              margin:
-                                  const EdgeInsets.symmetric(horizontal: 2.5),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: i == 0
-                                    ? _white
-                                    : _white.withValues(alpha: 0.55),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
                 ],
               ),
             ),
 
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 6, 14),
+              padding: const EdgeInsets.fromLTRB(16, 10, 8, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -2100,7 +2544,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Text(l.priceLabel,
-                          style: _title(21, weight: FontWeight.w800)),
+                          style: _title(23, weight: FontWeight.w800)),
                       if (l.moveInTotal != null) ...[
                         const SizedBox(width: 8),
                         Expanded(
@@ -2131,11 +2575,8 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(l.facts,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _txt(14.5, color: _body)),
-                        const SizedBox(height: 3),
+                        _factsLine(l),
+                        const SizedBox(height: 4),
                         Text(l.address,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -2149,6 +2590,34 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
           ],
         ),
       ),
+    );
+  }
+
+  /// The facts line with the part you compare on in bold: the room type
+  /// on a rental, the numbers on a sale.
+  Widget _factsLine(_Listing l) {
+    final parts = l.facts.split('  |  ');
+    final plain = _txt(14.5, color: _body);
+    final bold = _txt(14.5, weight: FontWeight.w700, color: _ink);
+
+    return Text.rich(
+      TextSpan(children: [
+        for (var i = 0; i < parts.length; i++) ...[
+          if (i > 0) TextSpan(text: '  |  ', style: _txt(14.5, color: _light)),
+          if (i == 0 && l.isRent)
+            TextSpan(text: parts[i], style: bold)
+          else ...[
+            TextSpan(
+                text: RegExp(r'^[\d.]*').stringMatch(parts[i]) ?? '',
+                style: bold),
+            TextSpan(
+                text: parts[i].replaceFirst(RegExp(r'^[\d.]*'), ''),
+                style: plain),
+          ],
+        ],
+      ]),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
     );
   }
 
@@ -2168,7 +2637,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: _white,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(999),
         ),
         child: Text(label,
             style: _txt(12, weight: FontWeight.w700, color: color ?? _ink)),
@@ -2296,26 +2765,32 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
 
   // --- Tab bar -----------------------------------------------------------
 
-  /// A floating white pill with a soft lift, in the manner of the big
-  /// property apps. No blur, which also keeps long lists smooth on a
-  /// cheap phone.
+  /// The same bar, line for line, on Search, Saved and Profile. There
+  /// were two designs across the three, so the bar changed under your
+  /// thumb as you moved between them. Only _activeTab differs.
   Widget _tabBar() => ListenableBuilder(
         listenable: _SavedStore(),
         builder: (_, __) => Container(
-          height: _tabBarHeight,
-          decoration: BoxDecoration(
+          height: _tabBarHeight + MediaQuery.of(context).padding.bottom,
+          padding: EdgeInsets.fromLTRB(
+              10, 0, 10, MediaQuery.of(context).padding.bottom),
+          decoration: const BoxDecoration(
             color: _white,
-            borderRadius: BorderRadius.circular(_tabBarHeight / 2),
-            boxShadow: _lift,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+            boxShadow: [
+              BoxShadow(
+                  color: Color(0x1F102A1F),
+                  blurRadius: 24,
+                  offset: Offset(0, -6)),
+            ],
           ),
           child: Row(
             children: [
-              _tab(Icons.search_rounded, Icons.search_rounded, 'Search', true,
-                  0, 0),
+              _tab(Icons.search_rounded, Icons.search_rounded, 'Search', 0, 0),
               _tab(Icons.favorite_border_rounded, Icons.favorite_rounded,
-                  'Saved', false, 1, _SavedStore().ids.length),
-              _tab(Icons.person_outline_rounded, Icons.person_rounded, 'Profile',
-                  false, 2, 0),
+                  'Saved', 1, _SavedStore().ids.length),
+              _tab(Icons.person_outline_rounded, Icons.person_rounded,
+                  'Profile', 2, 0),
             ],
           ),
         ),
@@ -2325,42 +2800,52 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
     IconData icon,
     IconData activeIcon,
     String label,
-    bool active,
     int index,
     int badge,
   ) {
+    final active = index == _activeTab;
     final color = active ? _brand : _mid;
 
     return Expanded(
-      child: _Press(
-        scale: 0.92,
-        onTap: active
-            ? null
-            : () {
-                HapticFeedback.selectionClick();
-                ZubiaSearch.openTab(context, index);
-              },
-        child: SizedBox(
-          height: _tabBarHeight,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SizedBox(
-                height: 24,
-                child: Stack(
+      child: Semantics(
+        button: true,
+        selected: active,
+        label: label,
+        child: _Press(
+          scale: 0.92,
+          onTap: active
+              ? null
+              : () {
+                  HapticFeedback.selectionClick();
+                  ZubiaSearch.openTab(context, index);
+                },
+          child: SizedBox(
+            height: _tabBarHeight,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Icon(active ? activeIcon : icon, size: 22, color: color),
-                    // The count only appears when there is something to
-                    // count, so the tab never nags for nothing.
+                    Container(
+                      width: 52,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: active ? _brandPale : Colors.transparent,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(active ? activeIcon : icon,
+                          size: 22, color: color),
+                    ),
                     if (badge > 0)
                       Positioned(
-                        right: -8,
+                        right: 4,
                         top: -3,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 4.5, vertical: 1),
-                          constraints: const BoxConstraints(minWidth: 16),
+                          constraints: const BoxConstraints(minWidth: 17),
                           decoration: BoxDecoration(
                             color: _clay,
                             borderRadius: BorderRadius.circular(999),
@@ -2376,23 +2861,22 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                       ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(label,
+                const SizedBox(height: 3),
+                Text(label,
                     maxLines: 1,
-                    style: _txt(10.5,
+                    style: _txt(11,
                         weight: active ? FontWeight.w700 : FontWeight.w500,
                         color: color,
                         height: 1.1)),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  int get _activeTab => 0;
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -2635,9 +3119,8 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                       const _SectionHead('Room type'),
                       const SizedBox(height: 4),
                       Text(
-                        'What people here actually search by — a single room '
-                        'and a one bedroom are different products at '
-                        'different prices.',
+                        'A single room and a one bedroom are priced very '
+                        'differently.',
                         style: _txt(14, color: _mid, height: 1.45),
                       ),
                       const SizedBox(height: 14),
@@ -2675,6 +3158,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                   ] else ...[
                     _bandGap(),
                     _block([
+                      if (_draft.type != 'land') ...[
                       const _SectionHead('Bedrooms'),
                       const SizedBox(height: 14),
                       _valueChips(
@@ -2686,6 +3170,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                             : _draft.copyWith(beds: v)),
                       ),
                       const SizedBox(height: 18),
+                      ],
                       _switchRow(
                         title: 'Title checked only',
                         sub: 'We searched the title at the land registry',
@@ -2800,7 +3285,12 @@ class _FiltersSheetState extends State<_FiltersSheet> {
           Switch.adaptive(
             value: value,
             onChanged: onChanged,
-            activeColor: _brand,
+            activeColor: _white,
+            activeTrackColor: _brand,
+            inactiveThumbColor: _white,
+            inactiveTrackColor: const Color(0xFFCBD7CD),
+            trackOutlineColor:
+                MaterialStateProperty.all(Colors.transparent),
           ),
         ],
       );
@@ -3016,4 +3506,24 @@ class _PriceHistogram extends StatelessWidget {
     final hi = (i + 1) / _buckets * ceiling;
     return hi >= from && lo <= to;
   }
+}
+
+/// A fixed-height header that stays at the top of the results.
+class _HeadDelegate extends SliverPersistentHeaderDelegate {
+  const _HeadDelegate({required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  double get minExtent => height;
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
+      SizedBox.expand(child: child);
+
+  @override
+  bool shouldRebuild(_HeadDelegate old) => true;
 }

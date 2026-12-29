@@ -12,9 +12,10 @@ export function SavedList({ listings }: { listings: Listing[] }) {
 
   if (saved.length === 0) {
     return (
+      <>
       <section className="mt-6 rounded-card bg-white px-6 shadow-card py-14 text-center">
-        <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-clay-tint">
-          <Heart className="size-6 text-clay" aria-hidden="true" />
+        <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-primary-tint">
+          <Heart className="size-7 fill-primary text-primary" aria-hidden="true" />
         </span>
         <p className="mt-4 font-display text-xl font-extrabold text-ink">
           Nothing saved yet
@@ -30,6 +31,21 @@ export function SavedList({ listings }: { listings: Listing[] }) {
           Start searching
         </Link>
       </section>
+      {/* Something to save, instead of a dead end. */}
+      <section className="mt-10">
+        <h2 className="font-display text-2xl font-extrabold text-ink">
+          Places to start with
+        </h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {listings
+            .filter((l) => l.featured)
+            .slice(0, 3)
+            .map((listing) => (
+              <ListingCard key={listing.id} listing={listing} />
+            ))}
+        </div>
+      </section>
+      </>
     );
   }
 

@@ -8,7 +8,6 @@ import 'package:flutter/material.dart' hide RepeatMode;
 // DO NOT REMOVE OR MODIFY THE CODE ABOVE!
 
 import 'dart:convert';
-import 'dart:ui' as ui;
 
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/services.dart';
@@ -40,7 +39,6 @@ const String _apiBase = 'https://zubia-rentals.vercel.app';
 //  TOKENS — identical in home, search, listing, saved and profile.
 // ═══════════════════════════════════════════════════════════════
 const Color _white = Color(0xFFFFFFFF);
-const Color _bg = Color(0xFFFFFFFF);
 const Color _ink = Color(0xFF10291F);
 const Color _inkSoft = Color(0xFF26443A);
 const Color _mid = Color(0xFF5C6B62);
@@ -51,22 +49,11 @@ const Color _brand = Color(0xFF1C771D);
 const Color _brandPale = Color(0xFFEDF7ED);
 
 const Color _clay = Color(0xFFA8441F);
-const Color _clayPale = Color(0xFFFBF1EC);
 const Color _ember = Color(0xFFC0392B);
 const Color _emberPale = Color(0xFFFCEDEB);
 
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
-const double _tabBarHeight = 56;
-
-// WANT THE REAL LIQUID GLASS BAR?
-//
-// This file draws its own glass bar below, which needs no package.
-// To use the shader-based one instead:
-//   1. add  liquid_glass_widgets: ^1.18.0  to the widget dependencies
-//   2. paste glass_tab_bar.dart in as the ZubiaGlassTabBar widget
-//   3. in _tabBar() below, replace the _Glass(...) call with
-//          const ZubiaGlassTabBar(activeIndex: N)
-//      where N is this page's tab: 0 Home, 1 Search, 2 Saved, 3 Profile
+const double _tabBarHeight = 64;
 
 double _ui = 1.0;
 
@@ -154,115 +141,15 @@ TextStyle _txt(double size,
         double height = 1.3}) =>
     _font(size, weight: weight, color: color, height: height);
 
-BoxDecoration _liquid({
-  Color? tint,
-  bool onDark = false,
-  double radius = 999,
-  bool circle = false,
-}) {
-  final List<Color> fill;
-  final Color rim;
-  if (tint != null) {
-    fill = [Color.lerp(tint, _white, 0.20)!, tint];
-    rim = _white.withOpacity(0.40);
-  } else if (onDark) {
-    fill = [_white.withOpacity(0.30), _white.withOpacity(0.12)];
-    rim = _white.withOpacity(0.42);
-  } else {
-    fill = const [_white, Color(0xFFF2F7F2)];
-    rim = _ink.withOpacity(0.10);
-  }
-  return BoxDecoration(
-    gradient: LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: fill,
-    ),
-    shape: circle ? BoxShape.circle : BoxShape.rectangle,
-    borderRadius: circle ? null : BorderRadius.circular(radius),
-    border: Border.all(color: rim, width: 1),
-  );
-}
-
-class _GradientRim extends BoxBorder {
-  const _GradientRim(this.gradient, {this.width = 1});
-
-  final Gradient gradient;
-  final double width;
-
-  @override
-  BorderSide get top => BorderSide.none;
-  @override
-  BorderSide get bottom => BorderSide.none;
-  @override
-  EdgeInsetsGeometry get dimensions => EdgeInsets.all(width);
-  @override
-  bool get isUniform => true;
-
-  @override
-  void paint(
-    Canvas canvas,
-    Rect rect, {
-    ui.TextDirection? textDirection,
-    BoxShape shape = BoxShape.rectangle,
-    BorderRadius? borderRadius,
-  }) {
-    final paint = Paint()
-      ..strokeWidth = width
-      ..shader = gradient.createShader(rect)
-      ..style = PaintingStyle.stroke;
-    final inner = rect.deflate(width / 2);
-    if (borderRadius != null) {
-      canvas.drawRRect(borderRadius.toRRect(inner), paint);
-    } else {
-      canvas.drawRect(inner, paint);
-    }
-  }
-
-  @override
-  ShapeBorder scale(double t) => _GradientRim(gradient, width: width * t);
-}
-
-class _Glass extends StatelessWidget {
-  const _Glass({
-    required this.child,
-    this.height,
-    this.radius = 22,
-    this.blur = 24,
-  });
-
-  final Widget child;
-  final double? height;
-  final double radius;
-  final double blur;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Container(
-            height: height,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(radius),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [_white.withOpacity(0.78), _white.withOpacity(0.58)],
-              ),
-              border: _GradientRim(
-                LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [_white.withOpacity(0.95), _ink.withOpacity(0.12)],
-                ),
-              ),
-            ),
-            child: child,
-          ),
-        ),
-      );
-}
+/// A card's lift, the same pair the website uses.
+const List<BoxShadow> _lift = [
+  BoxShadow(color: Color(0x14102A1F), blurRadius: 2, offset: Offset(0, 1)),
+  BoxShadow(
+      color: Color(0x24102A1F),
+      blurRadius: 20,
+      spreadRadius: -8,
+      offset: Offset(0, 8)),
+];
 
 class _Pressable extends StatefulWidget {
   const _Pressable({required this.child, this.onTap, this.scale = 0.96});
@@ -342,26 +229,6 @@ class _PressRowState extends State<_PressRow> {
       );
 }
 
-class _GlassArrive extends StatelessWidget {
-  const _GlassArrive({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 1, end: 0),
-        duration: const Duration(milliseconds: 300),
-        curve: _ease,
-        child: child,
-        builder: (_, v, ch) => ImageFiltered(
-          enabled: v > 0.01,
-          imageFilter: ui.ImageFilter.blur(
-              sigmaX: 12 * v, sigmaY: 12 * v, tileMode: TileMode.decal),
-          child: Opacity(opacity: 1 - 0.30 * v, child: ch),
-        ),
-      );
-}
-
 /// A text field styled to match the tiles.
 class _Field extends StatelessWidget {
   const _Field({
@@ -393,7 +260,7 @@ class _Field extends StatelessWidget {
           hintText: hint,
           hintStyle: _txt(15, color: _light),
           filled: true,
-          fillColor: _white,
+          fillColor: _tile,
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           border: OutlineInputBorder(
@@ -554,6 +421,7 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
   Map<String, dynamic>? _user;
 
   bool _busy = false;
+  bool _showForm = false;
   String? _error;
 
   bool get _signedIn => _user != null;
@@ -637,7 +505,7 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
   }
 
   double get _padH =>
-      (MediaQuery.sizeOf(context).width * 0.04).clamp(14.0, 22.0);
+      (MediaQuery.sizeOf(context).width * 0.045).clamp(16.0, 24.0);
 
   @override
   Widget build(BuildContext context) {
@@ -650,73 +518,76 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
             mq.textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.2),
       ),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.dark
+        // Light: the page opens on the green panel.
+        value: SystemUiOverlayStyle.light
             .copyWith(statusBarColor: Colors.transparent),
         child: Container(
           width: widget.width ?? mq.size.width,
           height: widget.height ?? mq.size.height,
-          color: _bg,
+          color: _tile,
           child: Scaffold(
-            backgroundColor: _bg,
+            backgroundColor: _tile,
             body: Stack(
               children: [
-                _GlassArrive(
-                  child: ListenableBuilder(
-                    listenable: _SavedStore(),
-                    builder: (context, _) => ListView(
-                      physics: const BouncingScrollPhysics(
-                          parent: AlwaysScrollableScrollPhysics()),
-                      padding: EdgeInsets.only(
-                        top: mq.padding.top + 8,
-                        bottom: mq.padding.bottom + _tabBarHeight + 24,
-                      ),
-                      children: [
-                        _header(),
-                        const SizedBox(height: 16),
-                        if (_signedIn) _accountCard() else _guestCard(),
-                        const SizedBox(height: 10),
-                        _quickRow(),
-                        _groupTitle('Your privacy'),
-                        _privacy(),
-                        _groupTitle('About'),
+                ListenableBuilder(
+                  listenable: _SavedStore(),
+                  builder: (context, _) => ListView(
+                    // Clamped, so pulling down cannot open a pale gap
+                    // above the green.
+                    physics: const ClampingScrollPhysics(),
+                    padding: EdgeInsets.only(
+                        bottom: mq.padding.bottom + _tabBarHeight + 34),
+                    children: [
+                      _hero(mq.padding.top),
+                      const SizedBox(height: 18),
+                      if (_signedIn) _accountCard() else _guestCard(),
+                      _groupTitle('Property'),
+                      _group([
+                        _web(Icons.add_home_outlined, 'List a property',
+                            'Your first listing is free', '/pricing'),
+                        _web(Icons.support_agent_rounded, 'Find an agent',
+                            'Agencies and brokers on Zubia', '/agents'),
+                      ]),
+                      _groupTitle('Help'),
+                      _group([
+                        _web(Icons.shield_outlined, 'Stay safe when paying',
+                            'What to check before you hand over money',
+                            '/help'),
+                        _web(Icons.chat_bubble_outline_rounded, 'Contact us',
+                            null, '/contact'),
+                        _web(Icons.flag_outlined, 'Report a listing', null,
+                            '/contact?topic=report'),
+                      ]),
+                      _groupTitle('About'),
+                      _group([
+                        _web(Icons.description_outlined, 'Terms of use', null,
+                            '/terms'),
+                        _web(Icons.lock_outline_rounded, 'Privacy', null,
+                            '/privacy'),
+                        _row(
+                          icon: Icons.info_outline_rounded,
+                          title: 'Version',
+                          trailing: '0.1.0',
+                        ),
+                      ]),
+                      if (_signedIn) ...[
+                        const SizedBox(height: 22),
                         _group([
                           _row(
-                            icon: Icons.info_outline_rounded,
-                            title: 'Version',
-                            trailing: '0.1.0',
+                            icon: Icons.logout_rounded,
+                            title: 'Sign out',
+                            destructive: true,
+                            onTap: _confirmSignOut,
                           ),
                         ]),
-                        if (_signedIn) ...[
-                          const SizedBox(height: 22),
-                          _group([
-                            _row(
-                              icon: Icons.logout_rounded,
-                              title: 'Sign out',
-                              destructive: true,
-                              onTap: _confirmSignOut,
-                            ),
-                          ]),
-                        ],
-                        const SizedBox(height: 28),
-                        Center(
-                          child: Column(
-                            children: [
-                              Text('Zubia',
-                                  style: _txt(12.5,
-                                      weight: FontWeight.w600, color: _mid)),
-                              Text("Uganda's property marketplace",
-                                  style: _txt(11.5, color: _light)),
-                            ],
-                          ),
-                        ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
                 Positioned(
-                  left: 14,
-                  right: 14,
-                  bottom: mq.padding.bottom + 8,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
                   child: _tabBar(),
                 ),
               ],
@@ -727,252 +598,275 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
     );
   }
 
+  /// A row that opens a page of the website.
+  Widget _web(IconData icon, String title, String? sub, String path) => _row(
+        icon: icon,
+        title: title,
+        sub: sub,
+        onTap: () => _openWeb(path),
+      );
+
+  Future<void> _openWeb(String path) async {
+    if (await ZubiaListing.openWeb(path) || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: _ink,
+        content: Text("Couldn't open the browser. Try again.",
+            style: _txt(14, color: _white)),
+      ),
+    );
+  }
+
   // --- Header ------------------------------------------------------------
 
-  Widget _header() {
+  Widget _hero(double top) {
     final name = _signedIn ? _displayName.trim() : '';
     final first = name.isEmpty ? '' : name.split(' ').first;
-    final initial = name.isEmpty ? 'Z' : name[0].toUpperCase();
+    final saved = _SavedStore().ids.length;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(_padH, 8, _padH, 0),
-      child: Row(
+    return Container(
+      padding: EdgeInsets.fromLTRB(_padH, top + 24, _padH, 24),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0E3F10), _brand],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  first.isNotEmpty ? 'Hi, $first' : 'Profile',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _title(26, weight: FontWeight.w800),
-                ),
-                if (_signedIn && _userEmail.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(_userEmail,
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      first.isNotEmpty ? 'Hi, $first' : 'Welcome to Zubia',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: _txt(13, color: _mid)),
-                ],
-              ],
-            ),
+                      style: _title(29,
+                          weight: FontWeight.w900, color: _white),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _signedIn
+                          ? _userEmail
+                          : 'Free for anyone looking for a home. Always.',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _txt(15,
+                          color: const Color(0xFFDCEADD), height: 1.4),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 14),
+              Container(
+                width: 56,
+                height: 56,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _white.withOpacity(0.16),
+                  shape: BoxShape.circle,
+                ),
+                child: name.isEmpty
+                    ? const Icon(Icons.person_rounded,
+                        size: 28, color: _white)
+                    : Text(name[0].toUpperCase(),
+                        style: _title(22, color: _white)),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Container(
-            width: 54,
-            height: 54,
-            decoration:
-                const BoxDecoration(color: _brand, shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: Text(initial, style: _title(21, color: _white)),
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              Expanded(
+                child: _quick(
+                  Icons.favorite_rounded,
+                  saved == 0 ? 'Saved' : '$saved saved',
+                  () => ZubiaSearch.openTab(context, 1),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _quick(Icons.search_rounded, 'Search',
+                    () => ZubiaSearch.openTab(context, 0)),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  // --- Account -----------------------------------------------------------
-
-  Widget _accountCard() => Padding(
-        padding: EdgeInsets.symmetric(horizontal: _padH),
+  Widget _quick(IconData icon, String label, VoidCallback onTap) =>
+      _Pressable(
+        scale: 0.97,
+        onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(16),
+          height: 54,
           decoration: BoxDecoration(
-            color: _brandPale,
-            borderRadius: BorderRadius.circular(22),
+            color: _white,
+            borderRadius: BorderRadius.circular(16),
           ),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.verified_user_rounded, size: 20, color: _brand),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  "You're signed in. Listings you manage are tied to this "
-                  'account.',
-                  style: _txt(13, color: _inkSoft, height: 1.4),
-                ),
-              ),
+              Icon(icon, size: 20, color: _brand),
+              const SizedBox(width: 9),
+              Text(label,
+                  style: _txt(15.5, weight: FontWeight.w700, color: _ink)),
             ],
           ),
         ),
       );
 
-  /// The signed-out state. The form sits inside the card rather than
-  /// behind a button, because one extra tap on an optional thing is how
-  /// an optional thing never gets done by the agents who do need it.
-  Widget _guestCard() => Padding(
+  // --- Account -----------------------------------------------------------
+
+  Widget _panel(Widget child) => Padding(
         padding: EdgeInsets.symmetric(horizontal: _padH),
         child: Container(
-          padding: const EdgeInsets.all(18),
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: _brandPale,
-            borderRadius: BorderRadius.circular(22),
+            color: _white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: _lift,
           ),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Sign in', style: _title(19)),
-                const SizedBox(height: 5),
-                Text(
-                  'Optional. Searching, saving and enquiring all work '
-                  'without an account — signing in is for agents and owners '
-                  'managing their own listings.',
-                  style: _txt(13, color: _inkSoft, height: 1.45),
-                ),
-                const SizedBox(height: 16),
-                _Field(
-                  controller: _email,
-                  hint: 'Email',
-                  keyboardType: TextInputType.emailAddress,
-                  autofill: const [AutofillHints.email],
-                  validator: (v) => (v == null || !v.contains('@'))
-                      ? 'Check that email address.'
-                      : null,
-                ),
-                const SizedBox(height: 10),
-                _Field(
-                  controller: _password,
-                  hint: 'Password',
-                  obscure: true,
-                  autofill: const [AutofillHints.password],
-                  validator: (v) =>
-                      (v == null || v.isEmpty) ? 'Enter your password.' : null,
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.error_outline_rounded,
-                          size: 16, color: _ember),
-                      const SizedBox(width: 7),
-                      Expanded(
-                        child: Text(_error!,
-                            style: _txt(12.5, color: _ember, height: 1.4)),
-                      ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 16),
-                _Pressable(
-                  scale: 0.98,
-                  onTap: _busy ? null : _signIn,
-                  child: Container(
-                    height: 52,
-                    width: double.infinity,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: _brand,
-                      borderRadius: BorderRadius.circular(26),
-                    ),
-                    child: _busy
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: _white),
-                          )
-                        : Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.login_rounded,
-                                  size: 18, color: _white),
-                              const SizedBox(width: 8),
-                              Text('Sign in',
-                                  style: _txt(15,
-                                      weight: FontWeight.w700,
-                                      color: _white)),
-                            ],
-                          ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          child: child,
         ),
       );
 
-  // --- Quick tiles -------------------------------------------------------
+  Widget _accountCard() => _panel(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Your listings', style: _title(20, weight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text('Add, edit and boost them on the Zubia website.',
+                style: _txt(14.5, color: _mid, height: 1.45)),
+            const SizedBox(height: 16),
+            _button('Manage my listings', true,
+                () => _openWeb('/account/listings')),
+          ],
+        ),
+      );
 
-  Widget _quickRow() {
-    final saved = _SavedStore().ids.length;
-
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: _padH),
-      child: Row(
-        children: [
-          Expanded(
-            child: _quickTile(
-              icon: Icons.favorite_rounded,
-              iconBg: _clayPale,
-              iconColor: _clay,
-              title: 'Saved',
-              sub: saved == 0 ? 'Tap ♥ on a listing' : '$saved on this phone',
-              onTap: () => ZubiaSearch.openTab(context, 1),
+  /// Signed out. Who an account is for comes first and the form second,
+  /// because most people here are looking for a home and need neither.
+  /// Creating one happens on the website: the app could sign you in but
+  /// had nowhere to send somebody without an account.
+  Widget _guestCard() => _panel(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Agent or owner?', style: _title(20, weight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text(
+              'Sign in to manage your listings. Looking for a place? You '
+              'do not need an account.',
+              style: _txt(14.5, color: _mid, height: 1.45),
             ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _quickTile(
-              icon: Icons.search_rounded,
-              iconBg: _brandPale,
-              iconColor: _brand,
-              title: 'Search',
-              sub: 'Rentals, homes, land',
-              onTap: () => ZubiaSearch.openTab(context, 0),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+            const SizedBox(height: 16),
+            if (!_showForm)
+              Row(
+                children: [
+                  Expanded(
+                    child: _button('Sign in', true,
+                        () => setState(() => _showForm = true)),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _button('Create account', false,
+                        () => _openWeb('/sign-in')),
+                  ),
+                ],
+              )
+            else
+              _form(),
+          ],
+        ),
+      );
 
-  Widget _quickTile({
-    required IconData icon,
-    required Color iconBg,
-    required Color iconColor,
-    required String title,
-    required String sub,
-    required VoidCallback onTap,
-  }) =>
+  Widget _button(String label, bool filled, VoidCallback? onTap,
+          {bool busy = false}) =>
       _Pressable(
-        scale: 0.97,
+        scale: 0.98,
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(12),
+          height: 52,
+          width: double.infinity,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
-            color: _tile,
-            borderRadius: BorderRadius.circular(18),
+            color: filled ? _brand : _brandPale,
+            borderRadius: BorderRadius.circular(16),
           ),
-          child: Row(
+          child: busy
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2.2, color: _white),
+                )
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label,
+                      style: _txt(15.5,
+                          weight: FontWeight.w700,
+                          color: filled ? _white : _brand)),
+                ),
+        ),
+      );
+
+  Widget _form() => AutofillGroup(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration:
-                    BoxDecoration(color: iconBg, shape: BoxShape.circle),
-                child: Icon(icon, size: 18, color: iconColor),
+              _Field(
+                controller: _email,
+                hint: 'Email',
+                keyboardType: TextInputType.emailAddress,
+                autofill: const [AutofillHints.email],
+                validator: (v) => (v == null || !v.contains('@'))
+                    ? 'Check that email address.'
+                    : null,
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
+              const SizedBox(height: 10),
+              _Field(
+                controller: _password,
+                hint: 'Password',
+                obscure: true,
+                autofill: const [AutofillHints.password],
+                validator: (v) =>
+                    (v == null || v.isEmpty) ? 'Enter your password.' : null,
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _txt(13.5,
-                            weight: FontWeight.w600, color: _ink)),
-                    Text(sub,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _txt(11.5, color: _mid)),
+                    const Icon(Icons.error_outline_rounded,
+                        size: 17, color: _ember),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(_error!,
+                          style: _txt(13.5, color: _ember, height: 1.4)),
+                    ),
                   ],
                 ),
-              ),
+              ],
+              const SizedBox(height: 14),
+              _button('Sign in', true, _busy ? null : _signIn, busy: _busy),
+              const SizedBox(height: 8),
+              _button(
+                  'Create account', false, () => _openWeb('/sign-in')),
             ],
           ),
         ),
@@ -981,17 +875,17 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
   // --- Grouped rows ------------------------------------------------------
 
   Widget _groupTitle(String t) => Padding(
-        padding: EdgeInsets.fromLTRB(_padH + 6, 22, _padH, 8),
-        child: Text(t.toUpperCase(),
-            style: _txt(11.5, weight: FontWeight.w600, color: _mid)),
+        padding: EdgeInsets.fromLTRB(_padH + 2, 26, _padH, 10),
+        child: Text(t, style: _title(19, weight: FontWeight.w800)),
       );
 
   Widget _group(List<Widget> rows) => Padding(
         padding: EdgeInsets.symmetric(horizontal: _padH),
         child: Container(
           decoration: BoxDecoration(
-            color: _tile,
-            borderRadius: BorderRadius.circular(18),
+            color: _white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: _lift,
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -999,7 +893,7 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
               for (var i = 0; i < rows.length; i++) ...[
                 if (i > 0)
                   const Padding(
-                    padding: EdgeInsets.only(left: 58),
+                    padding: EdgeInsets.only(left: 66),
                     child:
                         Divider(height: 1, thickness: 1, color: _hairline),
                   ),
@@ -1023,15 +917,15 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
     return _PressRow(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
+        padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
         child: Row(
           children: [
             Container(
-              width: 32,
-              height: 32,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
-                color: destructive ? _emberPale : _white,
-                borderRadius: BorderRadius.circular(9),
+                color: destructive ? _emberPale : _brandPale,
+                borderRadius: BorderRadius.circular(12),
               ),
               alignment: Alignment.center,
               child:
@@ -1046,11 +940,11 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style:
-                          _txt(15, weight: FontWeight.w500, color: color)),
+                          _txt(16, weight: FontWeight.w600, color: color)),
                   if (sub != null)
                     Text(sub,
                         maxLines: 2,
-                        style: _txt(12, color: _mid, height: 1.35)),
+                        style: _txt(13.5, color: _mid, height: 1.35)),
                 ],
               ),
             ),
@@ -1060,60 +954,6 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
             else if (onTap != null && !destructive)
               const Icon(Icons.chevron_right_rounded,
                   size: 20, color: _light),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // --- Privacy -----------------------------------------------------------
-
-  Widget _privacy() {
-    // Said plainly, because it is a promise and not a feature: in a
-    // market where a landlord knowing you are desperate changes the
-    // price, where this data sits matters.
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: _padH),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: _tile,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: const BoxDecoration(
-                      color: _white, shape: BoxShape.circle),
-                  child: const Icon(Icons.lock_outline_rounded,
-                      size: 17, color: _brand),
-                ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Text('Kept on this phone',
-                      style:
-                          _txt(14.5, weight: FontWeight.w600, color: _ink)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Saved places never leave this device. Nothing about what you '
-              'are looking for is sent to Zubia until you enquire about a '
-              'particular listing.',
-              style: _txt(13, color: _inkSoft, height: 1.5),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Zubia never charges the person looking for a home.',
-              style: _txt(13,
-                  weight: FontWeight.w600, color: _brand, height: 1.5),
-            ),
           ],
         ),
       ),
@@ -1169,7 +1009,10 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
                   height: 50,
                   width: double.infinity,
                   alignment: Alignment.center,
-                  decoration: _liquid(tint: _ember, radius: 25),
+                  decoration: BoxDecoration(
+                    color: _ember,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   child: Text('Sign out',
                       style:
                           _txt(15, weight: FontWeight.w600, color: _white)),
@@ -1183,7 +1026,10 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
                   height: 50,
                   width: double.infinity,
                   alignment: Alignment.center,
-                  decoration: _liquid(radius: 25),
+                  decoration: BoxDecoration(
+                    color: _tile,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   child: Text('Cancel',
                       style: _txt(15, weight: FontWeight.w600, color: _ink)),
                 ),
@@ -1197,80 +1043,91 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
 
   // --- Tab bar -----------------------------------------------------------
 
+  /// The same bar, line for line, on Search, Saved and Profile. There
+  /// were two designs across the three, so the bar changed under your
+  /// thumb as you moved between them. Only _activeTab differs.
   Widget _tabBar() => ListenableBuilder(
         listenable: _SavedStore(),
-        builder: (_, __) => _Glass(
-                height: _tabBarHeight,
-                radius: _tabBarHeight / 2,
-                blur: 26,
-                child: Row(
-                  children: [
-                    _tab(Icons.search_rounded, 'Search', false, 0, 0),
-                    _tab(Icons.favorite_border_rounded, 'Saved', false,
-                        1, _SavedStore().ids.length),
-                    _tab(Icons.person_rounded, 'Profile', true, 2, 0),
-                  ],
-                ),
-              ),
+        builder: (_, __) => Container(
+          height: _tabBarHeight + MediaQuery.of(context).padding.bottom,
+          padding: EdgeInsets.fromLTRB(
+              10, 0, 10, MediaQuery.of(context).padding.bottom),
+          decoration: const BoxDecoration(
+            color: _white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+            boxShadow: [
+              BoxShadow(
+                  color: Color(0x1F102A1F),
+                  blurRadius: 24,
+                  offset: Offset(0, -6)),
+            ],
+          ),
+          child: Row(
+            children: [
+              _tab(Icons.search_rounded, Icons.search_rounded, 'Search', 0, 0),
+              _tab(Icons.favorite_border_rounded, Icons.favorite_rounded,
+                  'Saved', 1, _SavedStore().ids.length),
+              _tab(Icons.person_outline_rounded, Icons.person_rounded,
+                  'Profile', 2, 0),
+            ],
+          ),
+        ),
       );
 
   Widget _tab(
     IconData icon,
+    IconData activeIcon,
     String label,
-    bool active,
     int index,
     int badge,
   ) {
-    final color = active ? _brand : _ink.withOpacity(0.72);
+    final active = index == _activeTab;
+    final color = active ? _brand : _mid;
 
     return Expanded(
-      child: _Pressable(
-        scale: 0.90,
-        onTap: active
-            ? null
-            : () {
-                HapticFeedback.selectionClick();
-                ZubiaSearch.openTab(context, index);
-              },
-        child: Container(
-          height: _tabBarHeight,
-          margin: const EdgeInsets.all(4),
-          decoration: active
-              ? BoxDecoration(
-                  borderRadius: BorderRadius.circular((_tabBarHeight - 8) / 2),
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      _brand.withOpacity(0.20),
-                      _brand.withOpacity(0.10),
-                    ],
-                  ),
-                  border: Border.all(color: _white.withOpacity(0.85)),
-                )
-              : null,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SizedBox(
-                height: 24,
-                child: Stack(
+      child: Semantics(
+        button: true,
+        selected: active,
+        label: label,
+        child: _Pressable(
+          scale: 0.92,
+          onTap: active
+              ? null
+              : () {
+                  HapticFeedback.selectionClick();
+                  ZubiaSearch.openTab(context, index);
+                },
+          child: SizedBox(
+            height: _tabBarHeight,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Icon(icon, size: 21, color: color),
+                    Container(
+                      width: 52,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: active ? _brandPale : Colors.transparent,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(active ? activeIcon : icon,
+                          size: 22, color: color),
+                    ),
                     if (badge > 0)
                       Positioned(
-                        right: -7,
+                        right: 4,
                         top: -3,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 4.5, vertical: 1),
-                          constraints: const BoxConstraints(minWidth: 16),
+                          constraints: const BoxConstraints(minWidth: 17),
                           decoration: BoxDecoration(
                             color: _clay,
                             borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                                color: _white.withOpacity(0.9), width: 1),
+                            border: Border.all(color: _white, width: 1.5),
                           ),
                           alignment: Alignment.center,
                           child: Text(badge > 99 ? '99+' : '$badge',
@@ -1282,21 +1139,20 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
                       ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 1),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(label,
+                const SizedBox(height: 3),
+                Text(label,
                     maxLines: 1,
-                    style: _txt(9.5,
-                        weight: active ? FontWeight.w600 : FontWeight.w500,
+                    style: _txt(11,
+                        weight: active ? FontWeight.w700 : FontWeight.w500,
                         color: color,
                         height: 1.1)),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  int get _activeTab => 2;
 }

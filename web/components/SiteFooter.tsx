@@ -3,51 +3,40 @@ import { ZubiaLogo } from "@/components/brand/ZubiaLogo";
 import { getPublicListings } from "@/lib/data/listings";
 import { DISTRICTS } from "@/lib/search";
 
-function linkGroups(areas: string[]) {
-  return [
-  {
-    title: "Homes for sale",
-    links: DISTRICTS.map((d) => ({
-      label: `Homes for sale in ${d}`,
-      href: `/search?type=buy&district=${d}`,
-    })),
-  },
-  {
-    title: "Rentals",
-    links: DISTRICTS.map((d) => ({
-      label: `Houses for rent in ${d}`,
-      href: `/search?type=rent&district=${d}`,
-    })),
-  },
-  {
-    title: "Land",
-    links: DISTRICTS.map((d) => ({
-      label: `Land for sale in ${d}`,
-      href: `/search?type=land&district=${d}`,
-    })),
-  },
-  {
-    title: "Browse areas",
-    links: areas.map((a) => ({
-      label: a,
-      href: `/search?type=buy&q=${encodeURIComponent(a)}`,
-    })),
-  },
-  ];
-}
+const byDistrict = (type: string) =>
+  DISTRICTS.map((d) => ({
+    label: d,
+    href: `/search?type=${type}&district=${d}`,
+  }));
 
-const COMPANY_LINKS = [
-  { label: "About", href: "/about" },
-  { label: "Help", href: "/help" },
-  { label: "For agents", href: "/pricing" },
-  { label: "Pricing", href: "/pricing" },
-  { label: "Title checks", href: "/pricing" },
-  { label: "Advertise", href: "/contact?topic=advertise" },
-  { label: "Saved homes", href: "/saved" },
+const COLUMNS = [
+  { title: "Rentals in", links: byDistrict("rent") },
+  { title: "Homes for sale in", links: byDistrict("buy") },
+  { title: "Land for sale in", links: byDistrict("land") },
+  {
+    title: "Agents and owners",
+    links: [
+      { label: "Pricing", href: "/pricing" },
+      { label: "Find an agent", href: "/agents" },
+      { label: "Advertise", href: "/contact?topic=advertise" },
+      { label: "Sign in", href: "/sign-in" },
+    ],
+  },
+  {
+    title: "Zubia",
+    links: [
+      { label: "About", href: "/about" },
+      { label: "Help", href: "/help" },
+      { label: "Contact us", href: "/contact" },
+      { label: "Saved homes", href: "/saved" },
+    ],
+  },
+];
+
+const LEGAL_LINKS = [
   { label: "Terms of use", href: "/terms" },
   { label: "Privacy notice", href: "/privacy" },
   { label: "Cookies", href: "/privacy#cookies" },
-  { label: "Contact us", href: "/contact" },
 ];
 
 // TODO(owner): replace each "#" with your real page, e.g.
@@ -83,25 +72,10 @@ async function CopyrightYear() {
   return new Date().getFullYear();
 }
 
-function Chevron() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="size-5 text-primary transition-transform group-open:rotate-180"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      aria-hidden="true"
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-}
-
 function StoreBadge({ store }: { store: "Google Play" | "App Store" }) {
   return (
     <span
-      className="flex h-11 items-center gap-2 rounded-lg border border-ink/70 px-3 text-ink"
+      className="flex h-11 items-center gap-2 rounded-lg border border-white/25 px-3 text-white"
       aria-label={`${store}: coming soon`}
     >
       <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden="true">
@@ -112,133 +86,147 @@ function StoreBadge({ store }: { store: "Google Play" | "App Store" }) {
         )}
       </svg>
       <span className="text-left leading-none">
-        <span className="block text-2xs uppercase tracking-wide text-ink">
+        <span className="block text-2xs uppercase tracking-wide text-white/70">
           Coming soon to
         </span>
-        <span className="text-xs font-semibold text-ink">{store}</span>
+        <span className="text-xs font-semibold">{store}</span>
       </span>
     </span>
   );
 }
 
+/*
+  Dark, and in columns.
+
+  It was a white page's worth of centred paragraphs with the useful
+  links folded away inside four drop-downs. A footer is scanned, not
+  read: the links are out in the open now, the warnings are down to the
+  two that matter, and the dark ground ends the page.
+*/
 export async function SiteFooter() {
-  // Unique areas from approved listings, for the "Browse areas" panel.
-  const areas = [...new Set((await getPublicListings()).map((l) => l.area))].sort();
-  const groups = linkGroups(areas);
+  // Unique areas from approved listings, for the "Browse by area" row.
+  // Each goes to a type that has something there, or an area with only
+  // land opened on an empty list of rentals.
+  const areas = [
+    ...new Map((await getPublicListings()).map((l) => [l.area, l.type])),
+  ].sort(([a], [b]) => a.localeCompare(b));
+  const link =
+    "inline-flex min-h-10 items-center text-base text-white/75 transition-colors hover:text-white hover:underline";
 
   return (
-    <footer className="mt-auto border-t border-line bg-white">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-10">
-        {/* About blurb */}
-        <div className="mx-auto max-w-4xl text-center">
-          <h2 className="font-display text-lg font-extrabold text-ink">About Zubia&apos;s listings</h2>
-          <p className="mt-1 text-xs leading-relaxed text-ink">
-            Every listing shows its tenure and whether its land title has been
-            checked, so you know what you are paying for. Always confirm a title
-            at the land registry before you send any money.
-          </p>
-        </div>
-
-        {/* Expandable link groups. <details> opens without JavaScript. */}
-        <div className="mt-8 grid border-b border-line pb-6 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-line">
-          {groups.map((group) => (
-            <details key={group.title} className="group px-4">
-              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-center gap-2 text-base font-semibold text-ink [&::-webkit-details-marker]:hidden">
-                {group.title}
-                <Chevron />
-              </summary>
-              <ul className="pb-2 text-center">
-                {group.links.map((link) => (
-                  <li key={link.label}>
-                    <Link
-                      href={link.href}
-                      className="inline-flex min-h-11 items-center text-xs text-ink hover:text-primary hover:underline"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
+    <footer className="mt-auto bg-ink text-white">
+      <div className="mx-auto max-w-[1500px] px-4 pt-12 sm:px-6 lg:px-8">
+        <div className="grid gap-10 xl:grid-cols-[1.1fr_3fr]">
+          <div>
+            <Link href="/" aria-label="Zubia home" className="inline-flex">
+              <ZubiaLogo tone="light" markClassName="size-10" wordClassName="text-2xl" />
+            </Link>
+            <p className="mt-4 max-w-sm text-base leading-relaxed text-white/75">
+              Homes, rentals and land across Uganda, with the tenure and the
+              real cost on every listing.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <StoreBadge store="Google Play" />
+              <StoreBadge store="App Store" />
+            </div>
+            {SOCIALS.length > 0 && (
+              <div className="-ml-2.5 mt-4 flex items-center gap-1">
+                {SOCIALS.map((s) => (
+                  <a
+                    key={s.label}
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={s.label}
+                    className="flex size-11 items-center justify-center rounded-full text-white hover:bg-white/10"
+                  >
+                    <svg viewBox="0 0 24 24" className="size-6" fill="currentColor" fillRule="evenodd" aria-hidden="true">
+                      <path d={s.path} />
+                    </svg>
+                  </a>
                 ))}
-              </ul>
-            </details>
-          ))}
+              </div>
+            )}
+          </div>
+
+          <nav
+            aria-label="Footer"
+            className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5"
+          >
+            {COLUMNS.map((c) => (
+              <div key={c.title}>
+                <h2 className="text-base font-bold text-white">{c.title}</h2>
+                <ul className="mt-2">
+                  {c.links.map((l) => (
+                    <li key={l.label}>
+                      <Link href={l.href} className={link}>
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
 
-        {/* Company links */}
-        <nav aria-label="Company" className="border-b border-line py-6 text-center">
-          <ul className="flex flex-wrap justify-center gap-x-5">
-            {COMPANY_LINKS.map((link) => (
-              <li key={link.label}>
-                <Link
-                  href={link.href}
-                  className="inline-flex min-h-11 items-center text-xs text-ink hover:text-primary hover:underline"
-                >
-                  {link.label}
+        {/* <details> opens without JavaScript. */}
+        <details className="group mt-10 border-t border-white/15 py-3 [&_summary::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 text-base font-bold">
+            Browse by area
+            <span
+              aria-hidden="true"
+              className="text-xl leading-none text-mint transition-transform group-open:rotate-45"
+            >
+              +
+            </span>
+          </summary>
+          <ul className="flex flex-wrap gap-x-5 pb-3">
+            {areas.map(([a, type]) => (
+              <li key={a}>
+                <Link href={`/search?type=${type}&q=${encodeURIComponent(a)}`} className={link}>
+                  {a}
                 </Link>
               </li>
             ))}
           </ul>
-          {/* TODO: connect to a report form that alerts the Zubia team. */}
-          <Link
-            href="/contact?topic=report"
-            className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
-          >
-            Report a suspicious listing →
-          </Link>
-        </nav>
+        </details>
 
-        {/* Small print */}
-        <div className="mx-auto max-w-3xl space-y-3 py-8 text-center text-xs leading-relaxed text-ink">
-          <p>
-            Zubia is a property listing platform. Sellers, brokers, agencies and
-            developers are responsible for their own listings. A &quot;Title
-            checked&quot; badge means the title was searched at the land registry
-            on the date shown on the listing. It is not a guarantee of
-            ownership.
-          </p>
-          <p>
-            Never pay a deposit before you have seen the property and the title
-            in person. If a listing looks wrong, please{" "}
-            <Link href="/contact?topic=report" className="text-primary underline">
-              let us know
-            </Link>
-            .
-          </p>
-          <p className="font-medium text-ink">
-            All listings currently shown are sample data for development.
-          </p>
-        </div>
-
-        {/* App badges */}
-        <div className="flex justify-center gap-3">
-          <StoreBadge store="Google Play" />
-          <StoreBadge store="App Store" />
-        </div>
-
-        {/* Logo, socials, copyright */}
-        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 py-8">
-          <Link href="/" aria-label="Zubia home" className="flex items-center">
-            <ZubiaLogo markClassName="size-9" wordClassName="text-2xl" tagline />
-          </Link>
-          {SOCIALS.length > 0 && (
-          <div className="flex items-center gap-1">
-            <span className="mr-1 text-xs italic text-ink">Follow us:</span>
-            {SOCIALS.map((s) => (
-              <a
-                key={s.label}
-                href={s.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={s.label}
-                className="flex size-11 items-center justify-center rounded-full text-primary hover:bg-surface"
+        <div className="grid gap-4 border-t border-white/15 py-7 text-sm leading-relaxed text-white/70 lg:grid-cols-[1fr_auto] lg:items-start lg:gap-12">
+          <div className="max-w-3xl space-y-2">
+            <p>
+              Never pay before you have seen the property and the title in
+              person.{" "}
+              <Link
+                href="/contact?topic=report"
+                className="font-semibold text-mint underline-offset-2 hover:underline"
               >
-                <svg viewBox="0 0 24 24" className="size-6" fill="currentColor" fillRule="evenodd" aria-hidden="true">
-                  <path d={s.path} />
-                </svg>
-              </a>
-            ))}
+                Report a suspicious listing
+              </Link>
+            </p>
+            <p>
+              Sellers, brokers, agencies and developers are responsible for
+              their own listings. &quot;Title checked&quot; means the title was
+              searched at the land registry on the date shown. It is not a
+              guarantee of ownership.
+            </p>
+            <p className="font-semibold text-white">
+              All listings currently shown are sample data for development.
+            </p>
           </div>
-          )}
-          <span className="text-xs italic text-ink">
+          <ul className="flex flex-wrap gap-x-5">
+            {LEGAL_LINKS.map((l) => (
+              <li key={l.label}>
+                <Link href={l.href} className="inline-flex min-h-10 items-center hover:text-white hover:underline lg:min-h-0">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-white/15 py-5 text-xs text-white/70">
+          <span>
             © <CopyrightYear /> Zubia
           </span>
           {/*
@@ -251,13 +239,13 @@ export async function SiteFooter() {
             on every page that has a footer. /search has none, which is
             why the control on the map carries the credit itself.
           */}
-          <span className="text-xs text-subtle">
+          <span>
             Maps{" "}
             <a
               href="https://www.openstreetmap.org/copyright"
               target="_blank"
               rel="noreferrer"
-              className="underline hover:text-ink"
+              className="underline hover:text-white"
             >
               © OpenStreetMap
             </a>{" "}

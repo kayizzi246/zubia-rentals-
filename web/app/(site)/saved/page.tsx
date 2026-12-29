@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Info } from "lucide-react";
+import { PageHero } from "@/components/PageHero";
 import { SavedList } from "@/components/SavedList";
 import { SavedSearches } from "@/components/SavedSearches";
 import { getPublicListings } from "@/lib/data/listings";
@@ -10,13 +11,13 @@ export default async function SavedPage() {
   const listings = await getPublicListings();
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
-      <h1 className="page-title">
-        Saved homes
-      </h1>
-      <p className="mt-2 text-base text-subtle">
-        Everything you have kept, and the searches you come back to.
-      </p>
+    <main className="flex-1 pb-14">
+      <PageHero
+        title="Saved homes"
+        intro="Everything you have kept, and the searches you come back to."
+        photo="/sample/photos/house-2.webp"
+      />
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
 
       {/*
         The device warning is a notice, not a subtitle.
@@ -40,6 +41,7 @@ export default async function SavedPage() {
 
       <SavedSearches />
       <SavedList listings={listings} />
+      </div>
     </main>
   );
 }

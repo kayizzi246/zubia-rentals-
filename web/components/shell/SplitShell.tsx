@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ZubiaLogo } from "@/components/brand/ZubiaLogo";
 
@@ -7,16 +8,15 @@ import { ZubiaLogo } from "@/components/brand/ZubiaLogo";
   The right panel is not decoration. On a form of any length the
   question "what am I actually making here?" is the one people cannot
   answer, and answering it beside the fields is worth more than
-  answering it after submit. So the panel shows the thing being built,
-  or what the account is for — never a stock photograph.
+  answering it after submit. So the panel always says it in words; the
+  photo behind them is a real street here, faint enough to stay behind.
 
   It disappears below lg, and the left column simply becomes the page.
   A preview is a luxury of a wide screen; on a phone the fields are
   the whole job and anything beside them is in the way.
 
-  The gradient is primary-dark into primary at an angle, so the panel
-  reads as one surface rather than a flat block, and white sits on the
-  darker end where it measures 10.97:1.
+  The green over the photo never drops below 80%, so white text reads
+  on it wherever it falls.
 */
 export function SplitShell({
   children,
@@ -53,7 +53,19 @@ export function SplitShell({
         </p>
       </div>
 
-      <div className="hidden bg-gradient-to-br from-primary-dark via-primary to-primary-dark lg:flex lg:w-1/2 lg:items-center lg:justify-center lg:p-12">
+      <div className="relative isolate hidden overflow-hidden bg-primary-dark lg:flex lg:w-1/2 lg:items-center lg:justify-center lg:p-12">
+        <Image
+          src="/sample/photos/area-2.webp"
+          alt=""
+          fill
+          sizes="50vw"
+          quality={75}
+          className="-z-20 object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-gradient-to-br from-primary-dark/95 via-primary-dark/85 to-primary/80"
+        />
         {aside}
       </div>
     </div>

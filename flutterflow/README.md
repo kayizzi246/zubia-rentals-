@@ -1,6 +1,6 @@
 # Zubia — FlutterFlow custom widgets
 
-Five pages, each a single self-contained FlutterFlow **custom widget**.
+Four pages, each a single self-contained FlutterFlow **custom widget**.
 Every one talks directly to the Next.js app in [`../web`](../web) over its
 `/api/v1` endpoints, so the phone and the website always show the same
 listings, the same prices and the same move-in costs.
@@ -10,7 +10,7 @@ listings, the same prices and the same move-in costs.
 | `search.dart` | `ZubiaSearch` | **The page the app opens on.** Map, results sheet, filters |
 | `listing.dart` | `ZubiaListing` | One listing in full, with the enquiry form |
 | `saved.dart` | `ZubiaSaved` | The listings hearted on this phone |
-| `profile.dart` | `ZubiaProfile` | Sign-in, privacy, settings |
+| `profile.dart` | `ZubiaProfile` | Sign-in, and the way to help, agents and listing a property |
 
 **Three tabs: Search, Saved, Profile.** Search leads, the way the big
 property apps do it — they have no "home" tab either, because the map
@@ -41,7 +41,7 @@ the box of every widget that needs it.
 | `flutter_map: ^8.3.2` | the map on the landing page | **search only** |
 | `latlong2: ^0.10.1` | `LatLng` for the map | **search only** |
 | `share_plus: ^13.3.1` | sharing a listing's link | search, listing |
-| `url_launcher: ^6.3.3` | the Call button's `tel:` | **listing only** |
+| `url_launcher: ^6.3.3` | Call, WhatsApp, the map, website pages | **listing only** (Profile goes through `ZubiaListing.openWeb`) |
 | `flutter_secure_storage: ^9.2.2` | the session token | **profile only** |
 
 Every one of these is in use. The build fails with `Couldn't resolve
@@ -75,7 +75,7 @@ that error appears, check this table rather than guessing.
 
 - **`url_launcher` needs one line of Android config** that pub cannot
   add for you. Without it `launchUrl` returns false on Android 11 and
-  later and the Call button quietly does nothing. In
+  later and Call, WhatsApp and the map quietly do nothing. In
   `android/AndroidManifest.xml`, as a direct child of `<manifest>`:
 
   ```xml
@@ -83,6 +83,10 @@ that error appears, check this table rather than guessing.
     <intent>
       <action android:name="android.intent.action.DIAL" />
       <data android:scheme="tel" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <data android:scheme="https" />
     </intent>
   </queries>
   ```
@@ -213,7 +217,7 @@ megabyte. `flutter_secure_storage` is not interchangeable with
 Each file opens with one line, just under the imports:
 
 ```dart
-const String _apiBase = 'http://localhost:3001';
+const String _apiBase = 'https://zubia-rentals.vercel.app';
 ```
 
 Change it in **all four files** — they must agree.
@@ -224,7 +228,7 @@ Change it in **all four files** — they must agree.
 | Android emulator, server on your laptop | `http://10.0.2.2:3001` |
 | iOS simulator, server on your laptop | `http://localhost:3001` |
 | A real phone, server on your laptop | `http://<your-laptop-LAN-ip>:3001` |
-| Production | `https://zubia.ug` |
+| Production | `https://zubia-rentals.vercel.app` (what the files ship with) |
 
 `10.0.2.2` is the Android emulator's alias for the host machine;
 `127.0.0.1` inside the emulator is the emulator itself. Getting this
@@ -305,6 +309,7 @@ So everything shared hangs off a class:
 | `ZubiaListing.openId` | `listing.dart` | Search and Saved, before navigating | `ZubiaListing` on open |
 | `ZubiaSearch.openType` | `search.dart` | whoever opens a typed search | `ZubiaSearch` on open |
 | `ZubiaSearch.openTab(context, i)` | `search.dart` | every tab bar | — |
+| `ZubiaListing.openWeb(path)` | `listing.dart` | Profile's rows, e.g. `'/help'` | — |
 
 ```dart
 ZubiaListing.openId = l.id;
@@ -336,12 +341,6 @@ file or directory)`. The files here ship with only the four lines that
 always exist. If your project does have a backend, let FlutterFlow
 regenerate the header rather than pasting one in.
 
-> **One trap in that header:** `flutter_flow_util.dart` re-exports
-> `package:intl`, which has its own `TextDirection` class. Anything
-> overriding a Flutter method that takes a `TextDirection` must write
-> `ui.TextDirection` or the override is invalid. `_GradientRim.paint`
-> in each file does exactly that.
-
 Each widget draws its own tab bar with its own tab already selected, so
 there is no shared scaffold to build.
 
@@ -351,10 +350,9 @@ there is no shared scaffold to build.
 
 | Page | Request |
 |---|---|
-| Home | `GET /api/v1/listings?type=rent&limit=60`, then `type=buy` and `type=land` at `limit=20` |
-| Search | `GET /api/v1/listings?…filters…&limit=40` and `GET /api/v1/meta` |
+| Search | `GET /api/v1/listings?…filters…&limit=30&offset=…` and `GET /api/v1/meta` |
 | Search (count on the button) | `GET /api/v1/listings?…&limit=1` — `total` is what is wanted |
-| Listing | `GET /api/v1/listings/{id}` and `GET /api/v1/meta` |
+| Listing | `GET /api/v1/listings/{id}`, then `GET /api/v1/listings?type=…&limit=60` for similar places |
 | Listing (enquiry) | `POST /api/v1/messages` |
 | Saved | `GET /api/v1/listings/{id}` once per saved id |
 | Profile | `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `DELETE /api/v1/auth/me` |
@@ -435,12 +433,15 @@ property apps open.
 
 - **Pins carry the price**, not a dot. On a map of rentals the number is
   the whole reason to look.
-- **The sheet snaps** to three stops: 28% leaves the map readable, 55%
-  is the default, 94% covers it for reading through a list. The same
+- **The sheet snaps** to three stops: 28% leaves the map readable, 60%
+  is the default, the top one covers it for reading through a list. The same
   screen serves someone browsing an area and someone comparing places.
-- **The map re-centres** on the average of the pins after each search,
-  not on a fitted bounding box: one listing 200km away would otherwise
-  zoom out until every pin in Kampala sat on top of the others.
+- **The map re-centres** on the middle pin after each search, in the
+  strip above the sheet, at a zoom that fits the nearest half. Not a
+  fitted bounding box: one listing 200km away would otherwise zoom out
+  until every pin in Kampala sat on top of the others.
+- **Quick filters** sit under the count (`_quickRow`). The count and
+  Sort stay pinned while the list scrolls.
 - **Rotation is off.** People spin a map by accident with two fingers
   and then cannot find north again.
 - **A listing with no coordinates** is left off the map rather than
@@ -448,27 +449,21 @@ property apps open.
 
 ## 8. The design system
 
-Tokens, type, glass and press behaviour are duplicated at the top of
+Tokens, type and press behaviour are duplicated at the top of
 every file — each widget has to compile on its own when pasted into
 FlutterFlow. The blocks are identical; if you change one, change all
-five.
+four.
 
-- **Flat by default.** No shadows, no card borders. Glass only on what
-  floats above the content: the tab bar, sheets, buttons over a photo.
+- **White cards on an off-white page**, each with the same soft lift
+  (`_lift`), as on the website. The tab bar is solid white and docked,
+  and is the same code in Search, Saved and Profile.
 - **Colours** are Zubia's, matching `web/app/globals.css` — green at
   three depths (`#1c771d` / `#124e13` / `#edf7ed`), neutrals with a
   trace of green in them, clay (`#A8441F`) as the supporting hue, ember
   reserved for destructive actions so it keeps its meaning.
-- **Amber (`#D97706`) means action, and nothing else.** Green carries
-  the brand — links, trust marks, the selected filter, map pins. Amber
-  carries only the button you are meant to press. If it is amber it is
-  an action; if it is not an action it is not amber. The rule matters
-  more than the hue, and it has outlived a round trip through blue and
-  back. Amber always takes ink text: white on it measures 3.19:1 and
-  fails WCAG AA, ink on it is 4.85:1.
-- **Type** carries optical tracking: the larger it is, the tighter it
-  sets. SF Pro on Apple platforms, the platform default elsewhere — no
-  downloaded font, which would be a tax on the first launch.
+- **No amber in the app.** Every main button is the primary green. On
+  the website amber is kept for listing a property and paying for a plan.
+- **Type** is Geist, as on the website, and tightens as it gets larger.
 - **Every tap responds**: buttons and cards scale, list rows tint.
 - **Loading shows skeletons, not spinners.** A spinner says "wait"; a
   card-shaped block says "cards, shortly".

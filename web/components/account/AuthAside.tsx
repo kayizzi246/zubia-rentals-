@@ -33,22 +33,22 @@ const POINTS = [
 
 export function AuthAside() {
   return (
-    <div className="w-full max-w-sm">
-      <p className="font-display text-3xl font-black leading-tight tracking-[-0.02em] text-white">
+    <div className="w-full max-w-md">
+      <p className="font-display text-5xl font-black leading-[1.05] tracking-[-0.02em] text-white">
         List your property on Zubia
       </p>
 
-      <ul className="mt-7 space-y-5">
+      <ul className="mt-9 space-y-6">
         {POINTS.map((p) => (
           <li key={p.title} className="flex gap-3.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
-              <p.icon className="size-[18px]" aria-hidden="true" />
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
+              <p.icon className="size-5" aria-hidden="true" />
             </span>
             <span>
-              <span className="block text-base font-bold text-white">
+              <span className="block text-lg font-bold text-white">
                 {p.title}
               </span>
-              <span className="mt-0.5 block text-sm leading-relaxed text-white/80">
+              <span className="mt-0.5 block text-base leading-relaxed text-white/85">
                 {p.body}
               </span>
             </span>

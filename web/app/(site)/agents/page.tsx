@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { eq } from "drizzle-orm";
-import { BadgeCheck, Phone, Search } from "lucide-react";
+import Image from "next/image";
+import { BadgeCheck, MapPin, MessageCircle, Phone, Search } from "lucide-react";
+import { PageHero } from "@/components/PageHero";
 import { db, isDatabaseConfigured } from "@/lib/db";
 import { agentProfiles } from "@/lib/db/schema";
 import { getPublicListings } from "@/lib/data/listings";
@@ -73,6 +75,14 @@ interface Agent {
   maxPrice: number;
   logoUrl: string | null;
   verified: boolean;
+  /** The listing whose photo stands for their work on the card. */
+  shown: { id: string; title: string; photo: string } | null;
+}
+
+function showcase(l: Listing): Agent["shown"] {
+  return l.photos[0]
+    ? { id: l.id, title: l.title, photo: l.photos[0] }
+    : null;
 }
 
 function buildDirectory(
@@ -93,6 +103,7 @@ function buildDirectory(
 
     if (found) {
       found.count += 1;
+      found.shown ??= showcase(l);
       found.phone ??= l.sellerPhone?.trim() || null;
       if (!found.districts.includes(l.district)) found.districts.push(l.district);
       found.types.add(l.type);
@@ -114,6 +125,7 @@ function buildDirectory(
       maxPrice: l.priceUGX,
       logoUrl: profile?.logoUrl ?? null,
       verified: profile?.verified ?? false,
+      shown: showcase(l),
     });
   }
 
@@ -209,16 +221,18 @@ export default async function AgentsPage({
   }
 
   /*
-    max-w-5xl, narrower than the listing pages on purpose. These cards
-    are four short lines of text; at 1500px they stretch into a mostly
-    empty box with the name at one end and the Call button at the
-    other. A directory is read down the page, not across it.
+    max-w-6xl, narrower than the listing pages on purpose: at 1500px
+    these cards stretch into a mostly empty box. A directory is read
+    down the page, not across it.
   */
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6 lg:px-8 py-10">
-      <h1 className="page-title">
-        Estate agents in Uganda
-      </h1>
+    <main className="flex-1 pb-14">
+      <PageHero
+        title="Find an agent"
+        intro="Agencies, brokers and developers with property listed on Zubia right now."
+        photo="/sample/photos/apartment-1.webp"
+      />
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
 
       {/*
         Search and filters stick; the heading does not.
@@ -325,72 +339,107 @@ export default async function AgentsPage({
           </Link>
         </div>
       ) : (
-        <ul className="mt-5 grid gap-3 md:grid-cols-2">
+        <ul className="mt-5 grid gap-4 lg:grid-cols-2">
           {agents.map((a) => (
             <li
               key={a.key}
-              className="flex gap-4 rounded-card bg-white p-4 shadow-card"
+              className="flex overflow-hidden rounded-card bg-white shadow-card transition-shadow hover:shadow-card-hover"
             >
-              <div
-                className={`flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full font-display text-2xl font-black ${tintFor(a.key)}`}
-              >
-                {/* Initials, not a stock photo. A face that is not
-                    theirs is worse than no face. */}
-                {a.logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={a.logoUrl} alt="" className="size-full object-cover" />
-                ) : (
-                  initials(a.name)
-                )}
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-surface px-1.5 py-0.5 text-2xs font-bold uppercase tracking-[0.1em] text-subtle">
-                    {TYPE_LABELS[a.sellerType]}
-                  </span>
-                  {a.verified && (
-                    <span className="inline-flex items-center gap-1 text-2xs font-bold text-primary">
-                      <BadgeCheck className="size-3.5" />
-                      Verified
-                    </span>
-                  )}
+              <div className="flex min-w-0 flex-1 flex-col p-5">
+                <div className="flex items-center gap-3.5">
+                  <div
+                    className={`flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full font-display text-xl font-black ${tintFor(a.key)}`}
+                  >
+                    {/* Initials, not a stock photo. A face that is not
+                        theirs is worse than no face. */}
+                    {a.logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={a.logoUrl} alt="" className="size-full object-cover" />
+                    ) : (
+                      initials(a.name)
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="font-display text-xl font-extrabold leading-tight text-ink">
+                      {a.name}
+                    </h2>
+                    <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-subtle">
+                      {TYPE_LABELS[a.sellerType]}
+                      {a.verified && (
+                        <span className="inline-flex items-center gap-1 font-bold text-primary">
+                          <BadgeCheck className="size-4" aria-hidden="true" />
+                          Verified
+                        </span>
+                      )}
+                    </p>
+                  </div>
                 </div>
 
-                <p className="mt-1 font-display text-xl font-extrabold leading-tight text-ink">
-                  {a.name}
+                <p className="mt-4 text-base text-ink">
+                  <b>{a.count}</b> live {a.count === 1 ? "listing" : "listings"}
+                  <span className="mx-2 text-line" aria-hidden="true">
+                    |
+                  </span>
+                  <b>
+                    UGX {formatPriceShort(a.minPrice)}
+                    {a.maxPrice !== a.minPrice &&
+                      ` to ${formatPriceShort(a.maxPrice)}`}
+                  </b>
                 </p>
-
-                <p className="mt-1.5 text-xs text-ink">
-                  UGX {formatPriceShort(a.minPrice)}
-                  {a.maxPrice !== a.minPrice && ` – ${formatPriceShort(a.maxPrice)}`}{" "}
-                  <span className="text-subtle">price range</span>
-                </p>
-                <p className="text-xs text-ink">
-                  {a.count} live {a.count === 1 ? "listing" : "listings"}
-                </p>
-                <p className="text-xs text-clay">
+                <p className="mt-1 flex items-center gap-1.5 text-sm text-subtle">
+                  <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
                   {a.districts.join(", ")}
                 </p>
 
                 {a.phone ? (
-                  <a
-                    href={`tel:+${a.phone}`}
-                    className="mt-2.5 inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-bold text-white transition-colors hover:bg-primary-dark"
-                  >
-                    <Phone className="size-3.5" aria-hidden="true" />
-                    Call
-                  </a>
+                  <div className="mt-auto flex gap-2 pt-4">
+                    <a
+                      href={`https://wa.me/${a.phone.replace(/\D/g, "")}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-bold text-white transition-colors hover:bg-primary-dark"
+                    >
+                      <MessageCircle className="size-4" aria-hidden="true" />
+                      WhatsApp
+                    </a>
+                    <a
+                      href={`tel:+${a.phone.replace(/\D/g, "")}`}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary-tint px-4 text-sm font-bold text-primary transition-colors hover:bg-primary/15"
+                    >
+                      <Phone className="size-4" aria-hidden="true" />
+                      Call
+                    </a>
+                  </div>
                 ) : (
-                  <p className="mt-2.5 text-xs text-subtle">
+                  <p className="mt-auto pt-4 text-sm text-subtle">
                     No phone number on file.
                   </p>
                 )}
               </div>
+
+              {/* One of their own listings, so the card shows what they
+                  actually have rather than a decoration. */}
+              {a.shown && (
+                <Link
+                  href={`/listing/${a.shown.id}`}
+                  aria-label={`See ${a.shown.title}`}
+                  className="group relative w-28 shrink-0 overflow-hidden sm:w-48"
+                >
+                  <Image
+                    src={a.shown.photo}
+                    alt=""
+                    fill
+                    sizes="192px"
+                    quality={75}
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                </Link>
+              )}
             </li>
           ))}
         </ul>
       )}
+      </div>
     </main>
   );
 }

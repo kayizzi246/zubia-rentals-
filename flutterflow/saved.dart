@@ -8,9 +8,9 @@ import 'package:flutter/material.dart' hide RepeatMode;
 // DO NOT REMOVE OR MODIFY THE CODE ABOVE!
 
 import 'dart:convert';
-import 'dart:ui' as ui;
 
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:cached_network_image/cached_network_image.dart';
@@ -40,7 +40,6 @@ const String _apiBase = 'https://zubia-rentals.vercel.app';
 //  TOKENS — identical in home, search, listing, saved and profile.
 // ═══════════════════════════════════════════════════════════════
 const Color _white = Color(0xFFFFFFFF);
-const Color _bg = Color(0xFFFFFFFF);
 const Color _ink = Color(0xFF10291F);
 const Color _inkSoft = Color(0xFF26443A);
 const Color _mid = Color(0xFF5C6B62);
@@ -55,17 +54,7 @@ const Color _brandPale = Color(0xFFEDF7ED);
 const Color _clay = Color(0xFFA8441F);
 
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
-const double _tabBarHeight = 56;
-
-// WANT THE REAL LIQUID GLASS BAR?
-//
-// This file draws its own glass bar below, which needs no package.
-// To use the shader-based one instead:
-//   1. add  liquid_glass_widgets: ^1.18.0  to the widget dependencies
-//   2. paste glass_tab_bar.dart in as the ZubiaGlassTabBar widget
-//   3. in _tabBar() below, replace the _Glass(...) call with
-//          const ZubiaGlassTabBar(activeIndex: N)
-//      where N is this page's tab: 0 Home, 1 Search, 2 Saved, 3 Profile
+const double _tabBarHeight = 64;
 
 double _ui = 1.0;
 
@@ -153,115 +142,15 @@ TextStyle _txt(double size,
         double height = 1.3}) =>
     _font(size, weight: weight, color: color, height: height);
 
-BoxDecoration _liquid({
-  Color? tint,
-  bool onDark = false,
-  double radius = 999,
-  bool circle = false,
-}) {
-  final List<Color> fill;
-  final Color rim;
-  if (tint != null) {
-    fill = [Color.lerp(tint, _white, 0.20)!, tint];
-    rim = _white.withOpacity(0.40);
-  } else if (onDark) {
-    fill = [_white.withOpacity(0.30), _white.withOpacity(0.12)];
-    rim = _white.withOpacity(0.42);
-  } else {
-    fill = const [_white, Color(0xFFF2F7F2)];
-    rim = _ink.withOpacity(0.10);
-  }
-  return BoxDecoration(
-    gradient: LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: fill,
-    ),
-    shape: circle ? BoxShape.circle : BoxShape.rectangle,
-    borderRadius: circle ? null : BorderRadius.circular(radius),
-    border: Border.all(color: rim, width: 1),
-  );
-}
-
-class _GradientRim extends BoxBorder {
-  const _GradientRim(this.gradient, {this.width = 1});
-
-  final Gradient gradient;
-  final double width;
-
-  @override
-  BorderSide get top => BorderSide.none;
-  @override
-  BorderSide get bottom => BorderSide.none;
-  @override
-  EdgeInsetsGeometry get dimensions => EdgeInsets.all(width);
-  @override
-  bool get isUniform => true;
-
-  @override
-  void paint(
-    Canvas canvas,
-    Rect rect, {
-    ui.TextDirection? textDirection,
-    BoxShape shape = BoxShape.rectangle,
-    BorderRadius? borderRadius,
-  }) {
-    final paint = Paint()
-      ..strokeWidth = width
-      ..shader = gradient.createShader(rect)
-      ..style = PaintingStyle.stroke;
-    final inner = rect.deflate(width / 2);
-    if (borderRadius != null) {
-      canvas.drawRRect(borderRadius.toRRect(inner), paint);
-    } else {
-      canvas.drawRect(inner, paint);
-    }
-  }
-
-  @override
-  ShapeBorder scale(double t) => _GradientRim(gradient, width: width * t);
-}
-
-class _Glass extends StatelessWidget {
-  const _Glass({
-    required this.child,
-    this.height,
-    this.radius = 22,
-    this.blur = 24,
-  });
-
-  final Widget child;
-  final double? height;
-  final double radius;
-  final double blur;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Container(
-            height: height,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(radius),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [_white.withOpacity(0.78), _white.withOpacity(0.58)],
-              ),
-              border: _GradientRim(
-                LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [_white.withOpacity(0.95), _ink.withOpacity(0.12)],
-                ),
-              ),
-            ),
-            child: child,
-          ),
-        ),
-      );
-}
+/// A card's lift, the same pair the website uses.
+const List<BoxShadow> _lift = [
+  BoxShadow(color: Color(0x14102A1F), blurRadius: 2, offset: Offset(0, 1)),
+  BoxShadow(
+      color: Color(0x24102A1F),
+      blurRadius: 20,
+      spreadRadius: -8,
+      offset: Offset(0, 8)),
+];
 
 class _Pressable extends StatefulWidget {
   const _Pressable({required this.child, this.onTap, this.scale = 0.96});
@@ -302,24 +191,104 @@ class _PressableState extends State<_Pressable> {
       );
 }
 
-class _GlassArrive extends StatelessWidget {
-  const _GlassArrive({required this.child});
+/// A card's photos, swiped in place.
+///
+/// The cards used to draw a row of dots over one still photo, which
+/// promised a swipe that did nothing. Shared by Search and Saved; each
+/// file carries its own copy because FlutterFlow compiles every custom
+/// widget alone.
+class _PhotoStrip extends StatefulWidget {
+  const _PhotoStrip({required this.photos});
 
-  final Widget child;
+  final List<String> photos;
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 1, end: 0),
-        duration: const Duration(milliseconds: 300),
-        curve: _ease,
-        child: child,
-        builder: (_, v, ch) => ImageFiltered(
-          enabled: v > 0.01,
-          imageFilter: ui.ImageFilter.blur(
-              sigmaX: 12 * v, sigmaY: 12 * v, tileMode: TileMode.decal),
-          child: Opacity(opacity: 1 - 0.30 * v, child: ch),
+  State<_PhotoStrip> createState() => _PhotoStripState();
+}
+
+class _PhotoStripState extends State<_PhotoStrip> {
+  int _at = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final photos = widget.photos;
+    const blank = ColoredBox(
+      color: _tile,
+      child: Icon(Icons.image_not_supported_outlined, color: _light, size: 28),
+    );
+    if (photos.isEmpty) return blank;
+
+    final dots = photos.length > 5 ? 5 : photos.length;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Mouse as well as touch, or the swipe is dead in a browser
+        // preview.
+        ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context)
+              .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+          child: PageView.builder(
+            itemCount: photos.length,
+            onPageChanged: (i) => setState(() => _at = i),
+            itemBuilder: (_, i) => CachedNetworkImage(
+              imageUrl: photos[i],
+              fit: BoxFit.cover,
+              memCacheWidth: 900,
+              placeholder: (_, __) => const ColoredBox(color: _tile),
+              errorWidget: (_, __, ___) => blank,
+            ),
+          ),
         ),
-      );
+        if (photos.length > 1) ...[
+          // White dots vanish on a white wall without this.
+          const Align(
+            alignment: Alignment.bottomCenter,
+            child: IgnorePointer(
+              child: SizedBox(
+                height: 48,
+                width: double.infinity,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x00000000), Color(0x59000000)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 11,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < dots; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: i == _at.clamp(0, dots - 1) ? 16 : 6,
+                      height: 6,
+                      margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                      decoration: BoxDecoration(
+                        color: i == _at.clamp(0, dots - 1)
+                            ? _white
+                            : _white.withOpacity(0.6),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 class _Skeleton extends StatefulWidget {
@@ -365,8 +334,11 @@ class _SkeletonState extends State<_Skeleton>
 // ═══════════════════════════════════════════════════════════════
 
 class _ApiError implements Exception {
-  _ApiError(this.message);
+  _ApiError(this.message, {this.notFound = false});
   final String message;
+
+  /// The server answered, and the answer is that it is gone.
+  final bool notFound;
   @override
   String toString() => message;
 }
@@ -391,7 +363,8 @@ Future<Map<String, dynamic>> _apiGet(String path) async {
 
   final error = body['error'];
   if (error is Map<String, dynamic>) {
-    throw _ApiError(error['message'] as String? ?? 'Something went wrong.');
+    throw _ApiError(error['message'] as String? ?? 'Something went wrong.',
+        notFound: res.statusCode == 404);
   }
   final data = body['data'];
   if (data is Map<String, dynamic>) return data;
@@ -399,6 +372,10 @@ Future<Map<String, dynamic>> _apiGet(String path) async {
 }
 
 String _shortUgx(int amount) {
+  if (amount >= 1000000000) {
+    final b = (amount / 1000000000).toStringAsFixed(2);
+    return '${b.replaceFirst(RegExp(r'\.?0+$'), '')}B';
+  }
   if (amount >= 1000000) {
     final m = amount / 1000000;
     final t = m >= 100 || m == m.roundToDouble()
@@ -441,8 +418,9 @@ class _Listing {
   /// code here is what put "bq" on the card.
   String? get unitLabel => json['unitLabel'] as String?;
 
-  String get priceLabel => 'UGX ${_shortUgx(priceUGX)}${isRent ? '/month' : ''}';
+  String get priceLabel => 'UGX ${_shortUgx(priceUGX)}${isRent ? '/mo' : ''}';
 
+  /// The facts line, separated the way Search separates it.
   String get facts {
     if (isRent) {
       final parts = <String>[
@@ -450,14 +428,14 @@ class _Listing {
         if (selfContained == true) 'Self-contained',
       ];
       if (parts.isEmpty && bedrooms != null) parts.add('$bedrooms bd');
-      return parts.join(' · ');
+      return parts.join('  |  ');
     }
     return <String>[
       if (bedrooms != null) '$bedrooms bds',
       if (bathrooms != null) '$bathrooms ba',
       '$sizeDecimals decimals',
       type == 'land' ? 'Land for sale' : 'For sale',
-    ].join(' · ');
+    ].join('  |  ');
   }
 
   /*
@@ -562,14 +540,21 @@ class ZubiaSaved extends StatefulWidget {
 class _ZubiaSavedState extends State<ZubiaSaved> {
   final Map<String, _Listing> _cache = {};
 
-  /// Ids that came back as an error: taken down, or never existed. Kept
-  /// so a missing listing is not refetched on every rebuild.
+  /// Ids the server says are no longer listed. Only a real "not found"
+  /// lands here: a dropped connection used to as well, and offline the
+  /// page quietly emptied as though every place had been let.
   final Set<String> _gone = {};
 
   bool _loading = false;
 
+  /// Set when some places could not be fetched this time.
+  String? _error;
+
   /// The id list this page was last built for.
   String _loadedFor = '';
+
+  /// A few live places for somebody who has saved nothing yet.
+  List<_Listing> _ideas = const [];
 
   @override
   void initState() {
@@ -600,6 +585,7 @@ class _ZubiaSavedState extends State<ZubiaSaved> {
   Future<void> _refresh() async {
     final ids = _SavedStore().ids;
     _loadedFor = ids.join('|');
+    if (ids.isEmpty && _ideas.isEmpty) _loadIdeas();
 
     final missing = ids
         .where((id) => !_cache.containsKey(id) && !_gone.contains(id))
@@ -609,21 +595,52 @@ class _ZubiaSavedState extends State<ZubiaSaved> {
       return;
     }
 
-    setState(() => _loading = true);
-    for (final id in missing) {
+    if (!mounted) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    // Together, not one after another: ten saved places were ten round
+    // trips end to end.
+    String? failed;
+    await Future.wait(missing.map((id) async {
       try {
         final data = await _apiGet('/api/v1/listings/$id');
-        final json = (data['listing'] ?? data) as Map<String, dynamic>;
-        _cache[id] = _Listing(json);
-      } on _ApiError {
-        _gone.add(id);
+        // moveIn sits beside 'listing' in the response, not inside it.
+        // Reading 'listing' alone lost the move-in cost on every card.
+        final listing = (data['listing'] as Map<String, dynamic>?) ?? const {};
+        _cache[id] = _Listing(<String, dynamic>{...data, ...listing});
+      } on _ApiError catch (e) {
+        if (e.notFound) {
+          _gone.add(id);
+        } else {
+          failed = e.message;
+        }
       }
+    }));
+    if (mounted) {
+      setState(() {
+        _loading = false;
+        _error = failed;
+      });
     }
-    if (mounted) setState(() => _loading = false);
   }
 
-  /// Saved listings, newest first, with any that have been taken down
-  /// quietly left out.
+  Future<void> _loadIdeas() async {
+    try {
+      final data = await _apiGet('/api/v1/listings?type=rent&limit=4');
+      if (!mounted) return;
+      setState(() => _ideas = ((data['listings'] as List?) ?? const [])
+          .map((j) => _Listing(j as Map<String, dynamic>))
+          .toList(growable: false));
+    } on _ApiError {
+      // The empty state stands on its own without them.
+    }
+  }
+
+  /// Saved listings, newest first, without any that have been taken
+  /// down.
   List<_Listing> get _listings => _SavedStore()
       .ids
       .map((id) => _cache[id])
@@ -631,7 +648,7 @@ class _ZubiaSavedState extends State<ZubiaSaved> {
       .toList(growable: false);
 
   double get _padH =>
-      (MediaQuery.sizeOf(context).width * 0.04).clamp(14.0, 22.0);
+      (MediaQuery.sizeOf(context).width * 0.045).clamp(16.0, 24.0);
 
   @override
   Widget build(BuildContext context) {
@@ -649,33 +666,35 @@ class _ZubiaSavedState extends State<ZubiaSaved> {
         child: Container(
           width: widget.width ?? mq.size.width,
           height: widget.height ?? mq.size.height,
-          color: _bg,
+          color: _tile,
           child: Scaffold(
-            backgroundColor: _bg,
+            backgroundColor: _tile,
             body: Stack(
               children: [
-                _GlassArrive(
-                  child: ListenableBuilder(
-                    listenable: _SavedStore(),
-                    builder: (context, _) {
-                      final count = _SavedStore().ids.length;
-                      return Column(
-                        children: [
-                          _header(mq.padding.top, count),
-                          Expanded(
-                            child: count == 0
-                                ? _empty()
-                                : _list(mq.padding.bottom),
-                          ),
-                        ],
-                      );
+                ListenableBuilder(
+                  listenable: _SavedStore(),
+                  builder: (context, _) => RefreshIndicator(
+                    color: _brand,
+                    onRefresh: () {
+                      _cache.clear();
+                      _gone.clear();
+                      return _refresh();
                     },
+                    child: ListView(
+                      physics: const BouncingScrollPhysics(
+                          parent: AlwaysScrollableScrollPhysics()),
+                      padding: EdgeInsets.fromLTRB(_padH, mq.padding.top + 18,
+                          _padH, mq.padding.bottom + _tabBarHeight + 34),
+                      children: _SavedStore().ids.isEmpty
+                          ? _emptyPage()
+                          : _savedPage(),
+                    ),
                   ),
                 ),
                 Positioned(
-                  left: 14,
-                  right: 14,
-                  bottom: mq.padding.bottom + 8,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
                   child: _tabBar(),
                 ),
               ],
@@ -686,129 +705,181 @@ class _ZubiaSavedState extends State<ZubiaSaved> {
     );
   }
 
-  Widget _header(double top, int count) => Padding(
-        padding: EdgeInsets.fromLTRB(_padH, top + 10, _padH, 14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+  Widget _heading(String sub) => Padding(
+        padding: const EdgeInsets.only(bottom: 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Saved', style: _title(26, weight: FontWeight.w800)),
-            const SizedBox(width: 9),
-            if (count > 0)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 3),
-                child: Text(count == 1 ? '1 place' : '$count places',
-                    style: _txt(13, color: _mid)),
-              ),
+            Text('Saved', style: _title(32, weight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text(sub, style: _txt(15, color: _mid)),
           ],
         ),
       );
 
-  Widget _empty() => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
+  List<Widget> _savedPage() {
+    final listings = _listings;
+    final gone = _SavedStore().ids.where(_gone.contains).toList();
+    final cardW = MediaQuery.sizeOf(context).width - _padH * 2;
+
+    return [
+      _heading(listings.isEmpty && _loading
+          ? 'Fetching your places…'
+          : listings.length == 1
+              ? '1 place, kept on this phone'
+              : '${listings.length} places, kept on this phone'),
+
+      if (_error != null)
+        _notice(Icons.cloud_off_rounded, _error!, 'Try again', _refresh),
+
+      // Said, not hidden: a place you saved disappearing without a word
+      // looks like the app lost it.
+      if (gone.isNotEmpty)
+        _notice(
+          Icons.event_busy_rounded,
+          gone.length == 1
+              ? 'A place you saved is no longer listed.'
+              : '${gone.length} places you saved are no longer listed.',
+          'Remove',
+          () async {
+            for (final id in gone) {
+              await _SavedStore().toggle(id);
+            }
+          },
+        ),
+
+      if (_loading && listings.isEmpty)
+        for (var i = 0; i < _SavedStore().ids.length.clamp(1, 3); i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: _Skeleton(cardW, cardW * 0.92, radius: 18),
+          ),
+
+      for (final l in listings)
+        Padding(
+          key: ValueKey(l.id),
+          padding: const EdgeInsets.only(bottom: 16),
+          child: _card(l),
+        ),
+    ];
+  }
+
+  Widget _notice(
+          IconData icon, String text, String action, VoidCallback onTap) =>
+      Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+        decoration: BoxDecoration(
+          color: _white,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: _lift,
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: _clay),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(text,
+                  style: _txt(14, color: _inkSoft, height: 1.4)),
+            ),
+            _Pressable(
+              onTap: onTap,
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                alignment: Alignment.center,
+                child: Text(action,
+                    style:
+                        _txt(14, weight: FontWeight.w700, color: _brand)),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  /// Nothing saved: what this page is for, then places to start from. A
+  /// heart in the middle of a blank screen gave nobody a next step.
+  List<Widget> _emptyPage() => [
+        _heading('Your shortlist'),
+        Container(
+          padding: const EdgeInsets.fromLTRB(24, 30, 24, 24),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF124E13), _brand],
+            ),
+            borderRadius: BorderRadius.circular(26),
+          ),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 76,
-                height: 76,
-                decoration: const BoxDecoration(
-                    color: _brandPale, shape: BoxShape.circle),
-                child: const Icon(Icons.favorite_border_rounded,
-                    size: 32, color: _brand),
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: _white.withOpacity(0.16),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.favorite_rounded,
+                    size: 28, color: _white),
               ),
-              const SizedBox(height: 16),
-              Text('Nothing saved yet', style: _title(19)),
+              const SizedBox(height: 18),
+              Text('Keep the ones you like',
+                  textAlign: TextAlign.center,
+                  style: _title(23, weight: FontWeight.w800, color: _white)),
               const SizedBox(height: 8),
               Text(
-                'Tap the heart on any listing. Saved places stay on this '
-                'phone, so nobody sees what you are looking at.',
+                'Tap the heart on any place and compare them here. No '
+                'account needed.',
                 textAlign: TextAlign.center,
-                style: _txt(13.5, color: _mid, height: 1.5),
+                style: _txt(15, color: const Color(0xFFDCEADD), height: 1.5),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
               _Pressable(
                 scale: 0.98,
                 onTap: () => ZubiaSearch.openTab(context, 0),
                 child: Container(
-                  height: 46,
-                  padding: const EdgeInsets.symmetric(horizontal: 22),
+                  height: 52,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: _brand,
-                    borderRadius: BorderRadius.circular(23),
+                    color: _white,
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text('Find a place',
-                      style:
-                          _txt(15, weight: FontWeight.w700, color: _white)),
+                      style: _txt(16,
+                          weight: FontWeight.w700, color: _brand)),
                 ),
               ),
             ],
           ),
         ),
-      );
-
-  Widget _list(double safeBottom) {
-    final bottom = safeBottom + _tabBarHeight + 24;
-    final cardW = MediaQuery.sizeOf(context).width - _padH * 2;
-    final listings = _listings;
-
-    // The ids are known before the listings are, so the wait shows the
-    // right number of card-shaped blocks rather than one spinner.
-    if (_loading && listings.isEmpty) {
-      return ListView.separated(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(_padH, 0, _padH, bottom),
-        itemCount: _SavedStore().ids.length.clamp(1, 4),
-        separatorBuilder: (_, __) => const SizedBox(height: 22),
-        itemBuilder: (_, __) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _Skeleton(cardW, cardW / 1.5, radius: 18),
-            const SizedBox(height: 12),
-            const _Skeleton(140, 18, radius: 7),
-            const SizedBox(height: 8),
-            const _Skeleton(200, 12, radius: 6),
-          ],
-        ),
-      );
-    }
-
-    return ListView.separated(
-      physics: const BouncingScrollPhysics(
-          parent: AlwaysScrollableScrollPhysics()),
-      padding: EdgeInsets.fromLTRB(_padH, 0, _padH, bottom),
-      itemCount: listings.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 22),
-      itemBuilder: (_, i) => _card(listings[i]),
-    );
-  }
+        if (_ideas.isNotEmpty) ...[
+          const SizedBox(height: 30),
+          Text('Places to start with',
+              style: _title(21, weight: FontWeight.w800)),
+          const SizedBox(height: 14),
+          for (final l in _ideas)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: _card(l),
+            ),
+        ],
+      ];
 
   // --- One card ----------------------------------------------------------
 
-  /*
-    A saved listing, drawn exactly as the search results draw it.
-
-    It was a different card before - a different radius, a different
-    type scale, the move-in figure in a coloured chip instead of
-    beside the price. Nothing was wrong with it on its own, but a
-    listing seen in search and then opened from Favourites looked like
-    two different listings, which quietly costs trust on the one
-    screen where somebody is comparing places they already like.
-
-    One shape, one scale, one place to change either.
-  */
+  /// Drawn exactly as the search results draw it: the same place must
+  /// look like the same place on both screens.
   Widget _card(_Listing l) {
-    final photos = l.photos;
     final ago = l.listedAgo;
-
     final badge = l.featured
-        ? _tag('Featured', solid: true)
+        ? _tag('Featured', _clay)
         : l.selfContained == true
-            ? _tag('Self-contained')
+            ? _tag('Self-contained', _ink)
             : l.titleChecked
-                ? _tag('Title checked')
+                ? _tag('Title checked', _brand)
                 : null;
+    final saved = _SavedStore().isSaved(l.id);
 
     return _Pressable(
       scale: 0.99,
@@ -816,15 +887,8 @@ class _ZubiaSavedState extends State<ZubiaSaved> {
       child: Container(
         decoration: BoxDecoration(
           color: _white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _hairline),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0F0E1C16),
-              blurRadius: 10,
-              offset: Offset(0, 2),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: _lift,
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -836,54 +900,44 @@ class _ZubiaSavedState extends State<ZubiaSaved> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (photos.isEmpty)
-                    const ColoredBox(color: _tile)
-                  else
-                    CachedNetworkImage(
-                      imageUrl: photos.first,
-                      fit: BoxFit.cover,
-                      memCacheWidth: 900,
-                      placeholder: (_, __) => const ColoredBox(color: _tile),
-                      errorWidget: (_, __, ___) => const ColoredBox(
-                        color: _tile,
-                        child: Icon(Icons.image_not_supported_outlined,
-                            color: _light, size: 28),
+                  _PhotoStrip(photos: l.photos),
+                  Positioned(
+                    left: 12,
+                    right: 52,
+                    top: 12,
+                    child: IgnorePointer(
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (ago != null) _tag(ago, _ink),
+                          if (badge != null) badge,
+                        ],
                       ),
                     ),
-
-                  Positioned(
-                    left: 10,
-                    top: 10,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (ago != null) _tag(ago),
-                        if (ago != null && badge != null)
-                          const SizedBox(height: 6),
-                        if (badge != null) badge,
-                      ],
-                    ),
                   ),
-
-                  // Always saved on this page, so this is the way back
-                  // out. The card leaves as soon as it is tapped,
-                  // which is the clearest confirmation there is.
                   Positioned(
                     right: 2,
                     top: 2,
-                    child: _Pressable(
-                      scale: 0.82,
-                      onTap: () => _SavedStore().toggle(l.id),
-                      child: const SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Icon(
-                          Icons.favorite_rounded,
-                          size: 27,
-                          color: _clay,
-                          shadows: [
-                            Shadow(color: Color(0x80000000), blurRadius: 6),
-                          ],
+                    child: Semantics(
+                      button: true,
+                      label: saved ? 'Remove from saved' : 'Save',
+                      child: _Pressable(
+                        scale: 0.82,
+                        onTap: () => _SavedStore().toggle(l.id),
+                        child: SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Icon(
+                            saved
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            size: 27,
+                            color: saved ? _clay : _white,
+                            shadows: const [
+                              Shadow(color: Color(0x80000000), blurRadius: 6),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -891,17 +945,15 @@ class _ZubiaSavedState extends State<ZubiaSaved> {
                 ],
               ),
             ),
-
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Text(l.priceLabel,
-                          style: _title(21, weight: FontWeight.w800)),
+                          style: _title(23, weight: FontWeight.w800)),
                       if (l.moveInTotal != null) ...[
                         const SizedBox(width: 8),
                         Expanded(
@@ -916,12 +968,9 @@ class _ZubiaSavedState extends State<ZubiaSaved> {
                       ],
                     ],
                   ),
+                  const SizedBox(height: 6),
+                  _factsLine(l),
                   const SizedBox(height: 4),
-                  Text(l.facts,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _txt(14.5, color: _inkSoft)),
-                  const SizedBox(height: 3),
                   Text(l.address,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -935,96 +984,131 @@ class _ZubiaSavedState extends State<ZubiaSaved> {
     );
   }
 
-  Widget _tag(String label, {bool solid = false}) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-        decoration: solid
-            ? BoxDecoration(
-                color: _clay,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: _white.withOpacity(0.35)),
-              )
-            : _liquid(onDark: true, radius: 8),
+  Widget _tag(String label, Color ink) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: _white,
+          borderRadius: BorderRadius.circular(999),
+        ),
         child: Text(label,
-            style: _txt(10.5, weight: FontWeight.w700, color: _white)),
+            style: _txt(12, weight: FontWeight.w700, color: ink)),
       );
+
+  /// The facts line with the part you compare on in bold: the room type
+  /// on a rental, the numbers on a sale.
+  Widget _factsLine(_Listing l) {
+    final parts = l.facts.split('  |  ');
+    final plain = _txt(14.5, color: _inkSoft);
+    final bold = _txt(14.5, weight: FontWeight.w700, color: _ink);
+
+    return Text.rich(
+      TextSpan(children: [
+        for (var i = 0; i < parts.length; i++) ...[
+          if (i > 0) TextSpan(text: '  |  ', style: _txt(14.5, color: _light)),
+          if (i == 0 && l.isRent)
+            TextSpan(text: parts[i], style: bold)
+          else ...[
+            TextSpan(
+                text: RegExp(r'^[\d.]*').stringMatch(parts[i]) ?? '',
+                style: bold),
+            TextSpan(
+                text: parts[i].replaceFirst(RegExp(r'^[\d.]*'), ''),
+                style: plain),
+          ],
+        ],
+      ]),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
 
   // --- Tab bar -----------------------------------------------------------
 
+  /// The same bar, line for line, on Search, Saved and Profile. There
+  /// were two designs across the three, so the bar changed under your
+  /// thumb as you moved between them. Only _activeTab differs.
   Widget _tabBar() => ListenableBuilder(
         listenable: _SavedStore(),
-        builder: (_, __) => _Glass(
-                height: _tabBarHeight,
-                radius: _tabBarHeight / 2,
-                blur: 26,
-                child: Row(
-                  children: [
-                    _tab(Icons.search_rounded, 'Search', false, 0, 0),
-                    _tab(Icons.favorite_rounded, 'Saved', true, 1,
-                        _SavedStore().ids.length),
-                    _tab(Icons.person_outline_rounded, 'Profile', false,
-                        2, 0),
-                  ],
-                ),
-              ),
+        builder: (_, __) => Container(
+          height: _tabBarHeight + MediaQuery.of(context).padding.bottom,
+          padding: EdgeInsets.fromLTRB(
+              10, 0, 10, MediaQuery.of(context).padding.bottom),
+          decoration: const BoxDecoration(
+            color: _white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+            boxShadow: [
+              BoxShadow(
+                  color: Color(0x1F102A1F),
+                  blurRadius: 24,
+                  offset: Offset(0, -6)),
+            ],
+          ),
+          child: Row(
+            children: [
+              _tab(Icons.search_rounded, Icons.search_rounded, 'Search', 0, 0),
+              _tab(Icons.favorite_border_rounded, Icons.favorite_rounded,
+                  'Saved', 1, _SavedStore().ids.length),
+              _tab(Icons.person_outline_rounded, Icons.person_rounded,
+                  'Profile', 2, 0),
+            ],
+          ),
+        ),
       );
 
   Widget _tab(
     IconData icon,
+    IconData activeIcon,
     String label,
-    bool active,
     int index,
     int badge,
   ) {
-    final color = active ? _brand : _ink.withOpacity(0.72);
+    final active = index == _activeTab;
+    final color = active ? _brand : _mid;
 
     return Expanded(
-      child: _Pressable(
-        scale: 0.90,
-        onTap: active
-            ? null
-            : () {
-                HapticFeedback.selectionClick();
-                ZubiaSearch.openTab(context, index);
-              },
-        child: Container(
-          height: _tabBarHeight,
-          margin: const EdgeInsets.all(4),
-          decoration: active
-              ? BoxDecoration(
-                  borderRadius: BorderRadius.circular((_tabBarHeight - 8) / 2),
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      _brand.withOpacity(0.20),
-                      _brand.withOpacity(0.10),
-                    ],
-                  ),
-                  border: Border.all(color: _white.withOpacity(0.85)),
-                )
-              : null,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SizedBox(
-                height: 24,
-                child: Stack(
+      child: Semantics(
+        button: true,
+        selected: active,
+        label: label,
+        child: _Pressable(
+          scale: 0.92,
+          onTap: active
+              ? null
+              : () {
+                  HapticFeedback.selectionClick();
+                  ZubiaSearch.openTab(context, index);
+                },
+          child: SizedBox(
+            height: _tabBarHeight,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Icon(icon, size: 21, color: color),
+                    Container(
+                      width: 52,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: active ? _brandPale : Colors.transparent,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(active ? activeIcon : icon,
+                          size: 22, color: color),
+                    ),
                     if (badge > 0)
                       Positioned(
-                        right: -7,
+                        right: 4,
                         top: -3,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 4.5, vertical: 1),
-                          constraints: const BoxConstraints(minWidth: 16),
+                          constraints: const BoxConstraints(minWidth: 17),
                           decoration: BoxDecoration(
                             color: _clay,
                             borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                                color: _white.withOpacity(0.9), width: 1),
+                            border: Border.all(color: _white, width: 1.5),
                           ),
                           alignment: Alignment.center,
                           child: Text(badge > 99 ? '99+' : '$badge',
@@ -1036,21 +1120,20 @@ class _ZubiaSavedState extends State<ZubiaSaved> {
                       ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 1),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(label,
+                const SizedBox(height: 3),
+                Text(label,
                     maxLines: 1,
-                    style: _txt(9.5,
-                        weight: active ? FontWeight.w600 : FontWeight.w500,
+                    style: _txt(11,
+                        weight: active ? FontWeight.w700 : FontWeight.w500,
                         color: color,
                         height: 1.1)),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  int get _activeTab => 1;
 }

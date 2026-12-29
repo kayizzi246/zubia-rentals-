@@ -10,6 +10,7 @@ import 'package:flutter/material.dart' hide RepeatMode;
 import 'dart:convert';
 
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:cached_network_image/cached_network_image.dart';
@@ -156,35 +157,15 @@ TextStyle _txt(double size,
         double height = 1.3}) =>
     _font(size, weight: weight, color: color, height: height);
 
-BoxDecoration _liquid({
-  Color? tint,
-  bool onDark = false,
-  double radius = 999,
-  bool circle = false,
-}) {
-  final List<Color> fill;
-  final Color rim;
-  if (tint != null) {
-    fill = [Color.lerp(tint, _white, 0.20)!, tint];
-    rim = _white.withOpacity(0.40);
-  } else if (onDark) {
-    fill = [_white.withOpacity(0.30), _white.withOpacity(0.12)];
-    rim = _white.withOpacity(0.42);
-  } else {
-    fill = const [_white, Color(0xFFF2F7F2)];
-    rim = _ink.withOpacity(0.10);
-  }
-  return BoxDecoration(
-    gradient: LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: fill,
-    ),
-    shape: circle ? BoxShape.circle : BoxShape.rectangle,
-    borderRadius: circle ? null : BorderRadius.circular(radius),
-    border: Border.all(color: rim, width: 1),
-  );
-}
+/// The soft lift under every panel and card, as on the website.
+const List<BoxShadow> _lift = [
+  BoxShadow(color: Color(0x14102A1F), blurRadius: 2, offset: Offset(0, 1)),
+  BoxShadow(
+      color: Color(0x1F102A1F),
+      blurRadius: 20,
+      spreadRadius: -8,
+      offset: Offset(0, 8)),
+];
 
 class _Pressable extends StatefulWidget {
   const _Pressable({required this.child, this.onTap, this.scale = 0.96});
@@ -381,6 +362,10 @@ Future<Map<String, dynamic>> _apiPost(String path, Object body) async {
 }
 
 String _shortUgx(int amount) {
+  if (amount >= 1000000000) {
+    final b = (amount / 1000000000).toStringAsFixed(2);
+    return '${b.replaceFirst(RegExp(r'\.?0+$'), '')}B';
+  }
   if (amount >= 1000000) {
     final m = amount / 1000000;
     final t = m >= 100 || m == m.roundToDouble()
@@ -412,7 +397,6 @@ class _Listing {
   int get sizeDecimals => (json['sizeDecimals'] as num?)?.toInt() ?? 0;
   bool get titleChecked => json['titleChecked'] as bool? ?? false;
   bool? get selfContained => json['selfContained'] as bool?;
-  String? get unitType => json['unitType'] as String?;
   String get description => json['description'] as String? ?? '';
   String get tenure => json['tenure'] as String? ?? '';
   String get sellerType => json['sellerType'] as String? ?? 'owner';
@@ -501,7 +485,7 @@ class _Listing {
               (r['note'] as String?)?.isNotEmpty == true)
           .toList(growable: false);
 
-  String get priceLabel => 'UGX ${_shortUgx(priceUGX)}${isRent ? '/month' : ''}';
+  String get priceLabel => 'UGX ${_shortUgx(priceUGX)}${isRent ? '/mo' : ''}';
 
   String get facts {
     if (isRent) {
@@ -529,14 +513,32 @@ class _Listing {
         _ => tenure,
       };
 
-  String get sellerLabel {
-    final who = switch (sellerType) {
-      'broker' => 'Broker',
-      'agency' => 'Agency',
-      'developer' => 'Developer',
-      _ => isRent ? 'Landlord' : 'Owner',
-    };
-    return sellerName == null ? who : '$who — $sellerName';
+  /// Where it is. Many titles already end in the area, and adding it
+  /// again printed "Munyonyo, Munyonyo, Kampala".
+  String get address => <String>[
+        titleText,
+        if (!titleText.toLowerCase().contains(area.toLowerCase())) area,
+        district,
+      ].where((p) => p.isNotEmpty).join(', ');
+
+  String get sellerRole => switch (sellerType) {
+        'broker' => 'Broker',
+        'agency' => 'Agency',
+        'developer' => 'Developer',
+        _ => isRent ? 'Landlord' : 'Owner',
+      };
+
+  Map<String, dynamic>? get _typical =>
+      isRent ? json['typicalRent'] as Map<String, dynamic>? : null;
+  int? get rentLow => (_typical?['lowUGX'] as num?)?.toInt();
+  int? get rentHigh => (_typical?['highUGX'] as num?)?.toInt();
+  String? get rentVerdict => _typical?['verdict'] as String?;
+
+  String? get mapUrl {
+    final lat = (json['lat'] as num?)?.toDouble() ?? 0;
+    final lng = (json['lng'] as num?)?.toDouble() ?? 0;
+    if (lat == 0 && lng == 0) return null;
+    return 'https://www.google.com/maps/search/?api=1&query=$lat,$lng';
   }
 }
 
@@ -591,6 +593,14 @@ class ZubiaListing extends StatefulWidget {
   ///     );
   static String openId = '';
 
+  /// Opens a page of the website, e.g. '/pricing'.
+  ///
+  /// Here, not in the widget that calls it, because this is the file
+  /// with url_launcher in its Dependencies box. Profile can then link
+  /// out without another package to declare.
+  static Future<bool> openWeb(String path) =>
+      _launch(Uri.parse(_apiBase).resolve(path));
+
   /// FlutterFlow fills these in from the canvas when "Width and Height"
   /// is switched on. They are not something to wire up, but the
   /// constructor has to accept them or saving fails with:
@@ -603,7 +613,13 @@ class ZubiaListing extends StatefulWidget {
 }
 
 class _ZubiaListingState extends State<ZubiaListing> {
+  /// Read once, when the page opens. The static moves on as soon as a
+  /// similar place is opened from here, and "Try again" on this page
+  /// has to mean this place.
+  final String _id = ZubiaListing.openId.trim();
+
   _Listing? _listing;
+  List<_Listing> _similar = const [];
   String? _error;
   bool _loading = true;
 
@@ -613,39 +629,48 @@ class _ZubiaListingState extends State<ZubiaListing> {
 
   int _photo = 0;
 
-  /// The warning the server writes, shown on every rental in every
-  /// client, so nobody pays a "viewing fee" without having been told
-  /// what that usually means.
-  String _viewingFeeWarning = '';
+  /// Whether "Facts & features" is showing all of them.
+  bool _allFacts = false;
+
+  final ScrollController _scroll = ScrollController();
+
+  /// Whether the photos have scrolled away beneath the top controls.
+  ///
+  /// The back, save and share buttons were white glass at every scroll
+  /// position, which over the white page below the photos made them
+  /// invisible. A notifier, so crossing the line repaints the bar and
+  /// not the page.
+  final ValueNotifier<bool> _past = ValueNotifier<bool>(false);
+  double _photoHeight = 0;
 
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(() {
+      _past.value = _scroll.offset > _photoHeight - 120;
+    });
     _SavedStore().load();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _past.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
     /*
       No id, no request.
 
-      ZubiaListing.openId is set by whoever navigates here. When this
-      page is opened on its own - previewing it in FlutterFlow's Test
-      Mode, or a navigation that forgot to set it - the id is empty and
-      the URL became "/api/v1/listings/" with a trailing slash. Next
-      answers that with a 308 redirect to the collection, and a
-      redirect response has to pass the CORS check itself; that one
-      carries no headers, so in a browser the whole request died and
-      the screen said "Can't reach Zubia. Check your connection."
-
-      Which was a lie, and an expensive one: it sends you to look at
-      the network, the deployment and the API - none of which were
-      wrong - when the real answer is that no listing was chosen.
-
-      So this returns early, and the page says that instead.
+      Opened on its own - previewing it in FlutterFlow's Test Mode - the
+      id is empty and the URL became "/api/v1/listings/". Next answers
+      that with a 308 redirect that carries no CORS headers, so in a
+      browser it died as "Can't reach Zubia. Check your connection."
+      with nothing wrong with the connection.
     */
-    final id = ZubiaListing.openId.trim();
-    if (id.isEmpty) {
+    if (_id.isEmpty) {
       setState(() {
         _noListing = true;
         _loading = false;
@@ -656,32 +681,18 @@ class _ZubiaListingState extends State<ZubiaListing> {
     setState(() {
       _loading = true;
       _error = null;
-      _noListing = false;
     });
 
     try {
-      final data = await _apiGet('/api/v1/listings/$id');
+      final data = await _apiGet('/api/v1/listings/$_id');
 
-      /*
-        The response is not one object. The listing's own fields are
-        under 'listing', and moveIn, typicalRent and safety are its
-        siblings at the top level.
-
-        Reading only data['listing'] threw all three away, silently.
-        The effect was that the move-in panel never rendered on any
-        listing - the cash-to-move-in figure, which is the number
-        Ugandan renters actually decide on, and the only reason the
-        server computes a breakdown with notes and warnings at all.
-        The search card showed it and the page it opened did not.
-
-        Merged with the listing's own fields last, so if a name ever
-        appears in both places the listing's value is the one used.
-      */
+      // moveIn, typicalRent and safety are siblings of 'listing' in the
+      // response, not inside it. Reading only data['listing'] dropped
+      // all three without a word.
       final listing = (data['listing'] as Map<String, dynamic>?) ?? const {};
-      final json = <String, dynamic>{...data, ...listing};
       if (!mounted) return;
       setState(() {
-        _listing = _Listing(json);
+        _listing = _Listing(<String, dynamic>{...data, ...listing});
         _loading = false;
       });
     } on _ApiError catch (e) {
@@ -693,38 +704,58 @@ class _ZubiaListingState extends State<ZubiaListing> {
       return;
     }
 
-    // Nothing waits on this: the warning simply appears a moment later.
+    // Nothing waits on this. The row appears when it arrives, and a
+    // failure simply means no row.
+    final l = _listing!;
     try {
-      final meta = await _apiGet('/api/v1/meta');
-      if (!mounted) return;
-      setState(() =>
-          _viewingFeeWarning = meta['viewingFeeWarning'] as String? ?? '');
+      final data = await _apiGet('/api/v1/listings?type=${l.type}&limit=60');
+      final all = ((data['listings'] as List?) ?? const [])
+          .map((j) => _Listing(j as Map<String, dynamic>))
+          .where((x) => x.id != l.id)
+          .toList();
+      // Same district first, then the nearest in price.
+      int far(_Listing x) => x.district == l.district ? 0 : 1;
+      all.sort((a, b) {
+        final d = far(a).compareTo(far(b));
+        return d != 0
+            ? d
+            : (a.priceUGX - l.priceUGX)
+                .abs()
+                .compareTo((b.priceUGX - l.priceUGX).abs());
+      });
+      if (mounted) setState(() => _similar = all.take(6).toList());
     } on _ApiError {
       // Fine.
     }
   }
 
-  /// Whether "Facts & features" is showing all of them.
-  bool _allFacts = false;
-
   double get _padH =>
-      (MediaQuery.sizeOf(context).width * 0.04).clamp(14.0, 22.0);
+      (MediaQuery.sizeOf(context).width * 0.045).clamp(16.0, 24.0);
 
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     _ui = (mq.size.width / 390).clamp(0.86, 1.08);
+    _photoHeight = mq.size.height * 0.46;
+
+    final ready = !_loading && !_noListing && _error == null;
 
     return MediaQuery(
       data: mq.copyWith(
         textScaler:
             mq.textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.2),
       ),
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        // The gallery runs under the status bar, so the clock and
-        // battery need to be light over it.
-        value: SystemUiOverlayStyle.light
-            .copyWith(statusBarColor: Colors.transparent),
+      child: ValueListenableBuilder<bool>(
+        valueListenable: _past,
+        // The clock and battery are light over the photos and dark over
+        // everything else, the loading and error pages included.
+        builder: (_, past, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: (ready && !past
+                  ? SystemUiOverlayStyle.light
+                  : SystemUiOverlayStyle.dark)
+              .copyWith(statusBarColor: Colors.transparent),
+          child: child!,
+        ),
         child: Container(
           width: widget.width ?? mq.size.width,
           height: widget.height ?? mq.size.height,
@@ -753,7 +784,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
       physics: const NeverScrollableScrollPhysics(),
       padding: EdgeInsets.zero,
       children: [
-        _Skeleton(w, mq.size.height * 0.42, radius: 0),
+        _Skeleton(w, _photoHeight, radius: 0),
         Padding(
           padding: EdgeInsets.fromLTRB(_padH, 20, _padH, 0),
           child: const Column(
@@ -829,7 +860,9 @@ class _ZubiaListingState extends State<ZubiaListing> {
               left: _padH,
               top: 8,
               child: _circle(Icons.arrow_back_rounded,
-                  onDark: false, onTap: () => Navigator.of(context).maybePop()),
+                  label: 'Back',
+                  solid: true,
+                  onTap: () => Navigator.of(context).maybePop()),
             ),
           ],
         ),
@@ -883,280 +916,477 @@ class _ZubiaListingState extends State<ZubiaListing> {
               left: _padH,
               top: 8,
               child: _circle(Icons.arrow_back_rounded,
-                  onDark: false, onTap: () => Navigator.of(context).maybePop()),
+                  label: 'Back',
+                  solid: true,
+                  onTap: () => Navigator.of(context).maybePop()),
             ),
           ],
         ),
       );
 
   /*
-    The page, in the shape every property app has settled on.
-
-    Photos run edge to edge under the status bar, and the white sheet
-    of words is pulled up over the bottom of them with a grabber on
-    it. That overlap is the whole reason the page reads as "a place,
-    and here are its details" rather than "a picture, then a form": it
-    says the sheet can be dragged before anyone has touched it.
-
-    Below the header the page is a stack of white panels on a tint,
-    one subject each - what it costs, what it has, what the owner says
-    - because a single unbroken column of facts is the thing people
-    scroll past without reading.
-
-    The two buttons at the bottom never scroll away. Deciding to call
-    happens anywhere on the page, not at the end of it.
+    Photos to the top edge, a white sheet lifted over them, then one
+    white panel per subject, and two buttons that never scroll away.
   */
   Widget _content(MediaQueryData mq) {
     final l = _listing!;
+    const gap = SizedBox(height: 14);
 
     return Stack(
       children: [
         CustomScrollView(
+          controller: _scroll,
           physics: const BouncingScrollPhysics(),
           slivers: [
-            SliverToBoxAdapter(child: _gallery(mq)),
-
+            // One sliver for the photos and the sheet over them. As two,
+            // the photos painted last and covered the sheet's rounded
+            // top and its grabber.
             SliverToBoxAdapter(
-              child: Transform.translate(
-                offset: const Offset(0, -18),
-                child: Container(
-                  decoration: const BoxDecoration(
-                    color: _white,
-                    borderRadius:
-                        BorderRadius.vertical(top: Radius.circular(20)),
-                  ),
-                  padding: EdgeInsets.fromLTRB(_padH, 10, _padH, 18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 38,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: _hairline,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      /*
-                        The listing's own name, above the price.
-
-                        It is the only place it appears. It used to be
-                        glued onto the front of the address line, which
-                        on a rental printed "Boys' quarters, Munyonyo,
-                        Munyonyo, Kampala" - the title already carries
-                        the area, so the line said the area twice and
-                        the unit type that the row below it was already
-                        showing.
-
-                        Above the price rather than below it because
-                        for a house for sale it is the only descriptive
-                        thing on the page until "What's special", and
-                        it reads as the heading it is.
-                      */
-                      Text(
-                        l.titleText,
-                        style:
-                            _txt(14.5, weight: FontWeight.w600, color: _mid),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(l.priceLabel,
-                          style: _title(30, weight: FontWeight.w800)),
-                      const SizedBox(height: 12),
-                      _statRow(l),
-                      const SizedBox(height: 12),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Padding(
-                            padding: EdgeInsets.only(top: 2),
-                            child: Icon(Icons.place_outlined,
-                                size: 16, color: _mid),
-                          ),
-                          const SizedBox(width: 6),
-                          /*
-                            Where it is, and how old it is, on one
-                            wrapping line.
-
-                            The age sat beside the price before and was
-                            cut off mid-word - "Listed 36 day..." - on
-                            any phone, because a 30px price and a
-                            sentence cannot share one row. Here it has
-                            the width to finish, and wraps rather than
-                            truncating if it runs out.
-                          */
-                          Expanded(
-                            child: Text(
-                              l.listedAgo == null
-                                  ? '${l.area}, ${l.district}'
-                                  : '${l.area}, ${l.district}  ·  ${l.listedAgo}',
-                              style: _txt(14.5, color: _mid, height: 1.4),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                  _padH, 0, _padH, mq.padding.bottom + 108),
-              sliver: SliverList.list(
+              child: Stack(
                 children: [
-                  if (l.moveInTotal != null) ...[
-                    _moveInPanel(l),
-                    const SizedBox(height: 12),
-                  ],
-
-                  _panel(
-                    title: 'Facts & features',
-                    child: _facts(l),
+                  _gallery(mq),
+                  Padding(
+                    padding: EdgeInsets.only(top: _photoHeight - 26),
+                    child: _headline(l),
                   ),
-
-                  if (l.description.trim().isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    _panel(
-                      title: "What's special",
-                      child: Text(l.description,
-                          style: _txt(14.5, color: _inkSoft, height: 1.6)),
-                    ),
-                  ],
-
-                  const SizedBox(height: 12),
-                  _panel(
-                    title: 'Listed by',
-                    child: Text(l.sellerLabel,
-                        style: _txt(15, weight: FontWeight.w600, color: _ink)),
-                  ),
-
-                  if (l.safety.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    _panel(
-                      title: 'Before you pay anything',
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (var i = 0; i < l.safety.length; i++) ...[
-                            if (i > 0) const SizedBox(height: 12),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Padding(
-                                  padding: EdgeInsets.only(top: 2),
-                                  child: Icon(Icons.check_circle_outline,
-                                      size: 18, color: _brand),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(l.safety[i],
-                                      style: _txt(14,
-                                          color: _inkSoft, height: 1.5)),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-
-                  if (l.isRent && _viewingFeeWarning.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(15),
-                      decoration: BoxDecoration(
-                        color: _clayPale,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(Icons.info_outline_rounded,
-                              size: 19, color: _clay),
-                          const SizedBox(width: 11),
-                          Expanded(
-                            child: Text(_viewingFeeWarning,
-                                style:
-                                    _txt(13, color: _inkSoft, height: 1.5)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(_padH, 14, _padH, 0),
+              sliver: SliverList.list(
+                children: [
+                  if (l.moveInTotal != null) ...[_moveInPanel(l), gap],
+                  if (l.rentLow != null && l.rentHigh != null) ...[
+                    _fairRent(l),
+                    gap,
+                  ],
+                  _panel(title: 'Facts & features', child: _facts(l)),
+                  if (l.description.trim().isNotEmpty) ...[
+                    gap,
+                    _panel(
+                      title: "What's special",
+                      child: Text(l.description,
+                          style: _txt(15, color: _inkSoft, height: 1.6)),
+                    ),
+                  ],
+                  if (l.mapUrl != null) ...[gap, _location(l)],
+                  gap,
+                  _seller(l),
+                  if (l.safety.isNotEmpty) ...[gap, _safety(l)],
+                ],
+              ),
+            ),
+            if (_similar.isNotEmpty) SliverToBoxAdapter(child: _similarRow()),
+            SliverToBoxAdapter(
+                child: SizedBox(height: mq.padding.bottom + 104)),
           ],
         ),
+        Positioned(left: 0, right: 0, top: 0, child: _topBar(l, mq)),
+        Positioned(left: 0, right: 0, bottom: 0, child: _actionBar(l, mq)),
+      ],
+    );
+  }
 
-        /*
-          The controls over the photos.
+  Widget _headline(_Listing l) => Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          color: _white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+        padding: EdgeInsets.fromLTRB(_padH, 10, _padH, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD3DDD4),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _pill(
+                    l.isRent
+                        ? 'For rent'
+                        : l.type == 'land'
+                            ? 'Land for sale'
+                            : 'For sale',
+                    _brandPale,
+                    _brand),
+                if (l.titleChecked && !l.isRent)
+                  _pill('Title checked', _brandPale, _brand),
+                if (l.listedAgo != null) _pill(l.listedAgo!, _tile, _mid),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(l.priceLabel, style: _title(34, weight: FontWeight.w900)),
+            const SizedBox(height: 12),
+            _statRow(l),
+            const SizedBox(height: 12),
+            Text(l.address, style: _txt(15.5, color: _inkSoft, height: 1.4)),
+          ],
+        ),
+      );
 
-          Grouped into one translucent capsule on the right rather than
-          left floating separately: over a photo, several loose circles
-          read as clutter, and whatever is behind them decides whether
-          each one is legible on its own.
-        */
-        Positioned(
-          left: _padH,
-          right: _padH,
-          top: mq.padding.top + 8,
+  Widget _pill(String label, Color fill, Color ink) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(label,
+            style: _txt(12, weight: FontWeight.w700, color: ink)),
+      );
+
+  /// Clear over the photos, solid white with the price in it below.
+  Widget _topBar(_Listing l, MediaQueryData mq) => ValueListenableBuilder<bool>(
+        valueListenable: _past,
+        builder: (_, past, __) => AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding:
+              EdgeInsets.fromLTRB(_padH, mq.padding.top + 8, _padH, 8),
+          decoration: BoxDecoration(
+            color: past ? _white : _white.withOpacity(0),
+            border: Border(
+                bottom: BorderSide(
+                    color: past ? _hairline : _hairline.withOpacity(0))),
+          ),
           child: Row(
             children: [
               _circle(Icons.arrow_back_rounded,
-                  onDark: true, onTap: () => Navigator.of(context).maybePop()),
-              const Spacer(),
-              Container(
-                decoration: _liquid(radius: 22, onDark: true),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                  label: 'Back',
+                  solid: past,
+                  onTap: () => Navigator.of(context).maybePop()),
+              Expanded(
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 180),
+                  opacity: past ? 1 : 0,
+                  child: Text(l.priceLabel,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _title(18, weight: FontWeight.w800)),
+                ),
+              ),
+              ListenableBuilder(
+                listenable: _SavedStore(),
+                builder: (_, __) {
+                  final saved = _SavedStore().isSaved(l.id);
+                  return _circle(
+                    saved
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    label: saved ? 'Remove from saved' : 'Save',
+                    solid: past,
+                    colour: saved ? (past ? _clay : _mint) : null,
+                    onTap: () => _SavedStore().toggle(l.id),
+                  );
+                },
+              ),
+              const SizedBox(width: 8),
+              _circle(
+                Icons.ios_share_rounded,
+                label: 'Share',
+                solid: past,
+                onTap: () => SharePlus.instance.share(
+                  ShareParams(
+                    uri: Uri.parse(_apiBase).resolve('/listing/${l.id}'),
+                    subject: l.titleText,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// Is this rent fair? The usual range is the server's; this draws
+  /// where the asking price falls against it.
+  Widget _fairRent(_Listing l) {
+    final low = l.rentLow!, high = l.rentHigh!;
+    final (String head, String body, Color tint) = switch (l.rentVerdict) {
+      'low' => (
+          'Below the usual rent',
+          'Find out why before you pay. Ask about water, power and the toilet.',
+          _brand,
+        ),
+      'high' => (
+          'Above the usual rent',
+          'There is room to negotiate, or something here is better than usual.',
+          _clay,
+        ),
+      _ => (
+          'A fair rent',
+          'Inside what people normally pay for this kind of place.',
+          _brand,
+        ),
+    };
+
+    return _panel(
+      title: head,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(body, style: _txt(14, color: _mid, height: 1.45)),
+          const SizedBox(height: 18),
+          LayoutBuilder(
+            builder: (_, c) {
+              // The middle 60% of the track is the usual range, so a
+              // price outside it has somewhere to be drawn.
+              final w = c.maxWidth;
+              final span = (high - low) <= 0 ? 1 : (high - low);
+              final at =
+                  (0.2 + 0.6 * (l.priceUGX - low) / span).clamp(0.03, 0.97);
+              return SizedBox(
+                height: 22,
+                child: Stack(
                   children: [
-                    ListenableBuilder(
-                      listenable: _SavedStore(),
-                      builder: (_, __) {
-                        final saved = _SavedStore().isSaved(l.id);
-                        return _barIcon(
-                          saved
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          colour: saved ? _mint : _white,
-                          onTap: () => _SavedStore().toggle(l.id),
-                        );
-                      },
-                    ),
-                    _barIcon(
-                      Icons.ios_share_rounded,
-                      onTap: () => SharePlus.instance.share(
-                        ShareParams(
-                          uri: Uri.parse(_apiBase)
-                              .resolve('/listing/${l.id}'),
-                          subject: l.titleText,
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 7,
+                      height: 8,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: _hairline,
+                          borderRadius: BorderRadius.circular(4),
                         ),
                       ),
                     ),
+                    Positioned(
+                      left: w * 0.2,
+                      width: w * 0.6,
+                      top: 7,
+                      height: 8,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: _mint,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: w * at - 11,
+                      top: 0,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: tint,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: _white, width: 3),
+                          boxShadow: _lift,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'Usually UGX ${_shortUgx(low)} to ${_shortUgx(high)} a month',
+                style: _txt(13, weight: FontWeight.w600, color: _inkSoft),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Hands over to the phone's own map: a second map inside the page
+  /// would be another package and another screen of tiles to pay for.
+  Widget _location(_Listing l) => _Pressable(
+        scale: 0.99,
+        onTap: () => _launch(Uri.parse(l.mapUrl!)),
+        child: _box(
+          Row(
+            children: [
+              _roundIcon(Icons.map_outlined),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${l.area}, ${l.district}', style: _title(16.5)),
+                    const SizedBox(height: 3),
+                    Text('See the area on the map. The spot is approximate.',
+                        style: _txt(13.5, color: _mid, height: 1.4)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: _light),
+            ],
+          ),
+        ),
+      );
+
+  Widget _seller(_Listing l) {
+    final name = l.sellerName ?? l.sellerRole;
+    return _box(
+      Row(
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            alignment: Alignment.center,
+            decoration:
+                const BoxDecoration(color: _brand, shape: BoxShape.circle),
+            child: Text(name.isEmpty ? 'Z' : name[0].toUpperCase(),
+                style: _title(20, color: _white)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                    l.sellerName == null
+                        ? 'Listed by'
+                        : 'Listed by ${l.sellerRole.toLowerCase()}',
+                    style: _txt(13, color: _mid)),
+                const SizedBox(height: 2),
+                Text(name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _title(17)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _safety(_Listing l) => _panel(
+        title: 'Before you pay anything',
+        child: Column(
+          children: [
+            for (var i = 0; i < l.safety.length; i++)
+              Padding(
+                padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 1),
+                      child: Icon(Icons.check_circle_rounded,
+                          size: 19, color: _brand),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(l.safety[i],
+                          style: _txt(14.5, color: _inkSoft, height: 1.5)),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      );
+
+  /// Somewhere to go next. The page used to end at the safety notes,
+  /// and a place that is nearly right is when people want another.
+  Widget _similarRow() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(_padH, 30, _padH, 14),
+            child: Text('Similar places',
+                style: _title(21, weight: FontWeight.w800)),
+          ),
+          SizedBox(
+            height: 250 * _ui.clamp(1.0, 1.08) + 6,
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context)
+                  .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(_padH, 0, _padH, 18),
+                itemCount: _similar.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 14),
+                itemBuilder: (_, i) => _similarCard(_similar[i]),
+              ),
+            ),
+          ),
+        ],
+      );
+
+  Widget _similarCard(_Listing l) => _Pressable(
+        scale: 0.98,
+        onTap: () {
+          ZubiaListing.openId = l.id;
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ZubiaListing()),
+          );
+        },
+        child: Container(
+          width: 236,
+          decoration: BoxDecoration(
+            color: _white,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: _lift,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: SizedBox(
+                  width: double.infinity,
+                  child: l.photos.isEmpty
+                      ? const ColoredBox(color: _hairline)
+                      : CachedNetworkImage(
+                          imageUrl: l.photos.first,
+                          fit: BoxFit.cover,
+                          memCacheWidth: 600,
+                          placeholder: (_, __) =>
+                              const ColoredBox(color: _hairline),
+                          errorWidget: (_, __, ___) =>
+                              const ColoredBox(color: _hairline),
+                        ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 11, 14, 13),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.priceLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _title(18, weight: FontWeight.w800)),
+                    const SizedBox(height: 3),
+                    Text(l.facts,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _txt(13.5, color: _inkSoft)),
+                    const SizedBox(height: 2),
+                    Text('${l.area}, ${l.district}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _txt(13.5, color: _mid)),
                   ],
                 ),
               ),
             ],
           ),
         ),
-
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: _actionBar(l, mq),
-        ),
-      ],
-    );
-  }
+      );
 
   /// Beds, baths and plot size as icons, the way the facts line is set
   /// on every listing anywhere. Only what this listing actually has:
@@ -1194,52 +1424,62 @@ class _ZubiaListingState extends State<ZubiaListing> {
     );
   }
 
-  /// A white panel with a heading. One subject each.
-  Widget _panel({required String title, required Widget child}) => Container(
+  /// A white panel. One subject each.
+  Widget _box(Widget child) => Container(
         width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: _white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: _hairline),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: _lift,
         ),
-        child: Column(
+        child: child,
+      );
+
+  Widget _panel({required String title, required Widget child}) => _box(
+        Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: _title(19, weight: FontWeight.w800)),
-            const SizedBox(height: 14),
+            Text(title, style: _title(20, weight: FontWeight.w800)),
+            const SizedBox(height: 12),
             child,
           ],
         ),
       );
 
-  Widget _barIcon(IconData icon,
-          {required VoidCallback onTap, Color colour = _white}) =>
-      _Pressable(
-        scale: 0.88,
-        onTap: onTap,
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(icon, size: 20, color: colour),
-        ),
+  Widget _roundIcon(IconData icon) => Container(
+        width: 46,
+        height: 46,
+        decoration:
+            const BoxDecoration(color: _brandPale, shape: BoxShape.circle),
+        child: Icon(icon, size: 22, color: _brand),
       );
 
+  /// A round control. Dark glass over a photo, which reads on a bright
+  /// sky and a dark room alike; a pale disc on the white bar.
   Widget _circle(
     IconData icon, {
-    required bool onDark,
+    required String label,
+    required bool solid,
     required VoidCallback onTap,
     Color? colour,
   }) =>
-      _Pressable(
-        scale: 0.88,
-        onTap: onTap,
-        child: Container(
-          width: 38,
-          height: 38,
-          decoration: _liquid(circle: true, onDark: onDark),
-          child: Icon(icon,
-              size: 19, color: colour ?? (onDark ? _white : _ink)),
+      Semantics(
+        button: true,
+        label: label,
+        child: _Pressable(
+          scale: 0.88,
+          onTap: onTap,
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: solid ? _tile : const Color(0x73101F18),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon,
+                size: 21, color: colour ?? (solid ? _ink : _white)),
+          ),
         ),
       );
 
@@ -1247,100 +1487,115 @@ class _ZubiaListingState extends State<ZubiaListing> {
 
   Widget _gallery(MediaQueryData mq) {
     final photos = _listing!.photos;
-    final height = mq.size.height * 0.42;
-
     if (photos.isEmpty) {
       return SizedBox(
-        height: height,
+        height: _photoHeight,
+        width: double.infinity,
         child: const ColoredBox(
-          color: _tile,
-          child: Center(
-            child: Icon(Icons.image_not_supported_outlined,
-                color: _light, size: 34),
-          ),
+          color: _hairline,
+          child: Icon(Icons.image_not_supported_outlined,
+              color: _light, size: 34),
         ),
       );
     }
 
     return SizedBox(
-      height: height,
+      height: _photoHeight,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          PageView.builder(
-            itemCount: photos.length,
-            onPageChanged: (i) => setState(() => _photo = i),
-            itemBuilder: (_, i) => CachedNetworkImage(
-              imageUrl: photos[i],
-              fit: BoxFit.cover,
-              placeholder: (_, __) => const ColoredBox(color: _tile),
-              errorWidget: (_, __, ___) => const ColoredBox(color: _tile),
+          ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context)
+                .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+            child: PageView.builder(
+              itemCount: photos.length,
+              onPageChanged: (i) => setState(() => _photo = i),
+              itemBuilder: (_, i) => GestureDetector(
+                onTap: () => _openPhotos(i),
+                child: CachedNetworkImage(
+                  imageUrl: photos[i],
+                  fit: BoxFit.cover,
+                  placeholder: (_, __) => const ColoredBox(color: _hairline),
+                  errorWidget: (_, __, ___) =>
+                      const ColoredBox(color: _hairline),
+                ),
+              ),
             ),
           ),
 
-          // A scrim under the top controls, so a white chevron does not
-          // vanish against a bright sky.
+          // Keeps the clock and battery legible on a pale sky.
           IgnorePointer(
             child: Align(
               alignment: Alignment.topCenter,
-              child: FractionallySizedBox(
-                heightFactor: 0.32,
-                widthFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        _ink.withOpacity(0.38),
-                        _ink.withOpacity(0),
-                      ],
-                    ),
+              child: Container(
+                height: 110,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x66101F18), Color(0x00101F18)],
                   ),
                 ),
               ),
             ),
           ),
 
-          if (photos.length > 1)
-            Positioned(
-              bottom: 14,
-              left: 0,
-              right: 0,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < photos.length; i++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 240),
-                      curve: _ease,
-                      width: i == _photo ? 18 : 6,
-                      height: 6,
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(3),
-                        color: i == _photo
-                            ? _white
-                            : _white.withOpacity(0.55),
-                      ),
-                    ),
-                ],
+          // How many there are, and that they open.
+          Positioned(
+            right: _padH,
+            bottom: 40,
+            child: _Pressable(
+              onTap: () => _openPhotos(_photo),
+              child: Container(
+                height: 34,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0x99101F18),
+                  borderRadius: BorderRadius.circular(17),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.photo_library_outlined,
+                        size: 16, color: _white),
+                    const SizedBox(width: 7),
+                    Text('${_photo + 1} / ${photos.length}',
+                        style: _txt(13,
+                            weight: FontWeight.w700, color: _white)),
+                  ],
+                ),
               ),
             ),
+          ),
         ],
       ),
     );
   }
+
+  void _openPhotos(int at) => Navigator.of(context).push(
+        PageRouteBuilder(
+          pageBuilder: (_, __, ___) =>
+              _PhotoViewer(photos: _listing!.photos, start: at),
+          transitionsBuilder: (_, a, __, child) =>
+              FadeTransition(opacity: a, child: child),
+          transitionDuration: const Duration(milliseconds: 200),
+        ),
+      );
 
   // --- Move-in -----------------------------------------------------------
 
   /// The lump sum, broken down. The number that decides whether a
   /// viewing is worth the trip across town.
   Widget _moveInPanel(_Listing l) => Container(
+        width: double.infinity,
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: _brandPale,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [_white, _brandPale],
+          ),
           borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFCFE6CF)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1369,7 +1624,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
             ),
             const SizedBox(height: 12),
             Text(_fullUgx(l.moveInTotal!),
-                style: _title(25, weight: FontWeight.w800, color: _brandDark)),
+                style: _title(30, weight: FontWeight.w900, color: _brandDark)),
 
             // Said once, under the number, in the same words the
             // website uses. Not buried at the bottom of the panel:
@@ -1472,8 +1727,11 @@ class _ZubiaListingState extends State<ZubiaListing> {
   Widget _facts(_Listing l) {
     final items = <(IconData, String)>[
       if (l.unitLabel != null) (Icons.home_outlined, l.unitLabel!),
-      if (l.bedrooms != null)
-        (Icons.bed_outlined, '${l.bedrooms} ${l.bedrooms == 1 ? 'bedroom' : 'bedrooms'}'),
+      // Not when the room type already says it.
+      if (l.bedrooms != null &&
+          !(l.unitLabel ?? '').toLowerCase().contains('bedroom'))
+        (Icons.bed_outlined,
+            '${l.bedrooms} ${l.bedrooms == 1 ? 'bedroom' : 'bedrooms'}'),
       if (l.selfContained == true)
         (Icons.shower_outlined, 'Self-contained')
       else if (l.selfContained == false)
@@ -1560,49 +1818,63 @@ class _ZubiaListingState extends State<ZubiaListing> {
   }
 
   /*
-    The two things to do about a place, always on screen.
+    What to do about a place, always on screen.
 
-    Solid, not frosted. The glass bar floated over the words and the
-    words showed through it, which on a photo-heavy page meant the
-    buttons were legible or not depending on what happened to be
-    scrolling underneath them. A flat white bar with a hairline above
-    it is always readable, and it is also what the website's listing
-    page does.
-
-    "Call" only appears when the listing actually carries a number.
-    A call button that opens the dialler with nothing in it is the
-    kind of dead end that teaches somebody the app does not work.
-
-    The bar is padded by the device's own bottom inset, so on a phone
-    with a home indicator the buttons sit above it rather than under
-    it.
+    WhatsApp and Call only appear when the listing carries a number: a
+    button that opens an empty dialler teaches somebody the app does
+    not work.
   */
   Widget _actionBar(_Listing l, MediaQueryData mq) {
-    final phone = l.sellerPhone?.trim();
-    final canCall = phone != null && phone.isNotEmpty;
+    final phone = l.sellerPhone?.trim() ?? '';
 
     return Container(
       decoration: const BoxDecoration(
         color: _white,
-        border: Border(top: BorderSide(color: _hairline)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        boxShadow: [
+          BoxShadow(
+              color: Color(0x1F102A1F), blurRadius: 24, offset: Offset(0, -6)),
+        ],
       ),
-      padding: EdgeInsets.fromLTRB(_padH, 12, _padH, mq.padding.bottom + 12),
+      padding: EdgeInsets.fromLTRB(_padH, 14, _padH, mq.padding.bottom + 14),
       child: Row(
         children: [
           Expanded(
+            flex: 3,
             child: _barButton(
-              label: l.isRent ? 'Request a viewing' : 'Enquire',
+              label: l.isRent ? 'Request a viewing' : 'Ask about it',
               filled: true,
               onTap: () => _openEnquiry(l),
             ),
           ),
-          if (canCall) ...[
-            const SizedBox(width: 10),
+          if (phone.isNotEmpty) ...[
+            const SizedBox(width: 9),
             Expanded(
+              flex: 2,
               child: _barButton(
-                label: 'Call',
+                label: 'WhatsApp',
                 filled: false,
+                onTap: () => _whatsApp(
+                    phone, 'Hello, is "${l.titleText}" still available?'),
+              ),
+            ),
+            const SizedBox(width: 9),
+            Semantics(
+              button: true,
+              label: 'Call',
+              child: _Pressable(
+                scale: 0.94,
                 onTap: () => _call(phone),
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: _brandPale,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child:
+                      const Icon(Icons.call_rounded, size: 22, color: _brand),
+                ),
               ),
             ),
           ],
@@ -1620,55 +1892,47 @@ class _ZubiaListingState extends State<ZubiaListing> {
         scale: 0.98,
         onTap: onTap,
         child: Container(
-          height: 50,
+          height: 52,
           alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
-            color: filled ? _brand : _white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: _brand, width: filled ? 0 : 1.5),
+            color: filled ? _brand : _brandPale,
+            borderRadius: BorderRadius.circular(16),
           ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: _txt(15.5,
-                weight: FontWeight.w700, color: filled ? _white : _brand),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(label,
+                maxLines: 1,
+                style: _txt(15.5,
+                    weight: FontWeight.w700,
+                    color: filled ? _white : _brand)),
           ),
         ),
       );
 
-  /*
-    Open the dialler with the number in it.
-
-    It does not place the call: tel: fills the dialler and the person
-    presses the green button themselves, which is the only behaviour
-    the platforms allow and the only one anybody would want.
-
-    The number is normalised to +256 first. The server stores them as
-    "256772000046", and a tel: with no plus is dialled as a local
-    number - which works in Kampala and fails for anybody roaming.
-  */
+  /// tel: fills in the dialler; the person places the call.
   Future<void> _call(String raw) async {
-    final digits = raw.replaceAll(RegExp(r'[^0-9+]'), '');
-    final e164 = digits.startsWith('+')
-        ? digits
-        : digits.startsWith('0')
-            ? '+256${digits.substring(1)}'
-            : '+$digits';
+    final n = _international(raw);
+    if (await _launch(Uri.parse('tel:+$n'))) return;
+    // A tablet, or an emulator. Hand the number over rather than fail
+    // in silence.
+    await _copyNumber(n);
+  }
 
-    final uri = Uri.parse('tel:$e164');
-    final opened = await launchUrl(uri);
-    if (opened || !mounted) return;
+  Future<void> _whatsApp(String raw, String text) async {
+    final n = _international(raw);
+    if (await _launch(Uri.https('wa.me', '/$n', {'text': text}))) return;
+    await _copyNumber(n);
+  }
 
-    // No dialler - a tablet, or an emulator. Hand over the number
-    // instead of failing silently.
-    await Clipboard.setData(ClipboardData(text: e164));
+  Future<void> _copyNumber(String n) async {
+    await Clipboard.setData(ClipboardData(text: '+$n'));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: _ink,
-        content: Text('No dialler here. Number copied: $e164',
+        content: Text("Couldn't open that here. Number copied: +$n",
             style: _txt(14, color: _white)),
       ),
     );
@@ -1679,8 +1943,187 @@ class _ZubiaListingState extends State<ZubiaListing> {
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
-        builder: (_) => _EnquirySheet(listing: l),
+        builder: (_) => _EnquirySheet(
+          listing: l,
+          onWhatsApp: (text) => _whatsApp(l.sellerPhone!.trim(), text),
+        ),
       );
+}
+
+/// 256772000046, whichever way it was written. Without the country code
+/// a call fails for anybody roaming, and wa.me does not work at all.
+String _international(String raw) {
+  final d = raw.replaceAll(RegExp(r'[^0-9]'), '');
+  if (d.startsWith('0')) return '256${d.substring(1)}';
+  return d.length == 9 ? '256$d' : d;
+}
+
+Future<bool> _launch(Uri uri) async {
+  try {
+    return await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Every photo, full screen: swipe between them, pinch to look closer.
+class _PhotoViewer extends StatefulWidget {
+  const _PhotoViewer({required this.photos, required this.start});
+
+  final List<String> photos;
+  final int start;
+
+  @override
+  State<_PhotoViewer> createState() => _PhotoViewerState();
+}
+
+class _PhotoViewerState extends State<_PhotoViewer> {
+  late final PageController _pages = PageController(initialPage: widget.start);
+  final TransformationController _zoom = TransformationController();
+  late int _at = widget.start;
+  bool _zoomed = false;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    _zoom.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final photos = widget.photos;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: const Color(0xFF0B120E),
+        body: Stack(
+          children: [
+            ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context)
+                  .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+              child: PageView.builder(
+                controller: _pages,
+                // Zoomed in, a drag moves around the photo instead of
+                // throwing you onto the next one.
+                physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+                itemCount: photos.length,
+                onPageChanged: (i) => setState(() {
+                  _at = i;
+                  _zoom.value = Matrix4.identity();
+                  _zoomed = false;
+                }),
+                itemBuilder: (_, i) => InteractiveViewer(
+                  transformationController: i == _at ? _zoom : null,
+                  minScale: 1,
+                  maxScale: 4,
+                  panEnabled: _zoomed,
+                  onInteractionEnd: (_) {
+                    final z = _zoom.value.getMaxScaleOnAxis() > 1.02;
+                    if (z != _zoomed) setState(() => _zoomed = z);
+                  },
+                  child: CachedNetworkImage(
+                    imageUrl: photos[i],
+                    fit: BoxFit.contain,
+                    width: double.infinity,
+                    height: double.infinity,
+                    errorWidget: (_, __, ___) => const Icon(
+                        Icons.image_not_supported_outlined,
+                        color: _light,
+                        size: 34),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 14,
+              right: 14,
+              top: mq.padding.top + 10,
+              child: Row(
+                children: [
+                  Semantics(
+                    button: true,
+                    label: 'Close photos',
+                    child: _Pressable(
+                      scale: 0.9,
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: _white.withOpacity(0.16),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.close_rounded,
+                            size: 22, color: _white),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text('${_at + 1} of ${photos.length}',
+                        textAlign: TextAlign.center,
+                        style: _txt(15,
+                            weight: FontWeight.w700, color: _white)),
+                  ),
+                  const SizedBox(width: 44),
+                ],
+              ),
+            ),
+            if (photos.length > 1)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: mq.padding.bottom + 18,
+                child: SizedBox(
+                  height: 58,
+                  child: Center(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: photos.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (_, i) => GestureDetector(
+                        onTap: () => _pages.animateToPage(i,
+                            duration: const Duration(milliseconds: 260),
+                            curve: _ease),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          width: 74,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                                color: i == _at
+                                    ? _white
+                                    : _white.withOpacity(0),
+                                width: 2),
+                          ),
+                          padding: const EdgeInsets.all(2),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Opacity(
+                              opacity: i == _at ? 1 : 0.55,
+                              child: CachedNetworkImage(
+                                imageUrl: photos[i],
+                                fit: BoxFit.cover,
+                                height: double.infinity,
+                                memCacheWidth: 240,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// The enquiry form.
@@ -1688,9 +2131,13 @@ class _ZubiaListingState extends State<ZubiaListing> {
 /// Lands in the admin dashboard's inbox: the same inbox the website's
 /// contact form writes to.
 class _EnquirySheet extends StatefulWidget {
-  const _EnquirySheet({required this.listing});
+  const _EnquirySheet({required this.listing, required this.onWhatsApp});
 
   final _Listing listing;
+
+  /// Sends the same words on WhatsApp. Only called when the listing has
+  /// a number.
+  final void Function(String text) onWhatsApp;
 
   @override
   State<_EnquirySheet> createState() => _EnquirySheetState();
@@ -1700,9 +2147,22 @@ class _EnquirySheetState extends State<_EnquirySheet> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _phone = TextEditingController();
-  late final _message = TextEditingController(
-    text: 'Hello, is "${widget.listing.titleText}" still available?',
-  );
+  late final _message = TextEditingController(text: _wording(null));
+
+  static const _whens = ['Today', 'Tomorrow', 'This weekend'];
+  String? _when;
+
+  String _wording(String? when) => when == null
+      ? 'Hello, is "${widget.listing.titleText}" still available?'
+      : 'Hello, I would like to see "${widget.listing.titleText}" '
+          '${when.toLowerCase()}. Is it still available?';
+
+  /// Rewrites the message, unless the person has written their own.
+  void _pick(String when) {
+    final untouched = _message.text == _wording(_when);
+    setState(() => _when = _when == when ? null : when);
+    if (untouched) _message.text = _wording(_when);
+  }
 
   bool _sending = false;
   String? _sendError;
@@ -1758,7 +2218,7 @@ class _EnquirySheetState extends State<_EnquirySheet> {
           backgroundColor: _ink,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          content: Text('Sent. They will call or WhatsApp you.',
+          content: Text('Sent. Keep your phone near for a call or WhatsApp.',
               style: _txt(13.5, color: _white)),
         ),
       );
@@ -1807,14 +2267,56 @@ class _EnquirySheetState extends State<_EnquirySheet> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Enquire', style: _title(21)),
-                      const SizedBox(height: 4),
                       Text(
-                        'Your name and number go to whoever listed this '
-                        'place, and nowhere else.',
-                        style: _txt(13, color: _mid, height: 1.45),
+                          widget.listing.isRent
+                              ? 'Request a viewing'
+                              : 'Ask about this place',
+                          style: _title(24, weight: FontWeight.w800)),
+                      const SizedBox(height: 5),
+                      Text(
+                        '${widget.listing.priceLabel} · '
+                        '${widget.listing.area}, ${widget.listing.district}',
+                        style: _txt(14.5,
+                            weight: FontWeight.w600, color: _brand),
                       ),
                       const SizedBox(height: 18),
+                      Text('When suits you?',
+                          style: _txt(14,
+                              weight: FontWeight.w700, color: _ink)),
+                      const SizedBox(height: 9),
+                      Row(
+                        children: [
+                          for (final w in _whens) ...[
+                            if (w != _whens.first) const SizedBox(width: 8),
+                            Expanded(
+                              child: _Pressable(
+                                onTap: () => _pick(w),
+                                child: Container(
+                                  height: 44,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: _when == w ? _brandPale : _white,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: _when == w ? _brand : _hairline,
+                                      width: _when == w ? 1.6 : 1.2,
+                                    ),
+                                  ),
+                                  child: FittedBox(
+                                    child: Text(w,
+                                        style: _txt(14,
+                                            weight: FontWeight.w600,
+                                            color: _when == w
+                                                ? _brand
+                                                : _inkSoft)),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 16),
                       _Field(
                         controller: _name,
                         hint: 'Your name',
@@ -1832,7 +2334,7 @@ class _EnquirySheetState extends State<_EnquirySheet> {
                       _Field(
                         controller: _message,
                         hint: 'Your message',
-                        maxLines: 4,
+                        maxLines: 3,
                         validator: _validateMessage,
                       ),
                       if (_sendError != null) ...[
@@ -1845,11 +2347,35 @@ class _EnquirySheetState extends State<_EnquirySheet> {
                             const SizedBox(width: 7),
                             Expanded(
                               child: Text(_sendError!,
-                                  style: _txt(12.5,
+                                  style: _txt(13.5,
                                       color: _ember, height: 1.4)),
                             ),
                           ],
                         ),
+                        // The enquiry is worth more than the form it was
+                        // typed into.
+                        if ((widget.listing.sellerPhone ?? '')
+                            .trim()
+                            .isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          _Pressable(
+                            scale: 0.98,
+                            onTap: () => widget.onWhatsApp(
+                                '${_message.text.trim()}\n${_name.text.trim()}'),
+                            child: Container(
+                              height: 50,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: _brandPale,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Text('Send it on WhatsApp instead',
+                                  style: _txt(15,
+                                      weight: FontWeight.w700,
+                                      color: _brand)),
+                            ),
+                          ),
+                        ],
                       ],
                       const SizedBox(height: 20),
                       _Pressable(
@@ -1861,7 +2387,7 @@ class _EnquirySheetState extends State<_EnquirySheet> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: _brand,
-                            borderRadius: BorderRadius.circular(26),
+                            borderRadius: BorderRadius.circular(16),
                           ),
                           child: _sending
                               ? const SizedBox(
@@ -1876,7 +2402,7 @@ class _EnquirySheetState extends State<_EnquirySheet> {
                                     const Icon(Icons.send_rounded,
                                         size: 18, color: _white),
                                     const SizedBox(width: 8),
-                                    Text('Send enquiry',
+                                    Text('Send request',
                                         style: _txt(15,
                                             weight: FontWeight.w700,
                                             color: _white)),
