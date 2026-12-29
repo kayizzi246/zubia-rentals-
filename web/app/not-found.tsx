@@ -8,7 +8,7 @@ export default function NotFound() {
         <ZubiaLogo markClassName="size-12" wordClassName="text-3xl" />
       </Link>
       <p className="font-display text-6xl font-extrabold text-primary">404</p>
-      <h1 className="mt-2 font-display text-2xl font-bold text-ink">We couldn&apos;t find that page</h1>
+      <h1 className="page-title mt-2">We couldn&apos;t find that page</h1>
       <p className="mt-2 max-w-md text-subtle">
         The listing may have been sold, rented or removed, or the link may be wrong.
       </p>

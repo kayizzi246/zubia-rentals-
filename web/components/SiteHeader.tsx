@@ -85,7 +85,7 @@ function SignInFallback() {
   Overflowing navigation is worse than collapsed navigation.
 */
 const linkClass =
-  "flex min-h-11 items-center rounded-lg px-4 font-display text-[16px] font-semibold tracking-[-0.01em] text-ink transition-colors hover:bg-primary-tint hover:text-primary";
+  "flex min-h-11 items-center rounded-lg px-4 font-display text-lg font-semibold tracking-[-0.01em] text-ink transition-colors hover:bg-primary-tint hover:text-primary";
 
 export function SiteHeader() {
   return (
@@ -138,7 +138,7 @@ export function SiteHeader() {
               aria-label="Menu"
               className="fixed bottom-0 left-0 top-16 z-50 flex w-[86%] max-w-xs flex-col overflow-y-auto border-r border-line bg-white px-3 py-4 shadow-2xl"
             >
-              <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-subtle">
+              <p className="px-3 pb-2 text-2xs font-bold uppercase tracking-[0.12em] text-subtle">
                 Browse
               </p>
               {LEFT_LINKS.map((link) => (
@@ -147,7 +147,7 @@ export function SiteHeader() {
                 </Link>
               ))}
 
-              <p className="mt-4 border-t border-line px-3 pb-2 pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-subtle">
+              <p className="mt-4 border-t border-line px-3 pb-2 pt-4 text-2xs font-bold uppercase tracking-[0.12em] text-subtle">
                 Your account
               </p>
               {RIGHT_LINKS.map((link) => (
@@ -162,7 +162,7 @@ export function SiteHeader() {
               {/* The action lives at the bottom, where a thumb is. */}
               <Link
                 href="/pricing"
-                className="mt-auto flex min-h-12 items-center justify-center rounded-lg bg-action px-4 font-display text-[15px] font-black tracking-[-0.02em] text-ink transition-colors hover:bg-action-dark hover:text-white"
+                className="mt-auto flex min-h-12 items-center justify-center rounded-lg bg-action px-4 font-display text-lg font-black tracking-[-0.02em] text-ink transition-colors hover:bg-action-dark hover:text-white"
               >
                 List a property
               </Link>
@@ -196,7 +196,7 @@ export function SiteHeader() {
           */}
           <Link
             href="/pricing"
-            className="ml-2 flex min-h-11 items-center rounded-lg bg-action px-5 font-display text-[15px] font-black tracking-[-0.02em] text-ink transition-colors hover:bg-action-dark hover:text-white"
+            className="ml-2 flex min-h-11 items-center rounded-lg bg-action px-5 font-display text-lg font-black tracking-[-0.02em] text-ink transition-colors hover:bg-action-dark hover:text-white"
           >
             <span className="hidden sm:inline">List a property</span>
             <span className="sm:hidden">List</span>

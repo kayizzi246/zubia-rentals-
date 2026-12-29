@@ -107,16 +107,16 @@ function Shell({
 }) {
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-4 sm:px-6 lg:px-8 py-16 text-center">
-      <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-surface">
+      <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-white shadow-card">
         {icon}
       </div>
-      <h1 className="mt-5 font-display text-[24px] font-black tracking-[-0.02em] text-ink">
+      <h1 className="page-title mt-5">
         {title}
       </h1>
-      <p className="mt-3 text-[14px] leading-relaxed text-ink">{body}</p>
+      <p className="mt-3 text-base leading-relaxed text-ink">{body}</p>
       <Link
         href={cta.href}
-        className="mt-7 inline-flex min-h-11 items-center rounded-lg bg-action px-5 text-[14px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white"
+        className="mt-7 inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-base font-bold text-white transition-colors hover:bg-primary-dark"
       >
         {cta.label}
       </Link>

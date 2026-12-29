@@ -44,7 +44,7 @@ export function ListingExtras({
     <div className="mt-3 border-t border-line pt-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {boostLive ? (
-          <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-clay">
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-clay">
             <Rocket className="size-4" />
             Boosted until{" "}
             {boostedUntil!.toLocaleDateString("en-GB", {
@@ -57,14 +57,14 @@ export function ListingExtras({
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
         >
           <Rocket className="size-4" />
           {boostLive ? "Extend boost" : "Boost this listing"}
         </button>
 
         {titleChecked ? (
-          <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary">
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
             <ShieldCheck className="size-4" />
             Title checked
           </span>
@@ -74,7 +74,7 @@ export function ListingExtras({
             has actually searched the registry — saying "checked" here
             because money arrived would make the badge a receipt.
           */
-          <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-subtle">
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-subtle">
             <ShieldCheck className="size-4" />
             Title check in progress
           </span>
@@ -83,7 +83,7 @@ export function ListingExtras({
             type="button"
             disabled={pending}
             onClick={() => buy("title_check")}
-            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary hover:underline disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline disabled:opacity-60"
           >
             {pending ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
             Order a title check
@@ -101,10 +101,10 @@ export function ListingExtras({
               onClick={() => buy(b.id)}
               className="rounded-lg border-2 border-line px-3 py-2 text-left transition-colors hover:border-primary disabled:opacity-60"
             >
-              <span className="block text-[13px] font-bold text-ink">
+              <span className="block text-sm font-bold text-ink">
                 {b.days} days
               </span>
-              <span className="block text-[12px] text-subtle">
+              <span className="block text-xs text-subtle">
                 UGX {b.priceUgx.toLocaleString("en-UG")}
               </span>
             </button>
@@ -113,7 +113,7 @@ export function ListingExtras({
       )}
 
       {state && !state.ok && (
-        <p role="alert" className="mt-2 text-[13px] leading-relaxed text-destructive">
+        <p role="alert" className="mt-2 text-sm leading-relaxed text-destructive">
           {state.message}
         </p>
       )}

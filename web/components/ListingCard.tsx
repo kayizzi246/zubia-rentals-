@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  formatAddress,
   formatBathroom,
   formatListingPrice,
   formatMoveIn,
@@ -86,7 +87,7 @@ function Facts({ listing }: { listing: Listing }) {
   }
 
   return (
-    <p className="text-[13px] text-ink">
+    <p className="truncate text-sm text-ink">
       {parts.map((part, i) => (
         <span key={i} className="whitespace-nowrap">
           {i > 0 && <span className="px-1.5 text-subtle/60">|</span>}
@@ -234,7 +235,7 @@ export function ListingCard({
         Built from the ink green rather than black, so the shadow
         matches the rest of the palette instead of greying it.
       */
-      className={`group relative flex h-full scroll-mt-4 flex-col overflow-hidden rounded-card bg-white shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-[3px] hover:shadow-[0_3px_6px_rgb(16_41_31/0.10),0_20px_40px_-12px_rgb(16_41_31/0.34)] motion-reduce:hover:translate-y-0 ${
+      className={`group relative flex h-full scroll-mt-4 flex-col overflow-hidden rounded-card bg-white shadow-card transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-[3px] hover:shadow-card-hover motion-reduce:hover:translate-y-0 ${
         highlighted ? "ring-2 ring-primary" : ""
       }`}
     >
@@ -242,7 +243,7 @@ export function ListingCard({
 
       {tag && (
         <span
-          className={`absolute left-2.5 top-2.5 z-10 rounded px-2 py-1 text-[11px] font-semibold uppercase tracking-wide ${
+          className={`absolute left-2.5 top-2.5 z-10 rounded px-2 py-1 text-2xs font-semibold uppercase tracking-wide ${
             listing.featured ? "bg-clay text-white" : "bg-white/95 text-primary"
           }`}
         >
@@ -290,7 +291,7 @@ export function ListingCard({
             so it is set well above everything else on the card rather
             than one step up. 21px against the 13px facts line below it.
           */}
-          <p className="font-display text-[21px] font-extrabold leading-tight tracking-[-0.02em] text-ink">
+          <p className="font-display text-2xl font-extrabold leading-tight tracking-[-0.02em] text-ink">
             {formatListingPrice(listing)}
           </p>
           <ShareMenu listing={listing} />
@@ -303,7 +304,7 @@ export function ListingCard({
           wants four months' rent.
         */}
         {isRent && (
-          <p className="text-[12px] font-semibold text-clay">
+          <p className="text-xs font-semibold text-clay">
             {formatMoveIn(listing)}
           </p>
         )}
@@ -314,13 +315,13 @@ export function ListingCard({
           below the seller's name in the visual order, which had it
           backwards.
         */}
-        <h3 className="truncate text-[13px] text-ink">
+        <h3 className="truncate text-sm text-ink">
           <Link href={`/listing/${listing.id}`} className="after:absolute after:inset-0">
-            {listing.title}, {listing.area}, {listing.district}
+            {formatAddress(listing)}
           </Link>
         </h3>
         <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-          <span className="text-[11px] font-medium uppercase tracking-wide text-subtle">
+          <span className="min-w-0 truncate text-2xs font-medium uppercase tracking-wide text-subtle">
             {(isRent ? RENT_SELLER_LABELS : SELLER_LABELS)[listing.sellerType]}
             {/*
               How long it has been up. Uganda's listing sites are full

@@ -74,31 +74,34 @@ export function PhotoGallery({ title, photos, listingId }: PhotoGalleryProps) {
   };
 
   if (count === 0) {
-    return <div className="aspect-[16/9] rounded-card bg-surface" />;
+    return <div className="aspect-[16/9] rounded-card bg-line" />;
   }
 
   const [main, ...rest] = photos;
-  const side = rest.slice(0, 2);
+  // Zillow's mosaic: one large, then four in a square when there are
+  // five. Fewer photos fill the column rather than leaving a blank half.
+  const side = rest.slice(0, count >= 5 ? 4 : 2);
 
   return (
     <>
-      <div className={`grid gap-2 overflow-hidden rounded-card ${side.length ? "md:grid-cols-[2fr_1fr]" : ""}`}>
+      <div className="relative">
+      <div className={`grid gap-2 overflow-hidden rounded-card ${side.length === 4 ? "md:grid-cols-2" : side.length ? "md:grid-cols-[2fr_1fr]" : ""}`}>
         <button
           type="button"
           onClick={() => openAt(0)}
-          className="relative aspect-[16/10] bg-surface md:aspect-auto md:h-[440px]"
+          className="relative aspect-[16/10] bg-line md:aspect-auto md:h-[440px]"
           aria-label={`Open all ${count} photos`}
         >
           <Image src={main} alt={`${title}, main photo`} fill preload loading="eager" sizes="(min-width: 768px) 66vw, 100vw" className="object-cover" />
         </button>
         {side.length > 0 && (
-          <div className="hidden gap-2 md:grid md:grid-rows-2">
+          <div className={`hidden gap-2 md:grid ${side.length > 1 ? "md:grid-rows-2" : ""} ${side.length === 4 ? "md:grid-cols-2" : ""}`}>
             {side.map((src, i) => (
               <button
                 key={i}
                 type="button"
                 onClick={() => openAt(i + 1)}
-                className="relative bg-surface"
+                className="relative bg-line"
                 aria-label={`Open photo ${i + 2}`}
               >
                 <Image src={src} alt="" fill sizes="33vw" className="object-cover" />
@@ -110,11 +113,12 @@ export function PhotoGallery({ title, photos, listingId }: PhotoGalleryProps) {
       <button
         type="button"
         onClick={() => openAt(0)}
-        className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-surface"
+        className="absolute bottom-3 right-3 inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-ink shadow-card hover:bg-surface"
       >
         <Images className="size-4" />
         See all {count} {count === 1 ? "photo" : "photos"}
       </button>
+      </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         {/*

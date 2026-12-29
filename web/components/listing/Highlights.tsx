@@ -89,7 +89,7 @@ export function Highlights({ listing }: { listing: Listing }) {
       {items.map((h) => (
         <li
           key={h.label}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold ${
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold ${
             h.strong
               ? "border-primary/30 bg-primary-tint text-primary"
               : "border-line bg-white text-ink"

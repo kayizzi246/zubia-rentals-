@@ -27,8 +27,8 @@ export function SplitShell({
   aside?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-[calc(100dvh-4rem)] flex-1 flex-col lg:flex-row">
-      <div className="flex w-full flex-col px-5 py-8 lg:w-1/2 lg:px-12 lg:py-10">
+    <div className="flex min-h-dvh flex-1 flex-col bg-white lg:flex-row">
+      <div className="flex w-full flex-col bg-white px-5 py-8 lg:w-1/2 lg:px-12 lg:py-10">
         <Link href="/" aria-label="Zubia home" className="inline-flex w-fit">
           <ZubiaLogo markClassName="size-9" wordClassName="text-[22px]" />
         </Link>
@@ -42,7 +42,7 @@ export function SplitShell({
           <div className="w-full max-w-md">{children}</div>
         </div>
 
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-subtle">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-subtle">
           <Link href="/terms" className="hover:text-ink hover:underline">
             Terms and conditions
           </Link>
@@ -80,7 +80,7 @@ export function StepBar({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ink hover:text-primary"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink hover:text-primary"
         >
           <span aria-hidden="true">&larr;</span> Back
         </button>
@@ -103,7 +103,7 @@ export function StepBar({
       </ol>
 
       {showCount && (
-        <span className="shrink-0 text-[13px] font-semibold text-subtle">
+        <span className="shrink-0 text-sm font-semibold text-subtle">
           {step} of {total}
         </span>
       )}

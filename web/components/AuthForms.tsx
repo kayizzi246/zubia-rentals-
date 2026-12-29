@@ -46,10 +46,10 @@ export function AuthForms({ googleEnabled, smsEnabled }: AuthFormsProps) {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-[30px] font-black leading-[1.1] tracking-[-0.03em] text-ink">
+        <h1 className="page-title">
           {mode === "up" ? "Create your account" : "Welcome back"}
         </h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-subtle">
+        <p className="mt-2 text-base leading-relaxed text-subtle">
           {mode === "up"
             ? "List property, manage your listings, and start a free trial."
             : "Sign in to manage your listings."}
@@ -63,7 +63,7 @@ export function AuthForms({ googleEnabled, smsEnabled }: AuthFormsProps) {
             type="button"
             onClick={() => setMode(m)}
             aria-pressed={mode === m}
-            className={`h-10 rounded-md text-[13.5px] font-bold transition-colors ${
+            className={`h-10 rounded-md text-sm font-bold transition-colors ${
               mode === m ? "bg-white text-ink shadow-sm" : "text-subtle hover:text-ink"
             }`}
           >
@@ -75,7 +75,7 @@ export function AuthForms({ googleEnabled, smsEnabled }: AuthFormsProps) {
 
       <div className="flex items-center gap-3" aria-hidden="true">
         <span className="h-px flex-1 bg-line" />
-        <span className="text-[12px] font-semibold uppercase tracking-wide text-subtle">
+        <span className="text-xs font-semibold uppercase tracking-wide text-subtle">
           or
         </span>
         <span className="h-px flex-1 bg-line" />
@@ -95,7 +95,7 @@ export function AuthForms({ googleEnabled, smsEnabled }: AuthFormsProps) {
         people will actually use without ever hiding the working one.
       */}
       <details open={!googleEnabled && !smsEnabled} className="group border-t border-line pt-4">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 text-[13px] font-bold text-primary [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">
           Or use an email and password
         </summary>
         <div className="pt-3">
@@ -214,8 +214,8 @@ function SignUpWizard() {
                       : "border-line bg-white hover:border-ink/30"
                   }`}
                 >
-                  <span className="block text-[14px] font-bold text-ink">{o.label}</span>
-                  <span className="block text-[12.5px] text-subtle">{o.hint}</span>
+                  <span className="block text-base font-bold text-ink">{o.label}</span>
+                  <span className="block text-xs text-subtle">{o.hint}</span>
                 </button>
               ))}
             </div>
@@ -294,7 +294,7 @@ function SignUpWizard() {
         <button
           type="submit"
           disabled={!canContinue || pending}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-action text-[15px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-action disabled:hover:text-ink"
+          className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary text-lg font-bold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-55"
         >
           {pending && <Loader2 className="size-5 animate-spin" />}
           {step < SIGNUP_STEPS ? "Continue" : "Create account"}
@@ -307,10 +307,10 @@ function SignUpWizard() {
 function Ask({ title, hint }: { title: string; hint: string }) {
   return (
     <div>
-      <h2 className="font-display text-[22px] font-black leading-tight tracking-[-0.02em] text-ink">
+      <h2 className="font-display text-2xl font-black leading-tight tracking-[-0.02em] text-ink">
         {title}
       </h2>
-      <p className="mt-1.5 text-[13.5px] leading-relaxed text-subtle">{hint}</p>
+      <p className="mt-1.5 text-sm leading-relaxed text-subtle">{hint}</p>
     </div>
   );
 }
@@ -324,18 +324,18 @@ function TextField({
 }: React.ComponentProps<"input"> & { id: string; label: string; error?: string; hint?: string }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="text-[13px] font-bold text-ink">{label}</label>
+      <label htmlFor={id} className="text-sm font-bold text-ink">{label}</label>
       <input
         id={id}
         name={id}
         aria-invalid={!!error}
-        className="h-14 w-full rounded-lg border-2 border-line bg-white px-4 text-[15px] text-ink placeholder:text-subtle focus:border-primary focus:outline-none aria-[invalid=true]:border-destructive"
+        className="h-14 w-full rounded-lg border-2 border-line bg-white px-4 text-lg text-ink placeholder:text-subtle focus:border-primary focus:outline-none aria-[invalid=true]:border-destructive"
         {...props}
       />
       {error ? (
-        <p className="text-[13px] text-destructive">{error}</p>
+        <p className="text-sm text-destructive">{error}</p>
       ) : (
-        hint && <p className="text-[12px] text-subtle">{hint}</p>
+        hint && <p className="text-xs text-subtle">{hint}</p>
       )}
     </div>
   );
@@ -346,7 +346,7 @@ function SubmitButton({ pending, children }: { pending: boolean; children: React
     <button
       type="submit"
       disabled={pending}
-      className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-action text-[15px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white disabled:opacity-60"
+      className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary text-lg font-bold text-white transition-colors hover:bg-primary-dark disabled:opacity-60"
     >
       {pending && <Loader2 className="size-5 animate-spin" />}
       {children}
@@ -371,7 +371,7 @@ function GoogleButton({ enabled }: { enabled: boolean }) {
       // The href is filled in once the OAuth routes exist; until then
       // there is nowhere to send anyone, so the control is inert.
       onClick={enabled ? () => { window.location.href = "/api/auth/google"; } : undefined}
-      className="flex h-14 w-full items-center justify-center gap-3 rounded-lg border-2 border-line bg-white text-[15px] font-bold text-ink transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-white"
+      className="flex h-14 w-full items-center justify-center gap-3 rounded-lg border-2 border-line bg-white text-lg font-bold text-ink transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-white"
     >
       {/* Google's mark, in its own four colours - it is not ours to recolour. */}
       <svg viewBox="0 0 48 48" className="size-5" aria-hidden="true">
@@ -434,7 +434,7 @@ function PhoneStep({
       className="space-y-3"
     >
       <div className="space-y-1.5">
-        <label htmlFor="phone" className="text-[13px] font-bold text-ink">
+        <label htmlFor="phone" className="text-sm font-bold text-ink">
           Phone number
         </label>
         <div className="flex items-stretch overflow-hidden rounded-lg border-2 border-line focus-within:border-primary">
@@ -443,7 +443,7 @@ function PhoneStep({
             property in Uganda; a dropdown of 200 countries would be
             200 wrong answers and one right one.
           */}
-          <span className="flex items-center bg-surface px-3 text-[15px] font-bold text-ink">
+          <span className="flex items-center bg-surface px-3 text-lg font-bold text-ink">
             +256
           </span>
           <input
@@ -457,11 +457,11 @@ function PhoneStep({
             onChange={(e) => setValue(e.target.value)}
             disabled={!enabled}
             aria-invalid={value.length > 0 && !looksRight}
-            className="h-14 min-w-0 flex-1 bg-white px-4 text-[15px] text-ink placeholder:text-subtle focus:outline-none disabled:bg-surface/60"
+            className="h-14 min-w-0 flex-1 bg-white px-4 text-lg text-ink placeholder:text-subtle focus:outline-none disabled:bg-surface/60"
           />
         </div>
         {value.length > 0 && !looksRight && (
-          <p className="text-[13px] text-destructive">
+          <p className="text-sm text-destructive">
             Use a Ugandan number, e.g. 0772 123 456.
           </p>
         )}
@@ -472,7 +472,7 @@ function PhoneStep({
       <button
         type="submit"
         disabled={!enabled || pending || !looksRight}
-        className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-action text-[15px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-action disabled:hover:text-ink"
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary text-lg font-bold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-55"
       >
         {pending ? <Loader2 className="size-5 animate-spin" /> : <Phone className="size-4" />}
         Send me a code
@@ -500,13 +500,13 @@ function CodeStep({
       }}
       className="space-y-3"
     >
-      <p className="text-[13px] leading-relaxed text-ink">
+      <p className="text-sm leading-relaxed text-ink">
         We sent a 6-digit code to{" "}
         <span className="font-bold">{formatPhone(phone)}</span>.
       </p>
 
       <div className="space-y-1.5">
-        <label htmlFor="code" className="text-[13px] font-bold text-ink">
+        <label htmlFor="code" className="text-sm font-bold text-ink">
           Code
         </label>
         <input
@@ -516,7 +516,7 @@ function CodeStep({
           autoComplete="one-time-code"
           maxLength={6}
           placeholder="______"
-          className="h-14 w-full rounded-lg border-2 border-line bg-white px-4 text-center text-[20px] font-bold tracking-[0.5em] text-ink placeholder:tracking-[0.3em] placeholder:text-subtle focus:border-primary focus:outline-none"
+          className="h-14 w-full rounded-lg border-2 border-line bg-white px-4 text-center text-2xl font-bold tracking-[0.5em] text-ink placeholder:tracking-[0.3em] placeholder:text-subtle focus:border-primary focus:outline-none"
         />
       </div>
 
@@ -525,7 +525,7 @@ function CodeStep({
       <button
         type="submit"
         disabled={pending}
-        className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-action text-[15px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white disabled:opacity-55"
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary text-lg font-bold text-white transition-colors hover:bg-primary-dark disabled:opacity-55"
       >
         {pending && <Loader2 className="size-5 animate-spin" />}
         Verify and sign in
@@ -534,7 +534,7 @@ function CodeStep({
       <button
         type="button"
         onClick={onChangeNumber}
-        className="h-11 w-full text-[13px] font-semibold text-primary hover:underline"
+        className="h-11 w-full text-sm font-semibold text-primary hover:underline"
       >
         Use a different number
       </button>
@@ -545,7 +545,7 @@ function CodeStep({
 function Feedback({ state }: { state: AuthResult | null }) {
   if (!state || state.ok) return null;
   return (
-    <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-[13px] text-destructive">
+    <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
       {state.message}
     </p>
   );

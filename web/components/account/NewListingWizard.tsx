@@ -121,7 +121,7 @@ export function NewListingWizard() {
               value={type}
               onValueChange={setType}
               options={TYPES}
-              triggerClassName="min-h-14 text-[15px]"
+              triggerClassName="min-h-14 text-lg"
             />
             <FieldError message={err.type} />
           </Question>
@@ -138,7 +138,7 @@ export function NewListingWizard() {
                 value={district}
                 onValueChange={setDistrict}
                 options={DISTRICTS.map((d) => ({ value: d, label: d }))}
-                triggerClassName="min-h-14 text-[15px]"
+                triggerClassName="min-h-14 text-lg"
               />
             </Labelled>
             <FieldError message={err.district} />
@@ -191,7 +191,7 @@ export function NewListingWizard() {
               </Labelled>
             </div>
             <FieldError message={err.priceUGX ?? err.sizeDecimals} />
-            <p className="text-[12px] text-subtle">
+            <p className="text-xs text-subtle">
               100 decimals is one acre. For a room or flat, give the plot it
               sits on.
             </p>
@@ -209,9 +209,9 @@ export function NewListingWizard() {
                 value={tenure}
                 onValueChange={setTenure}
                 options={TENURES}
-                triggerClassName="min-h-14 text-[15px]"
+                triggerClassName="min-h-14 text-lg"
               />
-              <p className="mt-1 text-[12px] text-subtle">
+              <p className="mt-1 text-xs text-subtle">
                 Buyers check this first. Getting it wrong wastes the trip.
               </p>
             </Labelled>
@@ -223,7 +223,7 @@ export function NewListingWizard() {
                 onChange={(e) => setDescription(e.target.value)}
                 aria-invalid={!!err.description}
                 placeholder="Quiet compound, piped water, five minutes from the stage…"
-                className="w-full rounded-lg border-2 border-line bg-white px-4 py-3 text-[15px] text-ink placeholder:text-subtle focus:border-primary focus:outline-none aria-[invalid=true]:border-destructive"
+                className="w-full rounded-lg border-2 border-line bg-white px-4 py-3 text-lg text-ink placeholder:text-subtle focus:border-primary focus:outline-none aria-[invalid=true]:border-destructive"
               />
             </Labelled>
             <FieldError message={err.description} />
@@ -235,7 +235,7 @@ export function NewListingWizard() {
         {state && !state.ok && !state.errors && (
           <p
             role="alert"
-            className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-[13px] leading-relaxed text-destructive"
+            className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm leading-relaxed text-destructive"
           >
             {state.message}
           </p>
@@ -244,7 +244,7 @@ export function NewListingWizard() {
         <button
           type="submit"
           disabled={!canContinue || pending}
-          className="mt-7 flex h-13 w-full items-center justify-center gap-2 rounded-lg bg-action py-3.5 text-[15px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-action disabled:hover:text-ink"
+          className="mt-7 flex h-13 w-full items-center justify-center gap-2 rounded-lg bg-primary py-3.5 text-lg font-bold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-55"
         >
           {pending && <Loader2 className="size-5 animate-spin" />}
           {step < TOTAL ? "Continue" : "Send for review"}
@@ -252,7 +252,7 @@ export function NewListingWizard() {
         </button>
 
         {step === TOTAL && (
-          <p className="mt-3 text-center text-[12px] text-subtle">
+          <p className="mt-3 text-center text-xs text-subtle">
             Zubia checks every listing before it goes live. You can add photos
             once it is created.
           </p>
@@ -274,10 +274,10 @@ function Question({
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-display text-[30px] font-black leading-[1.1] tracking-[-0.03em] text-ink">
+        <h1 className="page-title">
           {title}
         </h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-subtle">{hint}</p>
+        <p className="mt-2 text-base leading-relaxed text-subtle">{hint}</p>
       </div>
       {children}
     </div>
@@ -293,7 +293,7 @@ function Labelled({
 }) {
   return (
     <label className="block space-y-1.5">
-      <span className="block text-[13px] font-bold text-ink">{label}</span>
+      <span className="block text-sm font-bold text-ink">{label}</span>
       {children}
     </label>
   );
@@ -319,12 +319,12 @@ function Input({
       placeholder={placeholder}
       inputMode={inputMode}
       aria-invalid={invalid}
-      className="h-14 w-full rounded-lg border-2 border-line bg-white px-4 text-[15px] text-ink placeholder:text-subtle focus:border-primary focus:outline-none aria-[invalid=true]:border-destructive"
+      className="h-14 w-full rounded-lg border-2 border-line bg-white px-4 text-lg text-ink placeholder:text-subtle focus:border-primary focus:outline-none aria-[invalid=true]:border-destructive"
     />
   );
 }
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
-  return <p className="text-[13px] text-destructive">{message}</p>;
+  return <p className="text-sm text-destructive">{message}</p>;
 }

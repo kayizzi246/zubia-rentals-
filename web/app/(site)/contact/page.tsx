@@ -16,9 +16,9 @@ const REASONS = [
 
 export default function ContactPage() {
   return (
-    <main className="mx-auto grid w-full max-w-6xl flex-1 gap-10 px-4 sm:px-6 lg:px-8 py-12 lg:grid-cols-[1fr_1.4fr]">
+    <main className="mx-auto grid w-full max-w-6xl flex-1 gap-10 px-4 sm:px-6 lg:px-8 py-10 lg:grid-cols-[1fr_1.4fr]">
       <div>
-        <h1 className="font-display text-4xl font-extrabold text-ink">Contact us</h1>
+        <h1 className="page-title">Contact us</h1>
         <p className="mt-2 text-lg text-subtle">We usually reply within one working day, on WhatsApp or by email.</p>
         <ul className="mt-8 space-y-5">
           {REASONS.map((r) => (
@@ -34,7 +34,7 @@ export default function ContactPage() {
           ))}
         </ul>
       </div>
-      <div className="rounded-card border border-line bg-white p-6 shadow-sm">
+      <div className="rounded-card bg-white p-6 shadow-card">
         <Suspense fallback={<ContactForm />}>
           <ContactFormFromUrl />
         </Suspense>

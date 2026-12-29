@@ -101,15 +101,15 @@ export function DialogAside({
 }) {
   return (
     <div className="flex h-full flex-col">
-      <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-white">
-        <span className="size-1.5 rounded-full bg-action" aria-hidden="true" />
+      <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-2xs font-bold uppercase tracking-[0.1em] text-white">
+        <span className="size-1.5 rounded-full bg-mint" aria-hidden="true" />
         {badge}
       </span>
 
-      <p className="mt-6 font-display text-[30px] font-black leading-[1.1] tracking-[-0.02em] text-white">
+      <p className="mt-6 font-display text-4xl font-black leading-[1.1] tracking-[-0.02em] text-white">
         {title}
       </p>
-      <p className="mt-2.5 text-[14.5px] leading-relaxed text-white/80">{subtitle}</p>
+      <p className="mt-2.5 text-base leading-relaxed text-white/80">{subtitle}</p>
 
       <ul className="mt-6 space-y-2.5">
         {points.map((p) => (
@@ -121,8 +121,8 @@ export function DialogAside({
               <p.icon className="size-[18px]" />
             </span>
             <span className="min-w-0">
-              <span className="block text-[14.5px] font-bold text-white">{p.title}</span>
-              <span className="mt-0.5 block text-[13px] leading-relaxed text-white/75">
+              <span className="block text-base font-bold text-white">{p.title}</span>
+              <span className="mt-0.5 block text-sm leading-relaxed text-white/75">
                 {p.body}
               </span>
             </span>
@@ -131,7 +131,7 @@ export function DialogAside({
       </ul>
 
       {footer && (
-        <div className="mt-auto pt-6 text-[12px] text-white/70">{footer}</div>
+        <div className="mt-auto pt-6 text-xs text-white/70">{footer}</div>
       )}
     </div>
   );

@@ -82,7 +82,7 @@ export function SearchView({ listings, filters }: SearchViewProps) {
         {/* Results: scrolls on its own, like Zillow. */}
         <section
           aria-label="Results"
-          className={`${mobileView === "list" ? "block" : "hidden"} w-full overflow-y-auto bg-white px-4 pb-24 lg:block lg:w-[min(780px,46%)] lg:border-l lg:border-line lg:px-6 lg:pb-8`}
+          className={`${mobileView === "list" ? "block" : "hidden"} w-full overflow-y-auto bg-surface px-4 pb-24 lg:block lg:w-[min(780px,46%)] lg:border-l lg:border-line lg:px-6 lg:pb-8`}
         >
           {/*
             A sticky results header, the way the big portals keep sort
@@ -95,12 +95,12 @@ export function SearchView({ listings, filters }: SearchViewProps) {
             step smaller than before, which also tightens the whole
             column.
           */}
-          <div className="sticky top-0 z-20 -mx-4 mb-3 flex items-end justify-between gap-3 border-b border-line bg-white/92 px-4 pb-3 pt-3 backdrop-blur lg:-mx-6 lg:px-6">
+          <div className="sticky top-0 z-20 -mx-4 mb-3 flex items-end justify-between gap-3 border-b border-line bg-surface/95 px-4 pb-3 pt-3 backdrop-blur lg:-mx-6 lg:px-6">
             <div className="min-w-0">
-              <h1 className="truncate font-display text-[20px] font-black tracking-[-0.02em] text-ink md:text-[22px]">
+              <h1 className="truncate font-display text-2xl font-black tracking-[-0.02em] text-ink">
                 {describeSearch(filters)}
               </h1>
-              <p className="mt-0.5 text-[13px] text-subtle" aria-live="polite">
+              <p className="mt-0.5 text-sm text-subtle" aria-live="polite">
                 {results.length} {results.length === 1 ? "listing" : "listings"}
               </p>
             </div>
@@ -120,7 +120,7 @@ export function SearchView({ listings, filters }: SearchViewProps) {
           </div>
 
           {results.length === 0 ? (
-            <div className="rounded-card border border-line bg-surface p-8 text-center">
+            <div className="rounded-card bg-white p-8 shadow-card text-center">
               <p className="font-semibold text-ink">Nothing matches yet</p>
               <p className="mt-1 text-sm text-subtle">
                 {filters.type === "rent"

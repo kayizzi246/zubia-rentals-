@@ -112,12 +112,12 @@ function FilterButton({
         }}
       >
         <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-          <p className="text-[13px] font-bold text-ink">{title ?? label}</p>
+          <p className="text-sm font-bold text-ink">{title ?? label}</p>
           {onClear && active && (
             <button
               type="button"
               onClick={onClear}
-              className="-mr-1 rounded px-1.5 py-0.5 text-[12.5px] font-semibold text-primary hover:underline"
+              className="-mr-1 rounded px-1.5 py-0.5 text-xs font-semibold text-primary hover:underline"
             >
               Clear
             </button>
@@ -137,7 +137,7 @@ function FilterButton({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="flex h-10 w-full items-center justify-center rounded-lg bg-action text-[14px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white"
+            className="flex h-10 w-full items-center justify-center rounded-lg bg-primary text-base font-bold text-white transition-colors hover:bg-primary-dark"
           >
             {resultCount === 0
               ? 'No listings match'
@@ -328,7 +328,7 @@ export function FilterBar({ filters, resultCount, onChange, onClear }: FilterBar
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Area, district or keyword"
-          className="h-11 w-full rounded-full border-2 border-line bg-white pl-4 pr-20 text-[14px] text-ink placeholder:text-subtle focus:border-primary focus:outline-none"
+          className="h-11 w-full rounded-full border-2 border-line bg-white pl-4 pr-20 text-base text-ink placeholder:text-subtle focus:border-primary focus:outline-none"
         />
         {draft && (
           <button

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ListingCard } from "@/components/ListingCard";
 import { getPublicListing, getPublicListings } from "@/lib/data/listings";
 import {
+  formatAddress,
   formatBathroom,
   formatListingPrice,
   formatPhone,
@@ -48,9 +49,9 @@ const SELLER_LABELS: Record<SellerType, string> = {
 export function ListingSkeleton() {
   return (
     <div className="mx-auto max-w-6xl animate-pulse space-y-6 px-4 sm:px-6 lg:px-8 py-6">
-      <div className="h-[300px] rounded-card bg-surface md:h-[440px]" />
-      <div className="h-10 w-64 rounded bg-surface" />
-      <div className="h-6 w-96 max-w-full rounded bg-surface" />
+      <div className="h-[300px] rounded-card bg-line md:h-[440px]" />
+      <div className="h-10 w-64 rounded bg-line" />
+      <div className="h-6 w-96 max-w-full rounded bg-line" />
     </div>
   );
 }
@@ -99,13 +100,13 @@ export async function ListingDetails({ id, variant = "page" }: { id: string; var
           {/* The facts, before the prose. */}
           <Highlights listing={listing} />
           <section>
-            <h2 className="mb-2 font-display text-[19px] font-extrabold tracking-[-0.02em] text-ink">About this place</h2>
+            <h2 className="mb-2 font-display text-xl font-extrabold tracking-[-0.02em] text-ink">About this place</h2>
             <p className="whitespace-pre-line leading-relaxed text-ink">{listing.description}</p>
           </section>
           <FactsTable listing={listing} />
           {(listing.lat !== 0 || listing.lng !== 0) && (
             <section>
-              <h2 className="mb-1 font-display text-[19px] font-extrabold tracking-[-0.02em] text-ink">Location</h2>
+              <h2 className="mb-1 font-display text-xl font-extrabold tracking-[-0.02em] text-ink">Location</h2>
               <p className="mb-3 text-sm text-subtle">
                 {listing.area}, {listing.district}. The pin is approximate; confirm the exact plot on a visit.
               </p>
@@ -122,7 +123,7 @@ export async function ListingDetails({ id, variant = "page" }: { id: string; var
 
       {similar.length > 0 && (
         <section className="mx-auto mt-12 max-w-6xl px-4 sm:px-6 lg:px-8">
-          <h2 className="mb-4 font-display text-[22px] font-extrabold tracking-[-0.02em] text-ink">Similar places</h2>
+          <h2 className="mb-4 font-display text-2xl font-extrabold tracking-[-0.02em] text-ink">Similar places</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {similar.map((l) => (
               <ListingCard key={l.id} listing={l} />
@@ -162,24 +163,25 @@ function Summary({ listing }: { listing: Listing }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="mb-2 flex flex-wrap gap-2">
-            <span className="rounded-md bg-surface px-2 py-1 text-xs font-semibold text-ink">{TYPE_LABELS[listing.type]}</span>
+            <span className="rounded-md bg-white ring-1 ring-line px-2 py-1 text-xs font-semibold text-ink">{TYPE_LABELS[listing.type]}</span>
             {isRent && unitLabel && (
-              <span className="rounded-md bg-surface px-2 py-1 text-xs font-semibold text-ink">{unitLabel}</span>
+              <span className="rounded-md bg-white ring-1 ring-line px-2 py-1 text-xs font-semibold text-ink">{unitLabel}</span>
             )}
             {isRent && isSelfContained(listing.bathroom) && (
               <span className="rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">
                 {bathroomLabel}
               </span>
             )}
-            {listing.featured && <span className="rounded-md bg-primary-dark px-2 py-1 text-xs font-semibold text-white">Featured</span>}
+            {listing.featured && <span className="rounded-md bg-clay px-2 py-1 text-xs font-semibold text-white">Featured</span>}
           </div>
-          <p className="font-display text-[38px] font-black leading-none tracking-[-0.03em] text-ink">{formatListingPrice(listing)}</p>
+          <p className="font-display text-5xl font-black leading-none tracking-[-0.03em] text-ink">{formatListingPrice(listing)}</p>
           <h1 className="mt-1 text-lg text-ink">
-            {listing.title}, {listing.area}, {listing.district}
+            {formatAddress(listing)}
           </h1>
         </div>
         <SaveShareButtons id={listing.id} title={listing.title} />
       </div>
+      {facts.length > 0 && (
       <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2">
         {facts.map((f) => (
           <div key={f.label}>
@@ -191,6 +193,7 @@ function Summary({ listing }: { listing: Listing }) {
           </div>
         ))}
       </dl>
+      )}
     </section>
   );
 }
@@ -236,7 +239,7 @@ function MoveInPanel({ listing }: { listing: Listing }) {
           travel across Kampala on it.
         */}
         {assumed && (
-          <p className="mt-2 rounded-lg bg-warning-tint px-3 py-2 text-[13px] leading-relaxed text-ink">
+          <p className="mt-2 rounded-lg bg-warning-tint px-3 py-2 text-sm leading-relaxed text-ink">
             This listing hasn&apos;t said what it asks for up front. The figure
             above assumes the usual one month&apos;s rent plus one month&apos;s
             deposit — <b>ask before you travel</b>.
@@ -273,7 +276,7 @@ function MoveInPanel({ listing }: { listing: Listing }) {
       {warnings.length > 0 && (
         <div className="rounded-card border border-warning/40 bg-warning-tint p-4">
           <p className="flex items-center gap-1.5 font-semibold text-ink">
-            <AlertTriangle className="size-5 text-[#9a7200]" /> Worth asking about
+            <AlertTriangle className="size-5 text-warning" /> Worth asking about
           </p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink">
             {warnings.map((w) => (
@@ -289,7 +292,7 @@ function MoveInPanel({ listing }: { listing: Listing }) {
         state the usual range and let them judge.
       */}
       {typical && listing.unitType && (
-        <div className="rounded-card bg-white p-4 shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)]">
+        <div className="rounded-card bg-white p-4 shadow-card">
           <p className="text-sm text-subtle">Is this a fair rent?</p>
           <p className="mt-1 text-sm text-ink">
             A {UNIT_LABELS[listing.unitType].toLowerCase()} around Kampala
@@ -309,9 +312,9 @@ function MoveInPanel({ listing }: { listing: Listing }) {
       )}
 
       {listing.bathroom && (
-        <div className="rounded-card bg-white p-4 shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)]">
+        <div className="rounded-card bg-white p-4 shadow-card">
           <p className="text-sm text-subtle">Toilet and shower</p>
-          <p className="font-display text-[19px] font-extrabold tracking-[-0.02em] text-ink">
+          <p className="font-display text-xl font-extrabold tracking-[-0.02em] text-ink">
             {formatBathroom(listing)}
           </p>
           <p className="mt-1 text-sm text-subtle">
@@ -321,7 +324,7 @@ function MoveInPanel({ listing }: { listing: Listing }) {
       )}
 
       {listing.unitType && (
-        <div className="rounded-card bg-white p-4 shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)]">
+        <div className="rounded-card bg-white p-4 shadow-card">
           <p className="text-sm text-subtle">
             What a {UNIT_LABELS[listing.unitType].toLowerCase()} means
           </p>
@@ -337,14 +340,14 @@ function MoveInPanel({ listing }: { listing: Listing }) {
 function TenurePanel({ listing }: { listing: Listing }) {
   return (
     <section className="grid gap-3 sm:grid-cols-2">
-      <div className="rounded-card bg-white p-4 shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)]">
+      <div className="rounded-card bg-white p-4 shadow-card">
         <p className="text-sm text-subtle">Tenure</p>
-        <p className="font-display text-[19px] font-extrabold tracking-[-0.02em] text-ink">{TENURE_LABELS[listing.tenure]}</p>
+        <p className="font-display text-xl font-extrabold tracking-[-0.02em] text-ink">{TENURE_LABELS[listing.tenure]}</p>
         <p className="mt-1 text-sm text-subtle">{TENURE_NOTES[listing.tenure]}</p>
       </div>
       {listing.titleChecked ? (
         <div className="rounded-card border border-primary/30 bg-primary/5 p-4">
-          <p className="flex items-center gap-1.5 font-display text-[19px] font-extrabold tracking-[-0.02em] text-primary">
+          <p className="flex items-center gap-1.5 font-display text-xl font-extrabold tracking-[-0.02em] text-primary">
             <BadgeCheck className="size-6" /> Title checked
           </p>
           <p className="mt-1 text-sm text-ink">
@@ -353,8 +356,8 @@ function TenurePanel({ listing }: { listing: Listing }) {
         </div>
       ) : (
         <div className="rounded-card border border-warning/40 bg-warning-tint p-4">
-          <p className="flex items-center gap-1.5 font-display text-[19px] font-extrabold tracking-[-0.02em] text-ink">
-            <AlertTriangle className="size-5 text-[#9a7200]" /> Title not checked yet
+          <p className="flex items-center gap-1.5 font-display text-xl font-extrabold tracking-[-0.02em] text-ink">
+            <AlertTriangle className="size-5 text-warning" /> Title not checked yet
           </p>
           <p className="mt-1 text-sm text-ink">
             Ask the seller for the title number and search it at the land registry before you pay anything.
@@ -412,8 +415,8 @@ function FactsTable({ listing }: { listing: Listing }) {
   ];
   return (
     <section>
-      <h2 className="mb-2 font-display text-[19px] font-extrabold tracking-[-0.02em] text-ink">Facts and features</h2>
-      <dl className="grid overflow-hidden rounded-card border border-line sm:grid-cols-2">
+      <h2 className="mb-2 font-display text-xl font-extrabold tracking-[-0.02em] text-ink">Facts and features</h2>
+      <dl className="grid overflow-hidden rounded-card bg-white shadow-card sm:grid-cols-2">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-4 border-b border-line px-4 py-3 text-sm sm:odd:border-r">
             <dt className="text-subtle">{k}</dt>
@@ -426,11 +429,13 @@ function FactsTable({ listing }: { listing: Listing }) {
 }
 
 function SellerCard({ listing }: { listing: Listing }) {
-  const name = listing.sellerName || `${SELLER_LABELS[listing.sellerType]} (name not shown)`;
+  // On a rental the owner is the landlord, as the cards and the table say.
+  const role = listing.type === "rent" && listing.sellerType === "owner" ? "Landlord" : SELLER_LABELS[listing.sellerType];
+  const name = listing.sellerName || `${role} (name not shown)`;
   return (
-    <div className="rounded-card bg-white p-5 shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)]">
-      <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Listed by {SELLER_LABELS[listing.sellerType].toLowerCase()}</p>
-      <p className="mt-1 font-display text-[17px] font-extrabold tracking-[-0.02em] text-ink">{name}</p>
+    <div className="rounded-card bg-white p-5 shadow-card">
+      <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Listed by {role.toLowerCase()}</p>
+      <p className="mt-1 font-display text-xl font-extrabold tracking-[-0.02em] text-ink">{name}</p>
       {listing.sellerPhone && <p className="text-sm text-subtle">{formatPhone(listing.sellerPhone)}</p>}
       <div className="mt-4 hidden lg:block">
         <ContactButtons listing={listing} />
@@ -461,7 +466,7 @@ function SafetyTips({ listingId, isRent }: { listingId: string; isRent: boolean 
       ];
 
   return (
-    <div className="rounded-card bg-surface p-5">
+    <div className="rounded-card bg-white p-5 shadow-card">
       <p className="flex items-center gap-2 font-semibold text-ink">
         <ShieldAlert className="size-5 text-primary" /> Stay safe
       </p>

@@ -11,7 +11,7 @@ export default function InboxPage() {
       <span className="flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
         <MessageSquare className="size-8" />
       </span>
-      <h1 className="mt-5 font-display text-3xl font-extrabold text-ink">Messages are coming soon</h1>
+      <h1 className="page-title mt-5">Messages are coming soon</h1>
       <p className="mt-2 text-subtle">
         Soon you&apos;ll be able to chat with sellers here. For now, open any listing and tap WhatsApp or Call to
         reach the seller directly.

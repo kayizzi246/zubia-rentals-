@@ -84,7 +84,7 @@ export function Dropdown({
           caller's minimum decides the height, and items-center puts
           the label in the middle of it.
         */
-        className={`min-h-11 w-full items-center rounded-lg border-2 border-line bg-white px-3 py-0 text-[14px] font-medium leading-none text-ink data-[size=default]:h-auto data-[state=open]:border-primary ${triggerClassName ?? ""} ${className ?? ""}`}
+        className={`min-h-11 w-full items-center rounded-lg border-2 border-line bg-white px-3 py-0 text-base font-medium leading-none text-ink data-[size=default]:h-auto data-[state=open]:border-primary ${triggerClassName ?? ""} ${className ?? ""}`}
       >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
@@ -100,7 +100,7 @@ export function Dropdown({
           <SelectItem
             key={o.value}
             value={o.value === "" ? ANY : o.value}
-            className="h-11 rounded-lg px-3 text-[14px] font-medium text-ink focus:bg-surface data-[state=checked]:bg-primary-tint data-[state=checked]:font-semibold data-[state=checked]:text-primary"
+            className="h-11 rounded-lg px-3 text-base font-medium text-ink focus:bg-surface data-[state=checked]:bg-primary-tint data-[state=checked]:font-semibold data-[state=checked]:text-primary"
           >
             {o.label}
           </SelectItem>

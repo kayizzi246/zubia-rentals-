@@ -67,7 +67,7 @@ export function AdminSidebar({ admin }: AdminSidebarProps) {
                   <ZubiaMark className="size-8" />
                 </span>
                 <span className="font-display text-xl font-bold text-white">Zubia</span>
-                <span className="ml-auto rounded bg-sidebar-primary px-1.5 py-0.5 text-[10px] font-bold uppercase text-sidebar-primary-foreground">
+                <span className="ml-auto rounded bg-sidebar-primary px-1.5 py-0.5 text-2xs font-bold uppercase text-sidebar-primary-foreground">
                   {ROLE_LABELS[admin.role].replace(" admin", "")}
                 </span>
               </Link>

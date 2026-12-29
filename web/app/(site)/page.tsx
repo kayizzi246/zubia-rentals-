@@ -127,11 +127,11 @@ function SectionHead({
   return (
     <div className="mb-5 flex items-end justify-between gap-6">
       <div>
-        <h2 className="font-display text-[21px] font-black leading-[1.15] text-ink md:text-[24px]">
+        <h2 className="font-display text-2xl font-black leading-[1.15] text-ink md:text-3xl">
           {title} {accent && <span className="text-primary">{accent}</span>}
         </h2>
         {blurb && (
-          <p className="mt-1.5 max-w-xl text-[13.5px] leading-relaxed text-subtle">
+          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-subtle">
             {blurb}
           </p>
         )}
@@ -139,7 +139,7 @@ function SectionHead({
       {action && (
         <Link
           href={action.href}
-          className="hidden shrink-0 items-center gap-1 text-[14px] font-semibold text-primary hover:underline sm:flex"
+          className="hidden shrink-0 items-center gap-1 text-base font-semibold text-primary hover:underline sm:flex"
         >
           {action.label}
           <ArrowRight className="size-4" />
@@ -187,7 +187,7 @@ export default async function HomePage() {
     .slice(0, RAIL_SIZE);
 
   return (
-    <main className="flex-1 bg-surface">
+    <main className="flex-1">
       {/*
         Hero as a full-bleed photograph, the way every big property brand
         opens — a real place behind the search, not a flat panel.
@@ -212,7 +212,7 @@ export default async function HomePage() {
 
         The top two-thirds of the photo are barely touched. You see the
         place. The text still clears AA where it sits. One image, served
-        resized and re-encoded by next/image at quality 72, on the one
+        resized and re-encoded by next/image, on the one
         page where a photograph earns its weight.
       */}
       <section className="relative isolate overflow-hidden">
@@ -222,7 +222,7 @@ export default async function HomePage() {
           fill
           priority
           sizes="100vw"
-          quality={72}
+          quality={75}
           className="-z-20 object-cover object-center"
         />
         {/* The two directional gradients. See the note above. */}
@@ -236,15 +236,15 @@ export default async function HomePage() {
         />
 
         <div className="mx-auto flex min-h-[340px] max-w-[1500px] flex-col justify-end px-4 pb-8 pt-16 sm:min-h-[360px] sm:px-6 md:min-h-[410px] md:pb-10 lg:px-8">
-          <p className="mb-3 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-white/80">
+          <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-white/80">
             <ShieldCheck className="size-4 text-mint" aria-hidden="true" />
             Uganda&rsquo;s property marketplace
           </p>
-          <h1 className="max-w-3xl font-display text-[32px] font-black leading-[1.03] tracking-[-0.03em] text-white drop-shadow-sm sm:text-[42px] md:text-[54px]">
+          <h1 className="max-w-3xl font-display text-4xl font-black leading-[1.03] tracking-[-0.03em] text-white drop-shadow-sm sm:text-5xl md:text-7xl">
             Homes. Rentals. Land.
             <span className="block text-mint">All of Uganda.</span>
           </h1>
-          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/90 sm:text-[16px]">
+          <p className="mt-4 max-w-xl text-lg leading-relaxed text-white/90 sm:text-lg">
             Tenure, title status and the real move-in cost on every listing —
             so you know what you are paying for before you pay.
           </p>
@@ -277,7 +277,7 @@ export default async function HomePage() {
                 id="hero-q"
                 name="q"
                 staticPlaceholder="Enter an area, district or keyword, e.g. Ntinda"
-                className="h-14 w-full min-w-0 shrink-0 bg-transparent px-4 text-[15px] text-ink outline-none placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:h-[60px] sm:flex-1"
+                className="h-14 w-full min-w-0 shrink-0 bg-transparent px-4 text-lg text-ink outline-none placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:h-[60px] sm:flex-1"
               />
               <HeroTypeSelect
                 options={LISTING_TYPES.map((t) => ({
@@ -289,7 +289,7 @@ export default async function HomePage() {
 
             <button
               type="submit"
-              className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-7 text-[15px] font-bold text-white transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-[60px] sm:px-9"
+              className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-7 text-lg font-bold text-white transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-[60px] sm:px-9"
             >
               <Search className="size-[18px]" aria-hidden="true" />
               Search
@@ -302,14 +302,14 @@ export default async function HomePage() {
             not have to type it.
           */}
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <span className="text-[12px] font-medium uppercase tracking-wide text-white/60">
+            <span className="text-xs font-medium uppercase tracking-wide text-white/60">
               Popular
             </span>
             {["Kampala", "Wakiso", "Entebbe", "Mukono"].map((district) => (
               <Link
                 key={district}
                 href={`/search?type=rent&district=${district}`}
-                className="rounded-full border border-white/30 bg-white/5 px-3 py-1 text-[12.5px] font-medium text-white backdrop-blur-sm transition-colors hover:border-white hover:bg-white/15"
+                className="rounded-full border border-white/30 bg-white/5 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:border-white hover:bg-white/15"
               >
                 {district}
               </Link>
@@ -381,14 +381,14 @@ export default async function HomePage() {
             <Link
               key={tile.title}
               href={tile.href}
-              className="group relative flex h-72 flex-col justify-end overflow-hidden rounded-card shadow-[0_1px_2px_rgb(16_41_31/0.08),0_10px_24px_-10px_rgb(16_41_31/0.22)] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_3px_6px_rgb(16_41_31/0.10),0_26px_50px_-14px_rgb(16_41_31/0.34)]"
+              className="group relative flex h-72 flex-col justify-end overflow-hidden rounded-card shadow-card transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-card-hover"
             >
               <Image
                 src={tile.photo}
                 alt=""
                 fill
                 sizes="(min-width: 768px) 33vw, 100vw"
-                quality={70}
+                quality={75}
                 className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
               />
               {/* Bottom-up gradient: dark where the words are, clear up top. */}
@@ -416,13 +416,13 @@ export default async function HomePage() {
               </span>
 
               <span className="relative p-5">
-                <span className="block font-display text-[21px] font-extrabold tracking-[-0.02em] text-white">
+                <span className="block font-display text-2xl font-extrabold tracking-[-0.02em] text-white">
                   {tile.title}
                 </span>
-                <span className="mt-1 block text-[13.5px] leading-relaxed text-white/85">
+                <span className="mt-1 block text-sm leading-relaxed text-white/85">
                   {tile.body}
                 </span>
-                <span className="mt-3.5 inline-flex items-center gap-1.5 text-[14px] font-bold text-white">
+                <span className="mt-3.5 inline-flex items-center gap-1.5 text-base font-bold text-white">
                   {tile.cta}
                   <ArrowRight
                     className="size-4 transition-transform duration-300 group-hover:translate-x-1"

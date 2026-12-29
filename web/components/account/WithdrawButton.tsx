@@ -19,7 +19,7 @@ export function WithdrawButton({ id }: { id: string }) {
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="text-[13px] font-semibold text-subtle hover:text-destructive hover:underline"
+        className="text-sm font-semibold text-subtle hover:text-destructive hover:underline"
       >
         Withdraw
       </button>
@@ -29,17 +29,17 @@ export function WithdrawButton({ id }: { id: string }) {
   return (
     <form action={withdrawOwnListing} className="flex items-center gap-2">
       <input type="hidden" name="id" value={id} />
-      <span className="text-[12.5px] text-ink">Take it off the site?</span>
+      <span className="text-xs text-ink">Take it off the site?</span>
       <button
         type="submit"
-        className="rounded px-2 py-0.5 text-[13px] font-bold text-destructive hover:underline"
+        className="rounded px-2 py-0.5 text-sm font-bold text-destructive hover:underline"
       >
         Yes, withdraw
       </button>
       <button
         type="button"
         onClick={() => setConfirming(false)}
-        className="rounded px-2 py-0.5 text-[13px] font-semibold text-subtle hover:underline"
+        className="rounded px-2 py-0.5 text-sm font-semibold text-subtle hover:underline"
       >
         Keep it
       </button>

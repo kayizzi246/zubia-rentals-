@@ -127,6 +127,15 @@ export function formatListedAge(listing: Listing): string | null {
   return `Listed in ${then.toLocaleDateString("en-GB", { month: "long" })}`;
 }
 
+/**
+ * The address line. Many titles already end in the area ("Boys'
+ * quarters, Munyonyo"), and adding it again printed "Munyonyo, Munyonyo".
+ */
+export function formatAddress(listing: Listing): string {
+  const named = listing.title.toLowerCase().includes(listing.area.toLowerCase());
+  return [listing.title, !named && listing.area, listing.district].filter(Boolean).join(", ");
+}
+
 /** Two months is where a Ugandan rental starts looking stale. */
 export function isStaleListing(listing: Listing): boolean {
   if (!listing.createdAt) return false;

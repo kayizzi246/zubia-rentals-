@@ -105,15 +105,18 @@ export function JoinDialog({
           <Finished planId={planId} planName={planName} />
         ) : (
           <>
-            <p className="mb-2 text-[12.5px] font-semibold text-subtle">
+            <p className="mb-2 text-xs font-semibold text-subtle">
               Step {step} of {STEPS} · {["Your name", "About you", "Contact", "Password"][step - 1]}
             </p>
-            <StepBar
-              step={step}
-              total={STEPS}
-              showCount={false}
-              onBack={step > 1 ? () => setStep((v) => v - 1) : undefined}
-            />
+            {/* Clear of the dialog's X, which sits in this corner. */}
+            <div className="pr-10">
+              <StepBar
+                step={step}
+                total={STEPS}
+                showCount={false}
+                onBack={step > 1 ? () => setStep((v) => v - 1) : undefined}
+              />
+            </div>
 
             <form
               noValidate
@@ -178,7 +181,7 @@ export function JoinDialog({
               )}
 
               {state && !state.ok && !state.errors && (
-                <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-[13px] text-destructive">
+                <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
                   {state.message}
                 </p>
               )}
@@ -186,14 +189,14 @@ export function JoinDialog({
               <button
                 type="submit"
                 disabled={!canContinue || pending}
-                className="flex h-13 w-full items-center justify-center gap-2 rounded-lg bg-action py-3.5 text-[15px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-action disabled:hover:text-ink"
+                className="flex h-13 w-full items-center justify-center gap-2 rounded-lg bg-primary py-3.5 text-lg font-bold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-55"
               >
                 {pending && <Loader2 className="size-5 animate-spin" />}
                 {step < STEPS ? "Continue" : "Create account"}
                 {!pending && <ArrowRight className="size-4" aria-hidden="true" />}
               </button>
 
-              <p className="text-center text-[12px] text-subtle">
+              <p className="text-center text-xs text-subtle">
                 Already have an account?{" "}
                 <Link href="/sign-in" className="font-semibold text-primary hover:underline">
                   Sign in
@@ -247,10 +250,10 @@ function Finished({ planId, planName }: { planId: string | null; planName: strin
       <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-primary-tint">
         <CheckCircle2 className="size-7 text-primary" aria-hidden="true" />
       </span>
-      <h2 className="mt-4 font-display text-[22px] font-black tracking-[-0.02em] text-ink">
+      <h2 className="mt-4 font-display text-2xl font-black tracking-[-0.02em] text-ink">
         You&apos;re in
       </h2>
-      <p className="mx-auto mt-2 max-w-sm text-[13.5px] leading-relaxed text-ink">
+      <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink">
         Your 14 days of Agent Pro have started. List as much as you like, and
         set up payment whenever you are ready — nothing stops until the trial
         ends.
@@ -258,7 +261,7 @@ function Finished({ planId, planName }: { planId: string | null; planName: strin
 
       <Link
         href="/account/listings/new"
-        className="mt-6 flex h-13 w-full items-center justify-center gap-2 rounded-lg bg-action py-3.5 text-[15px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white"
+        className="mt-6 flex h-13 w-full items-center justify-center gap-2 rounded-lg bg-primary py-3.5 text-lg font-bold text-white transition-colors hover:bg-primary-dark"
       >
         Add your first listing
         <ArrowRight className="size-4" aria-hidden="true" />
@@ -277,13 +280,13 @@ function Finished({ planId, planName }: { planId: string | null; planName: strin
           <button
             type="submit"
             disabled={pending}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border-2 border-line text-[14px] font-bold text-ink hover:border-ink/30 disabled:opacity-60"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border-2 border-line text-base font-bold text-ink hover:border-ink/30 disabled:opacity-60"
           >
             {pending && <Loader2 className="size-4 animate-spin" />}
             Set up payment for {planName}
           </button>
           {state && !state.ok && (
-            <p role="alert" className="mt-2 text-[12.5px] leading-relaxed text-destructive">
+            <p role="alert" className="mt-2 text-xs leading-relaxed text-destructive">
               {state.message}
             </p>
           )}
@@ -296,10 +299,10 @@ function Finished({ planId, planName }: { planId: string | null; planName: strin
 function Ask({ title, hint }: { title: string; hint: string }) {
   return (
     <div>
-      <h2 className="font-display text-[22px] font-black leading-tight tracking-[-0.02em] text-ink">
+      <h2 className="font-display text-2xl font-black leading-tight tracking-[-0.02em] text-ink">
         {title}
       </h2>
-      <p className="mt-1.5 text-[13.5px] leading-relaxed text-subtle">{hint}</p>
+      <p className="mt-1.5 text-sm leading-relaxed text-subtle">{hint}</p>
     </div>
   );
 }
@@ -321,16 +324,16 @@ function Field({
 }) {
   return (
     <label className="block space-y-1.5">
-      <span className="block text-[13px] font-bold text-ink">{label}</span>
+      <span className="block text-sm font-bold text-ink">{label}</span>
       <input
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-invalid={!!error}
-        className="h-14 w-full rounded-lg border-2 border-line bg-white px-4 text-[15px] text-ink placeholder:text-subtle focus:border-primary focus:outline-none aria-[invalid=true]:border-destructive"
+        className="h-14 w-full rounded-lg border-2 border-line bg-white px-4 text-lg text-ink placeholder:text-subtle focus:border-primary focus:outline-none aria-[invalid=true]:border-destructive"
       />
-      {error && <span className="block text-[13px] text-destructive">{error}</span>}
+      {error && <span className="block text-sm text-destructive">{error}</span>}
     </label>
   );
 }

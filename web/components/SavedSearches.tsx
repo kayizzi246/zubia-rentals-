@@ -22,10 +22,10 @@ export function SavedSearches() {
 
   return (
     <section className="mt-7">
-      <h2 className="font-display text-[17px] font-bold text-ink">
+      <h2 className="font-display text-xl font-bold text-ink">
         Saved searches
       </h2>
-      <p className="mt-1 text-[13px] text-subtle">
+      <p className="mt-1 text-sm text-subtle">
         Open one to see what matches today.
       </p>
 
@@ -33,14 +33,14 @@ export function SavedSearches() {
         {searches.map((s) => (
           <li
             key={s.query}
-            className="flex items-center gap-2 rounded-card bg-white p-2 pl-4 shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)]"
+            className="flex items-center gap-2 rounded-card bg-white p-2 pl-4 shadow-card"
           >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-tint">
               <Search className="size-4 text-primary" aria-hidden="true" />
             </span>
             <Link
               href={`/search?${s.query}`}
-              className="min-w-0 flex-1 truncate py-2 text-[13.5px] font-semibold text-ink hover:text-primary"
+              className="min-w-0 flex-1 truncate py-2 text-sm font-semibold text-ink hover:text-primary"
             >
               {s.label}
             </Link>

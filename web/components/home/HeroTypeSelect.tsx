@@ -39,7 +39,7 @@ export function HeroTypeSelect({ options }: { options: DropdownOption[] }) {
         value={value}
         onValueChange={setValue}
         options={options}
-        triggerClassName="min-h-14 self-stretch rounded-none border-0 bg-transparent px-4 text-[15px] font-semibold text-ink hover:bg-surface sm:min-h-16"
+        triggerClassName="min-h-14 self-stretch rounded-none border-0 bg-transparent px-4 text-lg font-semibold text-ink hover:bg-surface sm:min-h-16"
       />
     </div>
   );

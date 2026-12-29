@@ -46,7 +46,7 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
       lang="en"
       className={`${geist.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col font-sans">
+      <body className="flex min-h-full flex-col bg-surface font-sans">
         {children}
         {/* Listing pop-up (app/@modal), shown over whatever page is open. */}
         {modal}

@@ -28,10 +28,11 @@ export function ListedAge({ listing }: { listing: Listing }) {
 
   if (!label) return null;
 
+  // "Listed by owner · 2 days ago": the line already opens with the word.
   return (
     <>
       {" · "}
-      <span className={stale ? "text-clay" : undefined}>{label}</span>
+      <span className={stale ? "text-clay" : undefined}>{label.replace(/^Listed /, "")}</span>
     </>
   );
 }

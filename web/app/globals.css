@@ -59,8 +59,10 @@
     once, and when the same colour marks a heading, a link and a
     button, nothing on the page reads as "press this".
 
-    So: if it is amber, it is an action. If it is not an action, it is
-    not amber. That rule is worth more than the hue.
+    Narrowed since: amber is now only for listing a property and paying
+    for a plan. Every other button - search, save, sign in, send, call -
+    is the primary green. With amber on ordinary buttons too, half the
+    pages had a green main button and half an amber one.
   */
   --zubia-action: #d97706;
   --zubia-action-dark: #b45309;  /* Hover and pressed                   */
@@ -156,6 +158,14 @@
   --color-warning-tint: #fff7ed;
 
   --radius-card: 14px;
+
+  /*
+    The card's lift, named once. The same two-layer shadow had been
+    pasted into a dozen files, and a pasted value is one edit away from
+    being two values.
+  */
+  --shadow-card: 0 1px 2px rgb(16 41 31 / 0.08), 0 8px 20px -8px rgb(16 41 31 / 0.22);
+  --shadow-card-hover: 0 3px 6px rgb(16 41 31 / 0.1), 0 20px 40px -12px rgb(16 41 31 / 0.34);
 }
 
 /*
@@ -200,6 +210,8 @@
     Tailwind: the defaults are tuned to the old sizes, and a 14px body
     on a 24px line reads loose and washed out.
   */
+  --text-2xs: 0.6875rem;      /* 11px - capitals and badges only */
+  --text-2xs--line-height: 0.9375rem;
   --text-xs: 0.75rem;         /* 12px - floor, unchanged */
   --text-xs--line-height: 1rem;
   --text-sm: 0.8125rem;       /* 13px */
@@ -264,6 +276,24 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+  The title at the top of a page.
+
+  Nine sizes and four weights were doing this job. One utility, so a new
+  page cannot pick a tenth. Margins are still the page's to add.
+*/
+@utility page-title {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--color-ink);
+  @media (width >= 48rem) {
+    font-size: var(--text-4xl);
+  }
 }
 
 @layer base {
@@ -374,6 +404,9 @@
   width: 44px;
   height: 44px;
   line-height: 44px;
+  /* Leaflet sets these in Lucida Console, the one stray face on the site. */
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  color: var(--zubia-ink);
 }
 
 /*

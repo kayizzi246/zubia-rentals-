@@ -33,7 +33,7 @@ export function AppRail() {
               key={item.label}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className="group flex w-full flex-col items-center gap-1 py-2 text-[11px] font-medium text-ink"
+              className="group flex w-full flex-col items-center gap-1 py-2 text-2xs font-medium text-ink"
             >
               <span
                 className={`flex size-10 items-center justify-center rounded-xl transition-colors ${
@@ -66,7 +66,7 @@ export function AppRail() {
         >
           <Heart className="size-5" />
         </Link>
-        <Link href="/pricing" className="flex h-10 items-center rounded-lg bg-primary px-3 text-sm font-semibold text-white">
+        <Link href="/pricing" className="flex h-10 items-center rounded-lg bg-action px-3 text-sm font-bold text-ink hover:bg-action-dark hover:text-white">
           List
         </Link>
       </header>

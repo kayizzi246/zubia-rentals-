@@ -151,7 +151,7 @@ function initials(name: string) {
 }
 
 const CHIP =
-  "flex h-10 shrink-0 items-center rounded-full border-2 px-4 text-[13px] font-bold transition-colors";
+  "flex h-10 shrink-0 items-center rounded-full border-2 px-4 text-sm font-bold transition-colors";
 
 export default async function AgentsPage({
   searchParams,
@@ -215,8 +215,8 @@ export default async function AgentsPage({
     other. A directory is read down the page, not across it.
   */
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6 lg:px-8 py-8">
-      <h1 className="font-display text-[22px] font-black tracking-[-0.02em] text-ink md:text-[26px]">
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6 lg:px-8 py-10">
+      <h1 className="page-title">
         Estate agents in Uganda
       </h1>
 
@@ -237,7 +237,7 @@ export default async function AgentsPage({
         gutter, the band insets and cards show through at the edges as
         they scroll beneath it.
       */}
-      <div className="sticky top-16 z-20 -mx-4 border-b border-line bg-white/95 px-4 pb-3 pt-3 backdrop-blur supports-[backdrop-filter]:bg-white/80 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="sticky top-16 z-20 -mx-4 border-b border-line bg-surface/95 px-4 pb-3 pt-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         {/* A plain GET form, so it works before JavaScript does. */}
         <Form action="/agents" role="search" className="flex flex-wrap gap-2">
         {district && <input type="hidden" name="district" value={district} />}
@@ -252,11 +252,11 @@ export default async function AgentsPage({
           type="search"
           defaultValue={q}
           placeholder="Agent or agency name"
-          className="h-11 min-w-0 flex-1 rounded-full border-2 border-line bg-white px-4 text-[14px] text-ink placeholder:text-subtle focus:border-primary focus:outline-none sm:max-w-sm"
+          className="h-11 min-w-0 flex-1 rounded-full border-2 border-line bg-white px-4 text-base text-ink placeholder:text-subtle focus:border-primary focus:outline-none sm:max-w-sm"
         />
         <button
           type="submit"
-          className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg bg-primary px-5 text-[14px] font-bold text-white hover:bg-primary-dark"
+          className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg bg-primary px-5 text-base font-bold text-white hover:bg-primary-dark"
         >
           <Search className="size-4" />
           Find agent
@@ -303,23 +303,23 @@ export default async function AgentsPage({
         </div>
       </div>
 
-      <p className="mt-4 text-[13px] font-semibold text-ink" aria-live="polite">
+      <p className="mt-4 text-sm font-semibold text-ink" aria-live="polite">
         {agents.length} {agents.length === 1 ? "agent" : "agents"} found
       </p>
 
       {agents.length === 0 ? (
-        <div className="mt-6 rounded-card border border-line bg-surface p-10 text-center">
+        <div className="mt-6 rounded-card bg-white p-10 shadow-card text-center">
           <p className="font-display text-lg font-bold text-ink">
             No agents match that
           </p>
-          <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-ink">
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink">
             {all.length === 0
               ? "This page fills up as agencies, brokers and developers post listings."
               : "Try a different district, or clear the filters."}
           </p>
           <Link
             href="/agents"
-            className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-action px-5 text-[14px] font-bold text-ink hover:bg-action-dark hover:text-white"
+            className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-base font-bold text-white hover:bg-primary-dark"
           >
             {all.length === 0 ? "Browse listings" : "Clear filters"}
           </Link>
@@ -329,10 +329,10 @@ export default async function AgentsPage({
           {agents.map((a) => (
             <li
               key={a.key}
-              className="flex gap-4 rounded-card bg-white p-4 shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)]"
+              className="flex gap-4 rounded-card bg-white p-4 shadow-card"
             >
               <div
-                className={`flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full font-display text-[22px] font-black ${tintFor(a.key)}`}
+                className={`flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full font-display text-2xl font-black ${tintFor(a.key)}`}
               >
                 {/* Initials, not a stock photo. A face that is not
                     theirs is worse than no face. */}
@@ -346,43 +346,43 @@ export default async function AgentsPage({
 
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-surface px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-subtle">
+                  <span className="rounded bg-surface px-1.5 py-0.5 text-2xs font-bold uppercase tracking-[0.1em] text-subtle">
                     {TYPE_LABELS[a.sellerType]}
                   </span>
                   {a.verified && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-primary">
+                    <span className="inline-flex items-center gap-1 text-2xs font-bold text-primary">
                       <BadgeCheck className="size-3.5" />
                       Verified
                     </span>
                   )}
                 </div>
 
-                <p className="mt-1 font-display text-[17px] font-extrabold leading-tight text-ink">
+                <p className="mt-1 font-display text-xl font-extrabold leading-tight text-ink">
                   {a.name}
                 </p>
 
-                <p className="mt-1.5 text-[12.5px] text-ink">
+                <p className="mt-1.5 text-xs text-ink">
                   UGX {formatPriceShort(a.minPrice)}
                   {a.maxPrice !== a.minPrice && ` – ${formatPriceShort(a.maxPrice)}`}{" "}
                   <span className="text-subtle">price range</span>
                 </p>
-                <p className="text-[12.5px] text-ink">
+                <p className="text-xs text-ink">
                   {a.count} live {a.count === 1 ? "listing" : "listings"}
                 </p>
-                <p className="text-[12.5px] text-clay">
+                <p className="text-xs text-clay">
                   {a.districts.join(", ")}
                 </p>
 
                 {a.phone ? (
                   <a
                     href={`tel:+${a.phone}`}
-                    className="mt-2.5 inline-flex min-h-10 items-center gap-2 rounded-lg bg-action px-4 text-[13px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white"
+                    className="mt-2.5 inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-bold text-white transition-colors hover:bg-primary-dark"
                   >
                     <Phone className="size-3.5" aria-hidden="true" />
                     Call
                   </a>
                 ) : (
-                  <p className="mt-2.5 text-[12.5px] text-subtle">
+                  <p className="mt-2.5 text-xs text-subtle">
                     No phone number on file.
                   </p>
                 )}

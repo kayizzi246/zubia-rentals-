@@ -34,7 +34,7 @@ const POINTS = [
 export function AuthAside() {
   return (
     <div className="w-full max-w-sm">
-      <p className="font-display text-[24px] font-black leading-tight tracking-[-0.02em] text-white">
+      <p className="font-display text-3xl font-black leading-tight tracking-[-0.02em] text-white">
         List your property on Zubia
       </p>
 
@@ -45,10 +45,10 @@ export function AuthAside() {
               <p.icon className="size-[18px]" aria-hidden="true" />
             </span>
             <span>
-              <span className="block text-[14.5px] font-bold text-white">
+              <span className="block text-base font-bold text-white">
                 {p.title}
               </span>
-              <span className="mt-0.5 block text-[13.5px] leading-relaxed text-white/80">
+              <span className="mt-0.5 block text-sm leading-relaxed text-white/80">
                 {p.body}
               </span>
             </span>

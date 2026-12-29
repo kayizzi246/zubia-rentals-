@@ -36,14 +36,14 @@ export function PlanCheckoutButton({
         disabled={pending}
         className={
           className ??
-          "flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-action text-[15px] font-bold text-ink transition-colors hover:bg-action-dark hover:text-white disabled:opacity-60"
+          "flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-action text-lg font-bold text-ink transition-colors hover:bg-action-dark hover:text-white disabled:opacity-60"
         }
       >
         {pending && <Loader2 className="size-5 animate-spin" />}
         {label}
       </button>
       {state && !state.ok && (
-        <p role="alert" className="mt-2 text-[13px] leading-relaxed text-destructive">
+        <p role="alert" className="mt-2 text-sm leading-relaxed text-destructive">
           {state.message}
         </p>
       )}

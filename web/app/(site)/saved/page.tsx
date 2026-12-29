@@ -11,10 +11,10 @@ export default async function SavedPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
-      <h1 className="font-display text-[30px] font-black leading-[1.1] tracking-[-0.03em] text-ink">
+      <h1 className="page-title">
         Saved homes
       </h1>
-      <p className="mt-2 text-[14px] text-subtle">
+      <p className="mt-2 text-base text-subtle">
         Everything you have kept, and the searches you come back to.
       </p>
 
@@ -30,7 +30,7 @@ export default async function SavedPage() {
         It comes out the day saved_listings exists — see the TODO in
         lib/saved-store.ts.
       */}
-      <p className="mt-5 flex items-start gap-2.5 rounded-card border border-warning/40 bg-warning-tint px-4 py-3 text-[13px] leading-relaxed text-ink">
+      <p className="mt-5 flex items-start gap-2.5 rounded-card border border-warning/40 bg-warning-tint px-4 py-3 text-sm leading-relaxed text-ink">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>
           These are kept in this browser only. They will not appear on another

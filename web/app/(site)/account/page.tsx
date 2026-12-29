@@ -44,8 +44,8 @@ export default function AccountPage() {
       <Suspense
         fallback={
           <div className="space-y-4">
-            <div className="h-10 w-64 animate-pulse rounded-lg bg-surface" />
-            <div className="h-36 animate-pulse rounded-card bg-surface" />
+            <div className="h-10 w-64 animate-pulse rounded-lg bg-line" />
+            <div className="h-36 animate-pulse rounded-card bg-line" />
           </div>
         }
       >
@@ -76,10 +76,10 @@ async function Dashboard() {
 
   return (
     <>
-      <h1 className="font-display text-[30px] font-black leading-[1.1] tracking-[-0.03em] text-ink">
+      <h1 className="page-title">
         {first ? `Hello, ${first}` : "Your account"}
       </h1>
-      <p className="mt-2 text-[14px] text-subtle">
+      <p className="mt-2 text-base text-subtle">
         {isAgent
           ? "Your listings and your plan, in one place."
           : "Saved homes live in this browser. Listing needs an agent account."}
@@ -87,10 +87,10 @@ async function Dashboard() {
 
       {/* The plan, first, because it is the thing with a clock on it. */}
       {isAgent && (
-        <section className="mt-7 overflow-hidden rounded-card bg-white shadow-[0_1px_2px_rgb(16_41_31/0.08),0_8px_20px_-8px_rgb(16_41_31/0.22)]">
+        <section className="mt-7 overflow-hidden rounded-card bg-white shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-4 p-5">
             <div>
-              <p className="flex items-center gap-2 text-[13px] font-semibold text-subtle">
+              <p className="flex items-center gap-2 text-sm font-semibold text-subtle">
                 {entitlements.trialing ? (
                   <Clock className="size-4 text-clay" />
                 ) : (
@@ -98,11 +98,11 @@ async function Dashboard() {
                 )}
                 {entitlements.planName ? "Your plan" : "No plan yet"}
               </p>
-              <p className="mt-1 font-display text-[21px] font-extrabold text-ink">
+              <p className="mt-1 font-display text-2xl font-extrabold text-ink">
                 {entitlements.planName ?? "Choose a plan to start listing"}
               </p>
               {trialDaysLeft !== null && (
-                <p className="mt-1 text-[13px] font-semibold text-clay">
+                <p className="mt-1 text-sm font-semibold text-clay">
                   Free trial ·{" "}
                   {trialDaysLeft === 0
                     ? "last day"
@@ -110,14 +110,14 @@ async function Dashboard() {
                 </p>
               )}
               {entitlements.pastDue && (
-                <p className="mt-1 text-[13px] font-semibold text-clay">
+                <p className="mt-1 text-sm font-semibold text-clay">
                   A payment didn&apos;t go through. Your listings are still up.
                 </p>
               )}
             </div>
             <Link
               href="/pricing"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border-2 border-line px-4 text-[14px] font-bold text-ink hover:border-ink/30"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border-2 border-line px-4 text-base font-bold text-ink hover:border-ink/30"
             >
               {entitlements.planName ? "Change plan" : "See plans"}
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -176,22 +176,22 @@ async function Dashboard() {
         )}
       </section>
 
-      <section className="mt-5 rounded-card border border-line bg-surface p-5">
-        <p className="font-display text-[15px] font-bold text-ink">
+      <section className="mt-5 rounded-card bg-white p-5 shadow-card">
+        <p className="font-display text-lg font-bold text-ink">
           {session.fullName || "No name yet"}
         </p>
-        <p className="text-[13px] text-subtle">{session.email}</p>
+        <p className="text-sm text-subtle">{session.email}</p>
         {profile?.phone && (
-          <p className="text-[13px] text-subtle">{formatPhone(profile.phone)}</p>
+          <p className="text-sm text-subtle">{formatPhone(profile.phone)}</p>
         )}
-        <p className="mt-2 inline-block rounded-md bg-white px-2 py-1 text-[11.5px] font-bold text-ink">
+        <p className="mt-2 inline-block rounded-md bg-surface px-2 py-1 text-xs font-bold text-ink">
           {ROLE_LABELS[session.role]}
         </p>
 
         <form action={signOutUser} className="mt-4">
           <button
             type="submit"
-            className="inline-flex min-h-11 items-center gap-2 text-[13.5px] font-bold text-destructive hover:underline"
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-destructive hover:underline"
           >
             <LogOut className="size-4" aria-hidden="true" />
             Sign out
@@ -226,8 +226,8 @@ async function listingCounts(userId: string) {
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="px-5 py-4">
-      <dt className="text-[12.5px] font-semibold text-subtle">{label}</dt>
-      <dd className="font-display text-[24px] font-extrabold text-ink">{value}</dd>
+      <dt className="text-xs font-semibold text-subtle">{label}</dt>
+      <dd className="font-display text-3xl font-extrabold text-ink">{value}</dd>
     </div>
   );
 }
@@ -262,9 +262,9 @@ function Action({
         <Icon className="size-[18px]" aria-hidden="true" />
       </span>
       <span>
-        <span className="block font-display text-[15px] font-bold">{title}</span>
+        <span className="block font-display text-lg font-bold">{title}</span>
         <span
-          className={`mt-0.5 block text-[13px] leading-relaxed ${
+          className={`mt-0.5 block text-sm leading-relaxed ${
             primary ? "text-ink/75 group-hover:text-white/80" : "text-subtle"
           }`}
         >
