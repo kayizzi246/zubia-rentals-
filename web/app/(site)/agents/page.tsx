@@ -3,6 +3,7 @@ import Form from "next/form";
 import Link from "next/link";
 import Image from "next/image";
 import { BadgeCheck, MapPin, MessageCircle, Phone, Search } from "lucide-react";
+import { RatingLine } from "@/components/agents/Stars";
 import { PageHero } from "@/components/PageHero";
 import { getAgents, TYPE_LABELS } from "@/lib/data/agents";
 import { formatPriceShort } from "@/lib/format";
@@ -27,14 +28,9 @@ export const metadata: Metadata = {
 };
 
 /*
-  WHAT THIS PAGE DELIBERATELY DOES NOT SHOW
-
-  The portal this is modelled on puts a star rating and "47 sales last
-  12 months" on every card. Zubia records neither: no reviews, and no
-  completed transactions, because the site lists property and does not
-  close deals. Printing either would be inventing the sort of thing
-  people choose an agent on. The card carries only what the listings
-  prove; lib/data/agents.ts is where that is worked out.
+  Ratings come only from reviews people wrote and Zubia approved. There
+  is no "47 sales last 12 months", because Zubia lists property and does
+  not close deals, so it has no such number to print.
 */
 
 /** A deterministic tint for the initials circle, so an agent without a
@@ -237,7 +233,9 @@ export default async function AgentsPage({
                   </div>
                   <div className="min-w-0">
                     <h2 className="font-display text-xl font-extrabold leading-tight text-ink">
-                      {a.name}
+                      <Link href={`/agents/${encodeURIComponent(a.key)}`} className="hover:underline">
+                        {a.name}
+                      </Link>
                     </h2>
                     <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-subtle">
                       {TYPE_LABELS[a.sellerType]}
@@ -251,7 +249,11 @@ export default async function AgentsPage({
                   </div>
                 </div>
 
-                <p className="mt-4 text-base text-ink">
+                <Link href={`/agents/${encodeURIComponent(a.key)}#reviews`} className="mt-3 w-fit hover:underline">
+                  <RatingLine rating={a.rating} count={a.reviewCount} />
+                </Link>
+
+                <p className="mt-2 text-base text-ink">
                   <b>{a.count}</b> live {a.count === 1 ? "listing" : "listings"}
                   <span className="mx-2 text-line" aria-hidden="true">
                     |

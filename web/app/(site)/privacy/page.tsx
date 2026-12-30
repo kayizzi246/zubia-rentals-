@@ -14,9 +14,11 @@ export default function PrivacyPage() {
     >
       <h2>What we collect</h2>
       <ul>
-        <li><b>Account details:</b> your name, email, phone number and password (stored encrypted).</li>
+        <li><b>Account details:</b> your name, phone number, email if you give one, and password (stored encrypted).</li>
         <li><b>Listings:</b> the details and photos you add, including the contact phone you choose to show.</li>
         <li><b>Messages:</b> what you send us through the contact form.</li>
+        <li><b>Views:</b> how many times a listing is opened, called or messaged, so its agent can see. They are not told who.</li>
+        <li><b>Reviews:</b> the rating and words you leave about an agent, shown with your first name and an initial.</li>
         <li><b>On this device only:</b> your saved homes and saved searches, kept in your browser.</li>
       </ul>
 

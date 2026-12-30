@@ -79,21 +79,19 @@ function FilterButton({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       {/*
-        Pills, not rectangles. Every control on this bar is optional and
-        independent, and a full radius is what says "chip you can pick
-        up" rather than "field you must fill in" — which matters on a
-        row of nine where most people touch one or two.
+        Bold words in a thin box, lined up with the search field beside
+        them. Green once it holds something, or while it is open.
       */}
       <PopoverTrigger
-        className={`group flex h-11 shrink-0 items-center gap-1.5 rounded-full border-2 px-4 text-sm font-semibold transition-colors data-[state=open]:border-primary ${
+        className={`group flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-4 text-sm font-bold transition-colors data-[state=open]:border-primary data-[state=open]:ring-1 data-[state=open]:ring-primary ${
           active
-            ? 'border-primary bg-primary/10 text-primary'
-            : 'border-line bg-white text-ink hover:border-ink/40'
+            ? 'border-primary bg-primary/10 text-ink ring-1 ring-primary'
+            : 'border-ink/25 bg-white text-ink hover:border-ink/60'
         }`}
       >
         {icon}
         {label}
-        <ChevronDown className="size-4 opacity-70 transition-transform duration-150 group-data-[state=open]:rotate-180" />
+        <ChevronDown className="size-4 transition-transform duration-150 group-data-[state=open]:rotate-180" />
       </PopoverTrigger>
       {/*
         The dropdowns inside these panels render into a portal, so a
@@ -309,7 +307,7 @@ export function FilterBar({ filters, resultCount, onChange, onClear }: FilterBar
     own row, and only the chips scroll.
   */
   return (
-    <div className="flex flex-col gap-2 px-3 py-2 md:flex-row md:items-center md:px-4">
+    <div className="flex flex-col gap-2 px-3 py-2 md:flex-row md:items-center">
       {/* Location search */}
       <form
         role="search"
@@ -317,7 +315,7 @@ export function FilterBar({ filters, resultCount, onChange, onClear }: FilterBar
           e.preventDefault();
           onChange({ q: draft });
         }}
-        className="relative w-full shrink-0 md:w-80"
+        className="relative w-full shrink-0 md:w-[min(36vw,600px)]"
       >
         <label htmlFor="search-q" className="sr-only">
           Area, district or keyword
@@ -328,7 +326,7 @@ export function FilterBar({ filters, resultCount, onChange, onClear }: FilterBar
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Area, district or keyword"
-          className="h-11 w-full rounded-full border-2 border-line bg-white pl-4 pr-20 text-base text-ink placeholder:text-subtle focus:border-primary focus:outline-none"
+          className="h-10 w-full rounded-lg border border-ink/25 bg-white pl-4 pr-20 text-base text-ink placeholder:text-subtle focus:border-primary focus:outline-none"
         />
         {draft && (
           <button
@@ -352,7 +350,7 @@ export function FilterBar({ filters, resultCount, onChange, onClear }: FilterBar
         </button>
       </form>
 
-      <div className="no-scrollbar flex items-center gap-2 overflow-x-auto md:flex-1">
+      <div className="no-scrollbar -my-1 flex items-center gap-2 overflow-x-auto py-1 pl-px md:flex-1">
       {/* For sale / For rent / Land */}
       <FilterButton
         label={TYPE_BUTTON_LABELS[filters.type]}
@@ -613,7 +611,7 @@ export function FilterBar({ filters, resultCount, onChange, onClear }: FilterBar
         <button
           type="button"
           onClick={handleSave}
-          className="flex h-11 shrink-0 items-center rounded-lg bg-primary px-5 text-sm font-bold text-white hover:bg-primary-dark"
+          className="flex h-10 shrink-0 items-center whitespace-nowrap rounded-lg bg-primary px-4 text-sm font-bold text-white hover:bg-primary-dark"
         >
           Save search
         </button>

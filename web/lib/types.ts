@@ -38,7 +38,8 @@ export interface Listing {
   bathrooms: number | null;
   /** Plot size in decimals (100 decimals = 1 acre). */
   sizeDecimals: number;
-  tenure: Tenure;
+  /** Null on a rental whose owner was not asked. */
+  tenure: Tenure | null;
   titleChecked: boolean;
   sellerType: SellerType;
   featured: boolean;

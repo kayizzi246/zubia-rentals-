@@ -1,205 +1,157 @@
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ZubiaLogo } from "@/components/brand/ZubiaLogo";
+import { MegaNav } from "@/components/header/MegaNav";
+import { MobileMenu } from "@/components/header/MobileMenu";
 import { getSessionUser } from "@/lib/auth/session";
-
-const LEFT_LINKS = [
-  { href: "/search?type=buy", label: "Buy" },
-  { href: "/search?type=rent", label: "Rent" },
-  { href: "/search?type=land", label: "Land" },
-  { href: "/agents", label: "Find an agent" },
-];
-
-const RIGHT_LINKS = [
-  { href: "/pricing", label: "For agents" },
-  { href: "/saved", label: "Saved homes" },
-];
+import { getMenus } from "@/lib/data/menus";
 
 /*
-  The last link depends on who is asking, and that is why it streams.
-
-  It used to say "Sign in" to everybody, signed in or not, so signing
-  in changed nothing you could see anywhere except /account — which
-  there was then no link to. People re-signed in, doubted it had
-  worked, and never found their own listings.
-
-  Reading the session in the header itself made every page on the site
-  dynamic, because the header is on every page: /listing/[id] stopped
-  prerendering entirely. On the connections this codebase works hard
-  to protect, that is a real cost for one word.
-
-  So only this link waits. The rest of the header prerenders, and the
-  fallback is "Sign in" because most visitors are not signed in — the
-  common case renders immediately and is already correct.
+  One header for every page, the map search included: browse links on
+  the left, the logo in the middle, the owner's side on the right.
 */
-async function AccountLink() {
+const RIGHT_LINKS = [
+  { href: "/account/listings", label: "Manage rentals" },
+  { href: "/pricing", label: "Advertise" },
+  { href: "/help", label: "Get help" },
+];
+
+const linkClass =
+  "flex min-h-11 items-center rounded-lg px-3.5 text-base font-medium text-ink transition-colors hover:text-primary";
+
+const drawerClass =
+  "flex min-h-12 w-full items-center rounded-lg px-3 font-display text-lg font-semibold tracking-[-0.01em] text-ink hover:bg-primary-tint hover:text-primary";
+
+/*
+  The one part that depends on who is asking, so the one part that
+  streams. Reading the session in the header itself would make every
+  page on the site dynamic. The fallback is "Sign in", which is already
+  right for most visitors.
+*/
+async function Account({ drawer = false }: { drawer?: boolean }) {
   const user = await getSessionUser();
+  if (!user) return <SignIn drawer={drawer} />;
+  if (drawer) {
+    return (
+      <Link href="/account" className={drawerClass}>
+        My account
+      </Link>
+    );
+  }
+
+  const words = (user.fullName ?? user.email).trim().split(/\s+/);
+  const initials = (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
   return (
     <Link
-      href={user ? "/account" : "/sign-in"}
-      className={linkClass}
+      href="/account"
+      aria-label="My account"
+      title="My account"
+      className="ml-2 flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-dark text-sm font-bold text-white transition-colors hover:bg-primary"
     >
-      {user ? "My account" : "Sign in"}
+      {initials}
     </Link>
   );
 }
 
-function SignInFallback() {
+function SignIn({ drawer = false }: { drawer?: boolean }) {
   return (
-    <Link href="/sign-in" className={linkClass}>
+    <Link href="/sign-in" className={drawer ? drawerClass : `${linkClass} whitespace-nowrap`}>
       Sign in
     </Link>
   );
 }
 
-/*
-  Bolder and tighter than before, with the hover drawn as a filled pill
-  rather than a colour change on the word.
+export async function SiteHeader() {
+  const menus = await getMenus();
 
-  At medium weight these read as body copy that happens to be clickable;
-  the eye skims past them to the logo. Semibold with tightened tracking
-  makes them register as the navigation, and the pill gives the pointer
-  a target with edges instead of three letters to aim at.
-*/
-/*
-  Set in Geist at 900, not in the body face.
-
-  Host Grotesk carries the body copy, and its weight axis stops at
-  800 — asking it for 900 does not fail loudly, it just clamps and
-  renders 800, so the nav would have looked unchanged. Geist is loaded
-  across the full 100–900 range and is already the heading face, which
-  is where navigation belongs anyway: it is chrome, not prose.
-
-  Semibold, 600. It ran at 900 for a while, which read as a headline
-  sitting in the chrome rather than as navigation.
-
-  Tracking relaxes to -0.01em with it. The tighter -0.02em was
-  compensating for the width that heavy letterforms gain; at 600 the
-  letters are already narrower, and keeping the tight setting would
-  leave the words looking cramped instead of solid.
-
-  At 16px/900 the full row — four links, the logo, three more links
-  and the button — measures about 1040px. That is wider than the lg
-  breakpoint it used to appear at, so the desktop nav now starts at
-  xl and tablets between 1024 and 1280 get the menu button instead.
-  Overflowing navigation is worse than collapsed navigation.
-*/
-const linkClass =
-  "flex min-h-11 items-center rounded-lg px-4 font-display text-lg font-semibold tracking-[-0.01em] text-ink transition-colors hover:bg-primary-tint hover:text-primary";
-
-export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-white">
-      <div className="mx-auto grid h-16 max-w-[1500px] grid-cols-[1fr_auto_1fr] items-center px-4 sm:px-6 lg:px-8">
-        {/* Left: main links on desktop, menu button on phones. */}
+    <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-white">
+      <div className="grid h-16 grid-cols-[1fr_auto_1fr] items-center px-3 sm:px-5">
         <div className="flex items-center">
-          <nav aria-label="Browse" className="hidden items-center xl:flex">
-            {LEFT_LINKS.map((link) => (
-              <Link key={link.label} href={link.href} className={linkClass}>
-                {link.label}
-              </Link>
+          <MegaNav menus={menus} />
+
+          <MobileMenu>
+            {menus.map((menu) => (
+              <details key={menu.label} name="drawer" className="group/item border-b border-line">
+                <summary className={`${drawerClass} cursor-pointer list-none justify-between [&::-webkit-details-marker]:hidden`}>
+                  {menu.label}
+                  <ChevronDown className="size-5 text-subtle transition-transform group-open/item:rotate-180" />
+                </summary>
+                <div className="pb-3">
+                  <Link href={menu.cta.href} className="flex min-h-11 items-center px-3 text-base font-bold text-primary">
+                    {menu.cta.label}
+                  </Link>
+                  {menu.columns.map((column) => (
+                    <div key={column.title} className="pt-2">
+                      <p className="px-3 pb-1 text-sm font-bold text-ink">{column.title}</p>
+                      {column.links.map((link) => (
+                        <Link
+                          key={link.label}
+                          href={link.href}
+                          prefetch={false}
+                          className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 text-base text-ink hover:bg-primary-tint"
+                        >
+                          {link.label}
+                          {link.count !== undefined && (
+                            <span className="text-sm tabular-nums text-subtle">{link.count}</span>
+                          )}
+                        </Link>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </details>
             ))}
-          </nav>
 
-          {/*
-            A drawer, still built on <details>.
-
-            A Radix sheet would be less code, but it cannot open until
-            JavaScript has loaded — and on the connections this site is
-            for, the gap between first paint and hydration is exactly
-            when somebody taps the menu. <details> works in that gap,
-            and works with scripting off entirely.
-
-            The one thing pure CSS cannot do is close on a backdrop
-            tap, because that needs toggling the open attribute. So the
-            panel and the backdrop start BELOW the header (top-16),
-            which leaves the hamburger visible and tappable to close
-            it. That is why this is not a full-screen overlay.
-          */}
-          <details className="group xl:hidden" name="site-menu">
-            <summary
-              aria-label="Menu"
-              className="flex size-11 cursor-pointer list-none items-center justify-center rounded-lg text-ink transition-colors hover:bg-surface group-open:bg-surface [&::-webkit-details-marker]:hidden"
-            >
-              {/* Turns into a cross when open, so the control says what
-                  it will do next rather than what it did. */}
-              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <path d="M4 7h16M4 12h16M4 17h16" className="group-open:hidden" />
-                <path d="M6 6l12 12M18 6L6 18" className="hidden group-open:block" />
-              </svg>
-            </summary>
-
-            <div
-              aria-hidden="true"
-              className="fixed inset-x-0 bottom-0 top-16 z-40 bg-ink/40 backdrop-blur-[2px]"
-            />
-
-            <nav
-              aria-label="Menu"
-              className="fixed bottom-0 left-0 top-16 z-50 flex w-[86%] max-w-xs flex-col overflow-y-auto border-r border-line bg-white px-3 py-4 shadow-2xl"
-            >
-              <p className="px-3 pb-2 text-2xs font-bold uppercase tracking-[0.12em] text-subtle">
-                Browse
-              </p>
-              {LEFT_LINKS.map((link) => (
-                <Link key={link.label} href={link.href} className={`${linkClass} w-full`}>
-                  {link.label}
-                </Link>
-              ))}
-
-              <p className="mt-4 border-t border-line px-3 pb-2 pt-4 text-2xs font-bold uppercase tracking-[0.12em] text-subtle">
-                Your account
-              </p>
-              {RIGHT_LINKS.map((link) => (
-                <Link key={link.label} href={link.href} className={`${linkClass} w-full`}>
-                  {link.label}
-                </Link>
-              ))}
-              <Suspense fallback={<SignInFallback />}>
-                <AccountLink />
+            <div className="py-2">
+              <Suspense fallback={<SignIn drawer />}>
+                <Account drawer />
               </Suspense>
-
-              {/* The action lives at the bottom, where a thumb is. */}
-              <Link
-                href="/pricing"
-                className="mt-auto flex min-h-12 items-center justify-center rounded-lg bg-action px-4 font-display text-lg font-black tracking-[-0.02em] text-ink transition-colors hover:bg-action-dark hover:text-white"
-              >
-                List a property
+              <Link href="/saved" className={drawerClass}>
+                Saved homes
               </Link>
-            </nav>
-          </details>
+              {RIGHT_LINKS.map((link) => (
+                <Link key={link.label} href={link.href} className={drawerClass}>
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+
+            {/* The action lives at the bottom, where a thumb is. */}
+            <Link
+              href="/pricing"
+              className="mt-auto flex min-h-12 shrink-0 items-center justify-center rounded-lg bg-action px-4 font-display text-lg font-black tracking-[-0.02em] text-ink transition-colors hover:bg-action-dark hover:text-white"
+            >
+              List a property
+            </Link>
+          </MobileMenu>
         </div>
 
         <Link href="/" aria-label="Zubia home" className="flex items-center">
-          <ZubiaLogo markClassName="size-11" wordClassName="text-[23px]" />
+          <ZubiaLogo markClassName="size-10" wordClassName="text-[22px]" />
         </Link>
 
-        <div className="flex items-center justify-end gap-1">
+        <div className="flex items-center justify-end">
           <nav aria-label="Account" className="hidden items-center xl:flex">
+            <Link href="/saved" className={`${linkClass} whitespace-nowrap`}>
+              Saved
+            </Link>
             {RIGHT_LINKS.map((link) => (
-              <Link key={link.label} href={link.href} className={linkClass}>
+              <Link key={link.label} href={link.href} className={`${linkClass} whitespace-nowrap`}>
                 {link.label}
               </Link>
             ))}
-            <Suspense fallback={<SignInFallback />}>
-              <AccountLink />
+            <Suspense fallback={<SignIn />}>
+              <Account />
             </Suspense>
           </nav>
-          {/*
-            Amber, not blue. This is the only action in the header, and
-            the rule for the whole palette is that amber means "press
-            this". In blue it was the same colour as the three links
-            beside it and read as a fourth link.
-
-            Ink text, not white: white on this amber measures 3.46:1 and
-            fails.
-          */}
+          {/* Ink on amber, not white: white measures 3.46:1 and fails. */}
           <Link
             href="/pricing"
-            className="ml-2 flex min-h-11 items-center rounded-lg bg-action px-5 font-display text-lg font-black tracking-[-0.02em] text-ink transition-colors hover:bg-action-dark hover:text-white"
+            className="flex min-h-11 items-center rounded-lg bg-action px-4 font-display text-lg font-black tracking-[-0.02em] text-ink transition-colors hover:bg-action-dark hover:text-white xl:hidden"
           >
-            <span className="hidden sm:inline">List a property</span>
-            <span className="sm:hidden">List</span>
+            List
           </Link>
         </div>
       </div>

@@ -18,7 +18,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { entitlementsFor } from "@/lib/billing/entitlements";
 import { db, isDatabaseConfigured } from "@/lib/db";
 import { listings, users } from "@/lib/db/schema";
-import { formatPhone } from "@/lib/format";
+import { formatPhone, shownEmail } from "@/lib/format";
 import { isAdminRole, ROLE_LABELS } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "My account | Zubia" };
@@ -96,10 +96,10 @@ async function Dashboard() {
                 ) : (
                   <BadgeCheck className="size-4 text-primary" />
                 )}
-                {entitlements.planName ? "Your plan" : "No plan yet"}
+                Your plan
               </p>
               <p className="mt-1 font-display text-2xl font-extrabold text-ink">
-                {entitlements.planName ?? "Choose a plan to start listing"}
+                {entitlements.planName ?? "Free"}
               </p>
               {trialDaysLeft !== null && (
                 <p className="mt-1 text-sm font-semibold text-clay">
@@ -180,7 +180,7 @@ async function Dashboard() {
         <p className="font-display text-lg font-bold text-ink">
           {session.fullName || "No name yet"}
         </p>
-        <p className="text-sm text-subtle">{session.email}</p>
+        <p className="text-sm text-subtle">{shownEmail(session.email) ?? (profile?.phone ? formatPhone(profile.phone) : null)}</p>
         {profile?.phone && (
           <p className="text-sm text-subtle">{formatPhone(profile.phone)}</p>
         )}

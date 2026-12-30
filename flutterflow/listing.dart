@@ -25,8 +25,8 @@ import 'package:url_launcher/url_launcher.dart';
 //  WHERE THE WEB APP LIVES
 //
 //  The one line to change when you deploy. The same value has to be
-//  in all five widgets - search, listing, saved, profile and agents,
-//  because
+//  in all six widgets - search, listing, saved, profile, agents and
+//  my_listings, because
 //  FlutterFlow compiles each one on its own and they cannot share a
 //  constant.
 //
@@ -56,7 +56,7 @@ const String _apiBase = 'https://zubia-rentals.vercel.app';
 //  LIGHT AND DARK
 //
 //  Follows the phone unless somebody chose one in Profile. The choice
-//  is kept on the phone, which is how five widgets that cannot share
+//  is kept on the phone, which is how six widgets that cannot share
 //  code agree on it. Every colour below asks _dark, so none of them
 //  can be used in a const.
 // ═══════════════════════════════════════════════════════════════
@@ -111,8 +111,6 @@ Color get _clay =>
     _dark ? const Color(0xFFF0A080) : const Color(0xFFA8441F);
 Color get _clayPale =>
     _dark ? const Color(0xFF38241B) : const Color(0xFFFBF1EC);
-Color get _ember =>
-    _dark ? const Color(0xFFFF8A7A) : const Color(0xFFC0392B);
 
 /// White whatever the setting: words on green, marks on a photo.
 const Color _snow = Color(0xFFFFFFFF);
@@ -480,58 +478,6 @@ class _GlassPill extends StatelessWidget {
   }
 }
 
-/// A text field styled to match the tiles, with no Material underline
-/// or outline fighting the flat look.
-class _Field extends StatelessWidget {
-  const _Field({
-    required this.controller,
-    required this.hint,
-    this.validator,
-    this.keyboardType,
-    this.maxLines = 1,
-    this.capitalisation = TextCapitalization.none,
-  });
-
-  final TextEditingController controller;
-  final String hint;
-  final String? Function(String?)? validator;
-  final TextInputType? keyboardType;
-  final int maxLines;
-  final TextCapitalization capitalisation;
-
-  @override
-  Widget build(BuildContext context) => TextFormField(
-        controller: controller,
-        validator: validator,
-        keyboardType: keyboardType,
-        maxLines: maxLines,
-        textCapitalization: capitalisation,
-        cursorColor: _brand,
-        style: _txt(15, color: _ink),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: _txt(15, color: _light),
-          filled: true,
-          fillColor: _tile,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: _hairline),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: _hairline),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: _brand, width: 1.5),
-          ),
-          errorStyle: _txt(12, color: _ember),
-        ),
-      );
-}
-
 // ═══════════════════════════════════════════════════════════════
 //  THE WEB APP'S API
 // ═══════════════════════════════════════════════════════════════
@@ -577,24 +523,33 @@ Future<Map<String, dynamic>> _apiGet(String path) async {
   }
 }
 
-Future<Map<String, dynamic>> _apiPost(String path, Object body) async {
+/// Counts for whoever listed it: the page opening, WhatsApp, a call. Never
+/// waited for, and never a message if it fails.
+///
+/// Sent with the token when there is one, so an agent looking at their own
+/// listing is not counted. The id is this phone's, made up here, so ten
+/// people on one network are ten and one person opening it twice is one.
+Future<void> _countSeen(String id, String kind) async {
   try {
-    final res = await http
+    final prefs = await SharedPreferences.getInstance();
+    var device = prefs.getString('zubia.device');
+    if (device == null) {
+      final r = math.Random.secure();
+      device = List.generate(16, (_) => r.nextInt(16).toRadixString(16)).join();
+      await prefs.setString('zubia.device', device);
+    }
+    final token = await ZubiaProfile.token();
+    await http
         .post(
-          Uri.parse(_apiBase).resolve(path),
-          headers: const {
-            'Accept': 'application/json',
+          Uri.parse(_apiBase).resolve('/api/v1/listings/$id/seen'),
+          headers: {
             'Content-Type': 'application/json',
+            if (token != null) 'Authorization': 'Bearer $token',
           },
-          body: jsonEncode(body),
+          body: jsonEncode({'kind': kind, 'device': device}),
         )
         .timeout(const Duration(seconds: 20));
-    return _unwrap(res);
-  } on _ApiError {
-    rethrow;
-  } catch (_) {
-    throw _ApiError("Can't reach Zubia. Check your connection.");
-  }
+  } catch (_) {}
 }
 
 String _shortUgx(int amount) {
@@ -1850,9 +1805,9 @@ class _MapScreenState extends State<_MapScreen> {
 //  THE WIDGET
 // ═══════════════════════════════════════════════════════════════
 
-/// One listing in full, with the enquiry form.
+/// One listing in full. Call and WhatsApp, and no form to fill in.
 ///
-/// The enquiry button floats in a glass bar at the bottom rather than
+/// They float in a glass bar at the bottom rather than
 /// sitting at the end of the scroll. A call to action you have to
 /// reach is one most people never reach, and on this page getting
 /// someone in touch with the landlord is the whole point.
@@ -2042,6 +1997,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
         _listing = _Listing(<String, dynamic>{...data, ...listing});
         _loading = false;
       });
+      _countSeen(_id, 'view');
       WidgetsBinding.instance.addPostFrameCallback((_) => _checkMap());
     } on _ApiError catch (e) {
       if (!mounted) return;
@@ -3306,43 +3262,36 @@ class _ZubiaListingState extends State<ZubiaListing> {
       padding: const EdgeInsets.all(9),
       child: Row(
         children: [
-          if (phone.isNotEmpty) ...[
-            Semantics(
-              button: true,
-              label: 'Call',
-              child: _Pressable(
-                scale: 0.94,
-                onTap: () => _call(phone),
-                child: Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                      color: _white, shape: BoxShape.circle),
-                  child:
-                      Icon(Icons.call_rounded, size: 22, color: _brand),
+          if (phone.isEmpty)
+            Expanded(
+              child: SizedBox(
+                height: 52,
+                child: Center(
+                  child: Text('No phone number on this one yet',
+                      style: _txt(15, weight: FontWeight.w600, color: _mid)),
                 ),
+              ),
+            )
+          else ...[
+            Expanded(
+              child: _barButton(
+                label: 'Call',
+                icon: Icons.call_rounded,
+                filled: false,
+                onTap: () => _call(phone),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
-              flex: 2,
               child: _barButton(
                 label: 'WhatsApp',
-                filled: false,
+                icon: Icons.chat_rounded,
+                filled: true,
                 onTap: () => _whatsApp(
                     phone, 'Hello, is "${l.titleText}" still available?'),
               ),
             ),
-            const SizedBox(width: 8),
           ],
-          Expanded(
-            flex: 3,
-            child: _barButton(
-              label: l.isRent ? 'Request a viewing' : 'Ask about it',
-              filled: true,
-              onTap: () => _openEnquiry(l),
-            ),
-          ),
         ],
       ),
     );
@@ -3350,6 +3299,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
 
   Widget _barButton({
     required String label,
+    required IconData icon,
     required bool filled,
     required VoidCallback onTap,
   }) =>
@@ -3368,11 +3318,16 @@ class _ZubiaListingState extends State<ZubiaListing> {
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(label,
-                  maxLines: 1,
-                  style: _txt(15.5,
-                      weight: FontWeight.w700,
-                      color: filled ? _snow : _brand)),
+              child: Row(
+                children: [
+                  Icon(icon, size: 21, color: filled ? _snow : _brand),
+                  const SizedBox(width: 8),
+                  Text(label,
+                      style: _txt(16.5,
+                          weight: FontWeight.w700,
+                          color: filled ? _snow : _brand)),
+                ],
+              ),
             ),
           ),
         ),
@@ -3381,6 +3336,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
   /// tel: fills in the dialler; the person places the call.
   Future<void> _call(String raw) async {
     final n = _international(raw);
+    _countSeen(_id, 'call');
     if (await _launch(Uri.parse('tel:+$n'))) return;
     // A tablet, or an emulator. Hand the number over rather than fail
     // in silence.
@@ -3389,6 +3345,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
 
   Future<void> _whatsApp(String raw, String text) async {
     final n = _international(raw);
+    _countSeen(_id, 'whatsapp');
     if (await _launch(Uri.https('wa.me', '/$n', {'text': text}))) return;
     await _copyNumber(n);
   }
@@ -3405,17 +3362,6 @@ class _ZubiaListingState extends State<ZubiaListing> {
       ),
     );
   }
-
-  Future<void> _openEnquiry(_Listing l) => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => _EnquirySheet(
-          listing: l,
-          onWhatsApp: (text) => _whatsApp(l.sellerPhone!.trim(), text),
-        ),
-      );
 }
 
 /// "What mailo means", closed until somebody asks. First-time renters
@@ -3665,299 +3611,3 @@ class _PhotoViewerState extends State<_PhotoViewer> {
   }
 }
 
-/// The enquiry form.
-///
-/// Lands in the admin dashboard's inbox: the same inbox the website's
-/// contact form writes to.
-class _EnquirySheet extends StatefulWidget {
-  const _EnquirySheet({required this.listing, required this.onWhatsApp});
-
-  final _Listing listing;
-
-  /// Sends the same words on WhatsApp. Only called when the listing has
-  /// a number.
-  final void Function(String text) onWhatsApp;
-
-  @override
-  State<_EnquirySheet> createState() => _EnquirySheetState();
-}
-
-class _EnquirySheetState extends State<_EnquirySheet> {
-  final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _phone = TextEditingController();
-  late final _message = TextEditingController(text: _wording(null));
-
-  static const _whens = ['Today', 'Tomorrow', 'This weekend'];
-  String? _when;
-
-  String _wording(String? when) => when == null
-      ? 'Hello, is "${widget.listing.titleText}" still available?'
-      : 'Hello, I would like to see "${widget.listing.titleText}" '
-          '${when.toLowerCase()}. Is it still available?';
-
-  /// Rewrites the message, unless the person has written their own.
-  void _pick(String when) {
-    final untouched = _message.text == _wording(_when);
-    setState(() => _when = _when == when ? null : when);
-    if (untouched) _message.text = _wording(_when);
-  }
-
-  bool _sending = false;
-  String? _sendError;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _phone.dispose();
-    _message.dispose();
-    super.dispose();
-  }
-
-  String? _validateName(String? v) =>
-      (v == null || v.trim().isEmpty) ? 'Enter your name.' : null;
-
-  /// Ugandan numbers are 10 digits as people write them (0772 123 456),
-  /// 9 without the leading zero, 12 with the country code. Nine is the
-  /// shortest thing that could be real.
-  String? _validatePhone(String? v) =>
-      (v == null || v.replaceAll(RegExp(r'[^0-9]'), '').length < 9)
-          ? 'They need a number to call you back on.'
-          : null;
-
-  String? _validateMessage(String? v) =>
-      (v == null || v.trim().length < 5) ? 'Tell them a little more.' : null;
-
-  Future<void> _send() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    setState(() {
-      _sending = true;
-      _sendError = null;
-    });
-
-    // Captured before the await: this sheet is popped on success, so by
-    // the time the snack bar is shown its own context is gone.
-    final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
-
-    try {
-      await _apiPost('/api/v1/messages', {
-        'name': _name.text.trim(),
-        'phone': _phone.text.trim(),
-        'message': _message.text.trim(),
-        'listingId': widget.listing.id,
-      });
-      if (!mounted) return;
-      HapticFeedback.mediumImpact();
-      navigator.pop();
-      messenger.showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: _toast,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          content: Text('Sent. Keep your phone near for a call or WhatsApp.',
-              style: _txt(13.5, color: _snow)),
-        ),
-      );
-    } on _ApiError catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _sendError = e.message;
-        _sending = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    _ui = (mq.size.width / 390).clamp(0.86, 1.08);
-    _dark = _isDark(mq);
-
-    return Padding(
-      // Lifts the sheet above the keyboard, or the send button sits
-      // under it and cannot be reached.
-      padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
-      child: _Glass(
-        radius: const BorderRadius.vertical(top: Radius.circular(30)),
-        // Nearly solid. There is a form on it.
-        tint: _white.withOpacity(0.92),
-        blur: 28,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 36,
-                height: 4,
-                margin: const EdgeInsets.only(top: 10, bottom: 8),
-                decoration: BoxDecoration(
-                  color: _grab,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                          widget.listing.isRent
-                              ? 'Request a viewing'
-                              : 'Ask about this place',
-                          style: _title(24, weight: FontWeight.w800)),
-                      const SizedBox(height: 5),
-                      Text(
-                        '${widget.listing.priceLabel} · '
-                        '${widget.listing.area}, ${widget.listing.district}',
-                        style: _txt(14.5,
-                            weight: FontWeight.w600, color: _brand),
-                      ),
-                      const SizedBox(height: 18),
-                      Text('When suits you?',
-                          style: _txt(14,
-                              weight: FontWeight.w700, color: _ink)),
-                      const SizedBox(height: 9),
-                      Row(
-                        children: [
-                          for (final w in _whens) ...[
-                            if (w != _whens.first) const SizedBox(width: 8),
-                            Expanded(
-                              child: _Pressable(
-                                onTap: () => _pick(w),
-                                child: Container(
-                                  height: 44,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: _when == w ? _brandPale : _white,
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: _when == w ? _brand : _hairline,
-                                      width: _when == w ? 1.6 : 1.2,
-                                    ),
-                                  ),
-                                  child: FittedBox(
-                                    child: Text(w,
-                                        style: _txt(14,
-                                            weight: FontWeight.w600,
-                                            color: _when == w
-                                                ? _brand
-                                                : _inkSoft)),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      _Field(
-                        controller: _name,
-                        hint: 'Your name',
-                        capitalisation: TextCapitalization.words,
-                        validator: _validateName,
-                      ),
-                      const SizedBox(height: 10),
-                      _Field(
-                        controller: _phone,
-                        hint: 'Phone, e.g. 0772 123 456',
-                        keyboardType: TextInputType.phone,
-                        validator: _validatePhone,
-                      ),
-                      const SizedBox(height: 10),
-                      _Field(
-                        controller: _message,
-                        hint: 'Your message',
-                        maxLines: 3,
-                        validator: _validateMessage,
-                      ),
-                      if (_sendError != null) ...[
-                        const SizedBox(height: 12),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(Icons.error_outline_rounded,
-                                size: 16, color: _ember),
-                            const SizedBox(width: 7),
-                            Expanded(
-                              child: Text(_sendError!,
-                                  style: _txt(13.5,
-                                      color: _ember, height: 1.4)),
-                            ),
-                          ],
-                        ),
-                        // The enquiry is worth more than the form it was
-                        // typed into.
-                        if ((widget.listing.sellerPhone ?? '')
-                            .trim()
-                            .isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          _Pressable(
-                            scale: 0.98,
-                            onTap: () => widget.onWhatsApp(
-                                '${_message.text.trim()}\n${_name.text.trim()}'),
-                            child: Container(
-                              height: 50,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: _brandPale,
-                                borderRadius: BorderRadius.circular(26),
-                              ),
-                              child: Text('Send it on WhatsApp instead',
-                                  style: _txt(15,
-                                      weight: FontWeight.w700,
-                                      color: _brand)),
-                            ),
-                          ),
-                        ],
-                      ],
-                      const SizedBox(height: 20),
-                      _Pressable(
-                        scale: 0.98,
-                        onTap: _sending ? null : _send,
-                        child: Container(
-                          height: 52,
-                          width: double.infinity,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: _brandFill,
-                            borderRadius: BorderRadius.circular(26),
-                          ),
-                          child: _sending
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: _snow),
-                                )
-                              : Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.send_rounded,
-                                        size: 18, color: _snow),
-                                    const SizedBox(width: 8),
-                                    Text('Send request',
-                                        style: _txt(15,
-                                            weight: FontWeight.w700,
-                                            color: _snow)),
-                                  ],
-                                ),
-                        ),
-                      ),
-                      SizedBox(height: mq.padding.bottom + 4),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

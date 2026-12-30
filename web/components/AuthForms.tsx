@@ -115,7 +115,7 @@ function SignInForm() {
   const [state, action, pending] = useActionState(signInUser, null);
   return (
     <form onSubmit={submitWith(action)} className="space-y-3" noValidate>
-      <TextField id="email" label="Email" type="email" autoComplete="email" error={state?.errors?.email} />
+      <TextField id="email" label="Phone or email" type="text" autoComplete="username" error={state?.errors?.email} />
       <TextField id="password" label="Password" type="password" autoComplete="current-password" error={state?.errors?.password} />
       <Feedback state={state} />
       <SubmitButton pending={pending}>Sign in</SubmitButton>

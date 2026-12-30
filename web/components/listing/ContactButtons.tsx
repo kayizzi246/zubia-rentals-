@@ -1,6 +1,7 @@
 import { Phone } from "lucide-react";
 import { callLink, whatsappLink } from "@/lib/contact";
 import type { Listing } from "@/lib/types";
+import { ContactLink } from "./Seen";
 
 function WhatsAppIcon({ className = "size-5" }: { className?: string }) {
   return (
@@ -34,8 +35,7 @@ export function ContactButtons({ listing, compact = false }: { listing: Listing;
         */}
         {!compact && (
           <p className="mt-2 text-xs text-subtle">
-            No contact number on this listing yet. Use the enquiry form, or
-            try another listing from the same seller.
+            No phone number on this listing yet.
           </p>
         )}
       </div>
@@ -44,17 +44,19 @@ export function ContactButtons({ listing, compact = false }: { listing: Listing;
 
   return (
     <div className="flex w-full gap-2">
-      <a
+      <ContactLink
+        listingId={listing.id}
+        kind="whatsapp"
         href={whatsappLink(listing)!}
         target="_blank"
         rel="noopener noreferrer"
         className={`${base} bg-primary text-white hover:bg-primary-dark`}
       >
         <WhatsAppIcon /> WhatsApp
-      </a>
-      <a href={callLink(listing)!} className={`${base} border-2 border-primary text-primary hover:bg-primary/5`}>
+      </ContactLink>
+      <ContactLink listingId={listing.id} kind="call" href={callLink(listing)!} className={`${base} border-2 border-primary text-primary hover:bg-primary/5`}>
         <Phone className="size-5" /> Call
-      </a>
+      </ContactLink>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink, Home, FileSearch,
-  Inbox, LayoutDashboard, LogOut, Plus, Users } from "lucide-react";
+  Inbox, LayoutDashboard, LogOut, Plus, Star, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/admin/actions";
@@ -33,6 +33,7 @@ const NAV: { href: string; label: string; icon: typeof Home; needs: Permission }
   // belongs to rather than inside them.
   { href: "/admin/title-checks", label: "Title checks", icon: FileSearch, needs: "listings.manage" },
   { href: "/admin/messages", label: "Messages", icon: Inbox, needs: "messages.manage" },
+  { href: "/admin/reviews", label: "Agent reviews", icon: Star, needs: "messages.manage" },
   { href: "/admin/users", label: "Users & admins", icon: Users, needs: "users.view" },
 ];
 

@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { sessions, users } from "@/lib/db/schema";
@@ -68,7 +68,7 @@ export async function createSession(
 /**
  * Looks up the user behind a token, or null if it is unknown or expired.
  *
- * The expiry is checked in the query rather than in JavaScript, so an
+ * The expiry is checked in the query, by the database's clock, so an
  * expired row can never be treated as valid.
  */
 export async function getUserByToken(
@@ -87,7 +87,7 @@ export async function getUserByToken(
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(
-      and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())),
+      and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, sql`now()`)),
     )
     .limit(1);
 
@@ -98,7 +98,7 @@ export async function getUserByToken(
   // A failure here must not break the request.
   void db
     .update(sessions)
-    .set({ lastUsedAt: new Date() })
+    .set({ lastUsedAt: sql`now()` })
     .where(eq(sessions.id, row.sessionId))
     .catch(() => {});
 

@@ -130,7 +130,7 @@ export default async function AdminListingsPage({ searchParams }: PageProps<"/ad
                 </TableCell>
                 <TableCell>{TYPE_LABELS[listing.type]}</TableCell>
                 <TableCell className="font-display font-bold">{formatListingPrice(listing)}</TableCell>
-                <TableCell>{TENURE_LABELS[listing.tenure]}</TableCell>
+                <TableCell>{listing.tenure ? TENURE_LABELS[listing.tenure] : "–"}</TableCell>
                 <TableCell>
                   <StatusBadge status={listing.status} />
                 </TableCell>

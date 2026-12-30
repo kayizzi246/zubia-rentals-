@@ -11,15 +11,18 @@ import {
   bigint,
   jsonb,
   boolean,
+  date,
   doublePrecision,
   index,
   integer,
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import {
@@ -29,6 +32,7 @@ import {
   PAYMENT_STATUSES,
   PLAN_INTERVALS,
   PURCHASE_KINDS,
+  REVIEW_STATUSES,
   SUBSCRIPTION_STATUSES,
   USER_ROLES,
   VERIFICATION_STATUSES,
@@ -171,8 +175,10 @@ export const listings = pgTable(
     district: text("district").notNull(),
     bedrooms: integer("bedrooms"),
     bathrooms: integer("bathrooms"),
+    /** 0 on a rental nobody measured (004). Never 0 on anything else. */
     sizeDecimals: numeric("size_decimals").notNull(),
-    tenure: tenureEnum("tenure").notNull(),
+    /** Null only on a rental (004). */
+    tenure: tenureEnum("tenure"),
     titleChecked: boolean("title_checked").notNull().default(false),
     sellerType: sellerTypeEnum("seller_type").notNull(),
     featured: boolean("featured").notNull().default(false),
@@ -425,6 +431,52 @@ export const payments = pgTable(
       .defaultNow(),
   },
   (t) => [index("payments_user_idx").on(t.userId, t.createdAt)],
+);
+
+// Reviews of agents — mirrors db/migrations/003_agent_reviews.sql, which
+// also holds the 1-to-5 check and the two partial indexes.
+export const reviewStatusEnum = pgEnum("review_status", REVIEW_STATUSES);
+
+export const agentReviews = pgTable(
+  "agent_reviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** The seller name in lower case: see lib/data/agents.ts. */
+    agentKey: text("agent_key").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    rating: smallint("rating").notNull(),
+    body: text("body").notNull().default(""),
+    status: reviewStatusEnum("status").notNull().default("pending"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [unique().on(t.agentKey, t.userId)],
+);
+
+// Views and taps per day — mirrors db/migrations/004_agent_app.sql.
+export const listingStats = pgTable(
+  "listing_stats",
+  {
+    listingId: text("listing_id")
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    /** The date in Kampala, as "2027-01-31". */
+    day: date("day").notNull(),
+    views: integer("views").notNull().default(0),
+    whatsapp: integer("whatsapp").notNull().default(0),
+    calls: integer("calls").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.listingId, t.day] })],
 );
 
 export type AgentProfileRow = typeof agentProfiles.$inferSelect;

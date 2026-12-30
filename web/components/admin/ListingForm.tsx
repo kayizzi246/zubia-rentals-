@@ -224,7 +224,7 @@ export function ListingForm({ listing }: { listing?: AdminListing }) {
               {text("sizeDecimals", listing?.sizeDecimals, { inputMode: "decimal", required: true })}
             </Field>
             <Field name="tenure" error={err("tenure")} label="Tenure">
-              <Choice name="tenure" invalid={!!err("tenure")} options={TENURE_OPTIONS} defaultValue={listing?.tenure} />
+              <Choice name="tenure" invalid={!!err("tenure")} options={TENURE_OPTIONS} defaultValue={listing?.tenure ?? undefined} />
             </Field>
             <Field name="sellerType" error={err("sellerType")} label="Listed by">
               <Choice name="sellerType" invalid={!!err("sellerType")} options={SELLER_OPTIONS} defaultValue={listing?.sellerType} />

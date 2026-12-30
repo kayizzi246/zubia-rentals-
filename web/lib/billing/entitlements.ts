@@ -36,12 +36,18 @@ export interface Entitlements {
   endsAt: Date | null;
 }
 
-/** What someone with no live subscription gets: nothing. */
+/** Photos on a listing nobody has paid for, the trial included. */
+export const FREE_PHOTOS = 5;
+
+/**
+ * What someone with no live subscription gets: one listing, which is
+ * what the site has always offered ("your first one is free").
+ */
 export const NO_ENTITLEMENTS: Entitlements = {
   planId: null,
   planName: null,
-  listingQuota: 0,
-  photoQuota: 0,
+  listingQuota: 1,
+  photoQuota: FREE_PHOTOS,
   verifiedBadge: false,
   agentProfile: false,
   leadReports: false,
@@ -122,4 +128,10 @@ export function withinListingQuota(
 ): boolean {
   if (entitlements.listingQuota === null) return true; // unlimited
   return currentLiveListings < entitlements.listingQuota;
+}
+
+/** How many photos one listing may have. */
+export function photoLimit(entitlements: Entitlements): number {
+  if (entitlements.planId === null || entitlements.trialing) return FREE_PHOTOS;
+  return entitlements.photoQuota ?? 40;
 }

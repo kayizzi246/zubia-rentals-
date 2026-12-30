@@ -22,7 +22,7 @@ import { deletePhotos } from "@/lib/storage/r2";
 import { db } from "@/lib/db";
 import type { ListingStatus, UserRole } from "@/lib/db/enums";
 import { USER_ROLES } from "@/lib/db/enums";
-import { contactMessages, listings, payments, users } from "@/lib/db/schema";
+import { agentReviews, contactMessages, listings, payments, users } from "@/lib/db/schema";
 import { normalizeUgPhone } from "@/lib/format";
 import { assignableRoles, isAdminRole, ROLE_LABELS } from "@/lib/permissions";
 import type {
@@ -121,12 +121,13 @@ export async function setListingStatus(
   id: string,
   status: ListingStatus,
 ): Promise<ActionResult> {
-  await requirePermission("listings.manage");
+  const admin = await requirePermission("listings.manage");
   if (!STATUSES.includes(status)) return fail("Unknown status.");
 
   const done = await db
     .update(listings)
-    .set({ status })
+    // When and by whom, so the agent's news can say it went live.
+    .set({ status, reviewedAt: new Date(), reviewedBy: admin.id })
     .where(eq(listings.id, id))
     .returning({ id: listings.id });
   if (done.length === 0) return fail("That listing no longer exists.");
@@ -270,14 +271,15 @@ export async function saveListing(
 
   const errors: Record<string, string> = {};
   if (!TYPES.includes(type)) errors.type = "Choose a type.";
-  if (!TENURES.includes(tenure)) errors.tenure = "Choose a tenure.";
+  // A rental from the app has neither of these two: see migration 004.
+  if (type !== "rent" && !TENURES.includes(tenure)) errors.tenure = "Choose a tenure.";
   if (!SELLERS.includes(sellerType)) errors.sellerType = "Choose who is selling.";
   if (!STATUSES.includes(status)) errors.status = "Choose a status.";
   if (title.length < 3 || title.length > 140) errors.title = "Use 3 to 140 characters.";
   if (!area) errors.area = "Enter the area, e.g. Ntinda.";
   if (!district) errors.district = "Choose a district.";
   if (!price || price <= 0 || Number.isNaN(price)) errors.priceUGX = "Enter a price in UGX, e.g. 450000000.";
-  if (!size || size <= 0 || Number.isNaN(size)) errors.sizeDecimals = "Enter the plot size in decimals.";
+  if (Number.isNaN(size) || (type !== "rent" && !size) || Number(size) < 0) errors.sizeDecimals = "Enter the plot size in decimals.";
   if (sellerPhoneInput && !sellerPhone) errors.sellerPhone = "Use a Ugandan number, e.g. 0772 123 456.";
   for (const [key, value] of Object.entries({ bedrooms, bathrooms, lat, lng })) {
     if (Number.isNaN(value)) errors[key] = "Enter a number or leave it empty.";
@@ -310,8 +312,8 @@ export async function saveListing(
     bedrooms,
     bathrooms,
     // numeric columns take a string in Drizzle.
-    sizeDecimals: String(size),
-    tenure,
+    sizeDecimals: String(size ?? 0),
+    tenure: TENURES.includes(tenure) ? tenure : null,
     sellerType,
     status,
     titleChecked: formData.get("titleChecked") === "on",
@@ -547,6 +549,23 @@ export async function setMessageHandled(
 
   revalidatePath("/admin/messages");
   return { ok: true, message: handled ? "Marked as done." : "Marked as open." };
+}
+
+export async function setReviewStatus(
+  id: string,
+  status: "approved" | "rejected",
+): Promise<ActionResult> {
+  const admin = await requirePermission("messages.manage");
+  if (status !== "approved" && status !== "rejected") return fail("Unknown status.");
+  const done = await db
+    .update(agentReviews)
+    .set({ status, reviewedAt: new Date(), reviewedBy: admin.id, updatedAt: new Date() })
+    .where(eq(agentReviews.id, id))
+    .returning({ id: agentReviews.id });
+  if (done.length === 0) return fail("That review no longer exists.");
+
+  revalidatePath("/admin/reviews");
+  return { ok: true, message: status === "approved" ? "The review is live." : "The review is hidden." };
 }
 
 export async function deleteMessage(id: string): Promise<ActionResult> {

@@ -72,7 +72,7 @@ export default async function TitleChecksPage() {
                           Waiting
                         </Badge>
                         <Badge variant="outline">
-                          {TENURE_LABELS[o.tenure] ?? o.tenure}
+                          {o.tenure ? (TENURE_LABELS[o.tenure] ?? o.tenure) : "–"}
                         </Badge>
                         <span className="text-xs text-subtle">
                           UGX {o.amountUgx.toLocaleString("en-UG")} paid

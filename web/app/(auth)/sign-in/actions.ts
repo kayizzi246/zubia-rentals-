@@ -1,23 +1,14 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import {
-  checkPasswordStrength,
-  hashPassword,
-  verifyPassword,
-} from "@/lib/auth/password";
+import { checkSignIn, createAccount } from "@/lib/auth/account";
 import {
   createSession,
   setSessionCookie,
   signOutCurrent,
 } from "@/lib/auth/session";
-import { db, isDatabaseConfigured } from "@/lib/db";
-import { agentProfiles, plans, subscriptions, users } from "@/lib/db/schema";
-
-/** What a new agent is put on so they can list from day one. */
-const TRIAL_PLAN_ID = "agent_pro_monthly";
+import { isDatabaseConfigured } from "@/lib/db";
 import { normalizeUgPhone } from "@/lib/format";
 import { isGoogleConfigured, isSmsConfigured } from "@/lib/auth/providers";
 
@@ -58,23 +49,14 @@ export async function signInUser(
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   if (!email || !password) {
-    return { ok: false, message: "Enter your email and password." };
+    return { ok: false, message: "Enter your phone or email, and your password." };
   }
 
-  const rows = await db
-    .select({ id: users.id, passwordHash: users.passwordHash })
-    .from(users)
-    .where(sql`lower(${users.email}) = lower(${email})`)
-    .limit(1);
-
-  const user = rows[0];
-  // Verified even when no account matched, so a wrong email and a wrong
-  // password take the same time and cannot be told apart.
-  const ok = await verifyPassword(password, user?.passwordHash ?? null);
-  if (!user || !ok) {
+  const user = await checkSignIn(email, password);
+  if (!user) {
     return {
       ok: false,
-      message: "That email and password don't match an account.",
+      message: "Those details don't match an account.",
     };
   }
 
@@ -90,133 +72,27 @@ export async function signUpUser(
 ): Promise<AuthResult> {
   if (!isDatabaseConfigured()) return NOT_CONNECTED;
 
-  const fullName = String(formData.get("fullName") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const phoneInput = String(formData.get("phone") ?? "").trim();
-  const password = String(formData.get("password") ?? "");
   /*
     Which kind of account. Anything that is not exactly "agent" is a
     normal user — an allow-list, not a deny-list, so a stray value in
     the form can never mint an agent.
   */
   const wantsAgent = String(formData.get("accountType") ?? "") === "agent";
-  const agencyName = String(formData.get("agencyName") ?? "").trim();
 
-  const errors: Record<string, string> = {};
-  if (!fullName) errors.fullName = "Enter your name.";
-  if (fullName.length > 120) errors.fullName = "That name is too long.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Enter a valid email.";
-  const phone = phoneInput ? normalizeUgPhone(phoneInput) : null;
-  if (phoneInput && !phone) errors.phone = "Use a Ugandan number, e.g. 0772 123 456.";
-  const weak = checkPasswordStrength(password);
-  if (weak) errors.password = weak;
-  // An agent's display name is what buyers see on every listing, so it
-  // is required of agents and meaningless for everyone else.
-  const displayName = agencyName || fullName;
-  if (wantsAgent && displayName.length < 2) {
-    errors.agencyName = "Enter the name buyers will see.";
-  }
-  if (agencyName.length > 120) errors.agencyName = "That name is too long.";
-  if (Object.keys(errors).length > 0) {
-    return { ok: false, message: "Please fix the highlighted fields.", errors };
-  }
+  const account = await createAccount(
+    {
+      fullName: String(formData.get("fullName") ?? ""),
+      email: String(formData.get("email") ?? ""),
+      phone: String(formData.get("phone") ?? ""),
+      password: String(formData.get("password") ?? ""),
+      agent: wantsAgent,
+      agencyName: String(formData.get("agencyName") ?? ""),
+    },
+    "email",
+  );
+  if (!account.ok) return account;
 
-  const existing = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(sql`lower(${users.email}) = ${email}`)
-    .limit(1);
-  if (existing.length > 0) {
-    return {
-      ok: false,
-      message: "That email already has an account. Sign in instead.",
-      errors: { email: "This email is already registered." },
-    };
-  }
-
-  let userId: string;
-  try {
-    /*
-      One transaction. An agent account without its profile row is a
-      broken account: it has the role but nothing to show on a listing,
-      and nothing in the UI would ever offer to create the missing half.
-      Either both land or neither does.
-    */
-    userId = await db.transaction(async (tx) => {
-      const [created] = await tx
-        .insert(users)
-        .values({
-          email,
-          fullName,
-          phone,
-          passwordHash: await hashPassword(password),
-          role: wantsAgent ? "agent" : "user",
-        })
-        .returning({ id: users.id });
-
-      if (wantsAgent) {
-        /*
-          Start the trial here, in the same transaction.
-
-          Without it a new agent lands on My listings with a quota of
-          zero and the message "choose a plan to start listing" — and
-          the only way to choose one is a payment gateway that may not
-          be configured yet. The account works, the form works, and
-          nothing can be posted. That is the whole funnel blocked at
-          the first step.
-
-          /pricing has advertised "first 14 days free" all along and
-          nothing implemented it. plans.trial_days is read rather than
-          hardcoded, so changing the offer is a database update, not a
-          deploy.
-        */
-        const [trialPlan] = await tx
-          .select({ id: plans.id, trialDays: plans.trialDays })
-          .from(plans)
-          .where(and(eq(plans.id, TRIAL_PLAN_ID), eq(plans.active, true)))
-          .limit(1);
-
-        if (trialPlan && trialPlan.trialDays > 0) {
-          const endsAt = new Date(
-            Date.now() + trialPlan.trialDays * 24 * 60 * 60 * 1000,
-          );
-          await tx.insert(subscriptions).values({
-            userId: created.id,
-            planId: trialPlan.id,
-            // 'trialing', not 'active': the UI can say so, and nobody
-            // reading the subscriber list mistakes a trial for revenue.
-            status: "trialing",
-            endsAt,
-            trialEndsAt: endsAt,
-          });
-        }
-
-        await tx.insert(agentProfiles).values({
-          userId: created.id,
-          displayName,
-          // Published contact defaults to what they signed up with;
-          // they can change it without changing their login.
-          publicPhone: phone,
-          publicEmail: email,
-          // Unverified until Zubia checks them. The badge is a claim
-          // Zubia makes, never one an account makes about itself.
-          verification: "unverified",
-        });
-      }
-
-      return created.id;
-    });
-  } catch {
-    // Two people signing up with the same email at the same moment: the
-    // unique index catches what the check above raced past.
-    return {
-      ok: false,
-      message: "That email already has an account. Sign in instead.",
-      errors: { email: "This email is already registered." },
-    };
-  }
-
-  const { token, expiresAt } = await createSession(userId, await requestMeta());
+  const { token, expiresAt } = await createSession(account.userId, await requestMeta());
   await setSessionCookie(token, expiresAt);
 
   /*

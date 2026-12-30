@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Plus } from "lucide-react";
 import { ListingExtras } from "@/components/account/ListingExtras";
 import { WithdrawButton } from "@/components/account/WithdrawButton";
@@ -9,7 +9,8 @@ import { canAgent } from "@/lib/auth/agent";
 import { getSessionUser } from "@/lib/auth/session";
 import { entitlementsFor } from "@/lib/billing/entitlements";
 import { db, isDatabaseConfigured } from "@/lib/db";
-import { listings, payments } from "@/lib/db/schema";
+import { payments } from "@/lib/db/schema";
+import { myListings, stateOf } from "@/lib/data/my-listings";
 import { formatListingPrice } from "@/lib/format";
 
 export const metadata: Metadata = { title: "My listings | Zubia" };
@@ -32,6 +33,11 @@ const STATUS_COPY: Record<string, { label: string; tone: string; note: string }>
     label: "Not accepted",
     tone: "bg-destructive/10 text-destructive",
     note: "",
+  },
+  ended: {
+    label: "Ended",
+    tone: "bg-surface text-subtle",
+    note: "Its time on the site ran out. Put it back from the app.",
   },
   archived: {
     label: "Withdrawn",
@@ -76,12 +82,11 @@ export default async function MyListingsPage({
   const entitlements = await entitlementsFor(user.id);
 
   const rows = isDatabaseConfigured()
-    ? await db
-        .select()
-        .from(listings)
-        .where(eq(listings.ownerId, user.id))
-        .orderBy(desc(listings.createdAt))
-        .limit(200)
+    ? (await myListings(user.id)).map(({ row, numbers }) => ({
+        ...row,
+        numbers,
+        state: stateOf(row),
+      }))
     : [];
 
   /*
@@ -106,9 +111,7 @@ export default async function MyListingsPage({
       : [],
   );
 
-  const live = rows.filter((r) =>
-    (["pending", "approved"] as string[]).includes(r.status),
-  ).length;
+  const live = rows.filter((r) => r.state === "live" || r.state === "checking").length;
   const quota = entitlements.listingQuota;
   const trialDaysLeft =
     entitlements.trialing && entitlements.endsAt
@@ -202,7 +205,7 @@ export default async function MyListingsPage({
       ) : (
         <ul className="mt-6 space-y-3">
           {rows.map((l) => {
-            const s = STATUS_COPY[l.status] ?? STATUS_COPY.pending;
+            const s = STATUS_COPY[l.state === "ended" ? "ended" : l.status] ?? STATUS_COPY.pending;
             return (
               <li
                 key={l.id}
@@ -237,8 +240,15 @@ export default async function MyListingsPage({
                   <p className="mt-1.5 text-xs text-subtle">{s.note}</p>
                 )}
 
+                {l.numbers.views > 0 && (
+                  <p className="mt-2 text-sm font-semibold text-ink">
+                    {l.numbers.views} {l.numbers.views === 1 ? "view" : "views"} · {l.numbers.whatsapp}{" "}
+                    WhatsApp · {l.numbers.calls} {l.numbers.calls === 1 ? "call" : "calls"}
+                  </p>
+                )}
+
                 <div className="mt-3 flex flex-wrap items-center gap-3">
-                  {l.status === "approved" && (
+                  {l.state === "live" && (
                     <Link
                       href={`/listing/${l.id}`}
                       className="text-sm font-semibold text-primary hover:underline"
@@ -252,7 +262,7 @@ export default async function MyListingsPage({
                 {/* Paid extras only make sense on a listing buyers can
                     actually see — boosting something in review puts it
                     at the top of nothing. */}
-                {l.status === "approved" && (
+                {l.state === "live" && (
                   <ListingExtras
                     listingId={l.id}
                     boostedUntil={l.boostedUntil}

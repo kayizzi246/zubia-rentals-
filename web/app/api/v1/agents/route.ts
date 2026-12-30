@@ -27,6 +27,8 @@ export async function GET() {
       maxPriceUGX: a.maxPrice,
       logoUrl: a.logoUrl,
       verified: a.verified,
+      rating: a.rating,
+      reviewCount: a.reviewCount,
       photos: a.shown.map((s) => s.photo),
     })),
     total: agents.length,

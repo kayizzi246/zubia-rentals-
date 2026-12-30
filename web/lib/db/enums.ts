@@ -17,6 +17,10 @@ export const USER_ROLES = [
 ] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
+/** Reviews of agents (db/migrations/003_agent_reviews.sql). */
+export const REVIEW_STATUSES = ["pending", "approved", "rejected"] as const;
+export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
+
 export const LISTING_STATUSES = [
   "pending",
   "approved",

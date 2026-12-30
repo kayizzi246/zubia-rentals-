@@ -1,6 +1,7 @@
 import "server-only";
+import { avg, count, eq } from "drizzle-orm";
 import { db, isDatabaseConfigured } from "@/lib/db";
-import { agentProfiles } from "@/lib/db/schema";
+import { agentProfiles, agentReviews } from "@/lib/db/schema";
 import { getPublicListings } from "@/lib/data/listings";
 import type { Listing, SellerType } from "@/lib/types";
 
@@ -14,9 +15,9 @@ import type { Listing, SellerType } from "@/lib/types";
   today, and the profile join means a real agent account brings its logo
   and its verified mark the moment it has them.
 
-  It holds only what the listings prove: how much is live, where, and in
-  what price range. No ratings and no sales figures, because Zubia
-  records neither, and both are things people choose an agent on.
+  It holds what the listings prove - how much is live, where, and in what
+  price range - and what people who dealt with them said (reviews.ts).
+  No sales figures, because Zubia does not record sales.
 */
 
 export const TYPE_LABELS: Record<SellerType, string> = {
@@ -44,6 +45,9 @@ export interface Agent {
   maxPrice: number;
   logoUrl: string | null;
   verified: boolean;
+  /** Out of 5, to one decimal. Null until somebody has reviewed them. */
+  rating: number | null;
+  reviewCount: number;
   /** Listings whose photos stand for their work, first one first. */
   shown: { id: string; title: string; photo: string }[];
 }
@@ -76,9 +80,39 @@ async function loadProfiles(): Promise<Profiles> {
   );
 }
 
+type Ratings = Map<string, { rating: number; reviewCount: number }>;
+
+/** Every agent's score in one query. Approved reviews only. */
+async function loadRatings(): Promise<Ratings> {
+  if (!isDatabaseConfigured()) return new Map();
+  try {
+    const rows = await db
+      .select({
+        key: agentReviews.agentKey,
+        rating: avg(agentReviews.rating),
+        reviewCount: count(),
+      })
+      .from(agentReviews)
+      .where(eq(agentReviews.status, "approved"))
+      .groupBy(agentReviews.agentKey);
+    return new Map(
+      rows.map((r) => [
+        r.key,
+        { rating: Math.round(Number(r.rating) * 10) / 10, reviewCount: r.reviewCount },
+      ]),
+    );
+  } catch (error) {
+    // 42P01: migration 003 has not been run. The directory still works.
+    const code = (error as { cause?: { code?: string } }).cause?.code;
+    if (code !== "42P01") throw error;
+    console.error("agent_reviews is missing. Run db/migrations/003_agent_reviews.sql.");
+    return new Map();
+  }
+}
+
 export async function getAgents(): Promise<Agent[]> {
   const listings = await getPublicListings();
-  const profiles = await loadProfiles();
+  const [profiles, ratings] = await Promise.all([loadProfiles(), loadRatings()]);
   const byKey = new Map<string, Agent>();
 
   for (const l of listings) {
@@ -99,6 +133,8 @@ export async function getAgents(): Promise<Agent[]> {
         maxPrice: l.priceUGX,
         logoUrl: profile?.logoUrl ?? null,
         verified: profile?.verified ?? false,
+        rating: ratings.get(key)?.rating ?? null,
+        reviewCount: ratings.get(key)?.reviewCount ?? 0,
         shown: [],
       };
       byKey.set(key, agent);

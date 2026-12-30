@@ -20,7 +20,8 @@ docker compose down -v      # stop and DELETE all data
 
 To re-apply the migrations from scratch, `docker compose down -v` and start
 again. If you use your own Postgres instead, point `DATABASE_URL` at it and
-run `db/migrations/001_schema.sql` by hand.
+run every file in `db/migrations/` by hand, in order. A database made
+before a migration was added needs the new file run on it once.
 
 ## Then
 
@@ -77,6 +78,8 @@ Three things that used to be database triggers now live in the app:
 | `users` | Accounts and roles. Email is unique case-insensitively, via a unique index on `lower(email)`. `password_hash` is null while an invite is outstanding, and a null hash can never match, so such an account cannot sign in. |
 | `sessions` | One row per signed-in device. Stores a SHA-256 **hash** of the token, never the token, so a database dump cannot be replayed as a login. The same row serves the website (httpOnly cookie) and the Flutter app (Bearer token), so sign-out and revocation work in one place. |
 | `listings` | Homes and land. `id` is `text`, not `uuid`, so readable ids like `zb-001` work alongside generated ones. |
+| `agent_reviews` | Star ratings and reviews of agents, one per person per agent. Shown only once an admin approves them at `/admin/reviews`. |
+| `listing_stats` | Views, WhatsApp taps and calls per listing per day. Nothing about who looked. |
 | `contact_messages` | Enquiries and reports from the website and the app. |
 
 ## The rental columns

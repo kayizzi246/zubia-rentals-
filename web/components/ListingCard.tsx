@@ -332,7 +332,7 @@ export function ListingCard({
             <ListedAge listing={listing} />
           </span>
           {/* Tenure matters to a buyer, not to someone renting a room. */}
-          {!isRent && <TenureBadge tenure={listing.tenure} />}
+          {!isRent && listing.tenure && <TenureBadge tenure={listing.tenure} />}
         </div>
       </div>
     </article>

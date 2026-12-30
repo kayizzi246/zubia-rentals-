@@ -45,8 +45,8 @@ async function main() {
 
   // 3. Entitlement with no subscription.
   let ent = await entitlementsFor(userId);
-  check("no subscription => quota 0", ent.listingQuota === 0, `plan=${ent.planName}`);
-  check("no subscription => cannot list", !withinListingQuota(ent, 0));
+  check("no subscription => one free listing", ent.listingQuota === 1, `plan=${ent.planName}`);
+  check("no subscription => not a second one", withinListingQuota(ent, 0) && !withinListingQuota(ent, 1));
 
   // 4. Give them the owner plan (quota 1) and re-check.
   await db.insert(subscriptions).values({
@@ -91,7 +91,7 @@ async function main() {
     endsAt: new Date(Date.now() - 864e5),
   }).where(eq(subscriptions.userId, userId));
   ent = await entitlementsFor(userId);
-  check("lapsed subscription entitles nothing", ent.planId === null && ent.listingQuota === 0);
+  check("lapsed subscription falls back to free", ent.planId === null && ent.listingQuota === 1);
 
   // Tidy up.
   await db.delete(listings).where(eq(listings.ownerId, userId));

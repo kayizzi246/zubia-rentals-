@@ -19,8 +19,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 //  WHERE THE WEB APP LIVES
 //
 //  The one line to change when you deploy. The same value has to be
-//  in all five widgets - search, listing, saved, profile and agents,
-//  because
+//  in all six widgets - search, listing, saved, profile, agents and
+//  my_listings, because
 //  FlutterFlow compiles each one on its own and they cannot share a
 //  constant.
 //
@@ -40,7 +40,7 @@ const String _apiBase = 'https://zubia-rentals.vercel.app';
 //  LIGHT AND DARK
 //
 //  Follows the phone unless somebody chose one in Profile. The choice
-//  is kept on the phone, which is how five widgets that cannot share
+//  is kept on the phone, which is how six widgets that cannot share
 //  code agree on it. Every colour below asks _dark, so none of them
 //  can be used in a const.
 // ═══════════════════════════════════════════════════════════════
@@ -67,7 +67,7 @@ SystemUiOverlayStyle get _bars =>
     _dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
 
 // ═══════════════════════════════════════════════════════════════
-//  TOKENS — identical in all five widgets.
+//  TOKENS — identical in all six widgets.
 // ═══════════════════════════════════════════════════════════════
 Color get _white =>
     _dark ? const Color(0xFF1A211D) : const Color(0xFFFFFFFF);
@@ -253,12 +253,14 @@ class _PressRowState extends State<_PressRow> {
 /// A text field styled to match the tiles.
 class _Field extends StatelessWidget {
   const _Field({
+    super.key,
     required this.controller,
     required this.hint,
     this.validator,
     this.keyboardType,
     this.obscure = false,
     this.autofill,
+    this.suffix,
   });
 
   final TextEditingController controller;
@@ -267,6 +269,7 @@ class _Field extends StatelessWidget {
   final TextInputType? keyboardType;
   final bool obscure;
   final List<String>? autofill;
+  final Widget? suffix;
 
   @override
   Widget build(BuildContext context) => TextFormField(
@@ -280,6 +283,7 @@ class _Field extends StatelessWidget {
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: _txt(15, color: _light),
+          suffixIcon: suffix,
           filled: true,
           fillColor: _tile,
           contentPadding:
@@ -579,6 +583,15 @@ class _SavedStore extends ChangeNotifier {
 class ZubiaProfile extends StatefulWidget {
   const ZubiaProfile({super.key, this.width, this.height});
 
+  /// The session token, or null when signed out. A static on this class
+  /// so the Agents page can send a review as the person signed in,
+  /// without a second copy of the secure storage.
+  static Future<String?> token() => _readToken();
+
+  /// 'join' or 'signin' opens Profile with that form showing. My listings
+  /// sets it just before it sends somebody here.
+  static String? startWith;
+
   /// FlutterFlow fills these in from the canvas when "Width and Height"
   /// is switched on. They are not something to wire up, but the
   /// constructor has to accept them or saving fails with:
@@ -595,12 +608,19 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _name = TextEditingController();
 
   /// Null when signed out.
   Map<String, dynamic>? _user;
 
   bool _busy = false;
-  bool _showForm = false;
+
+  /// Which form is open: 'join', 'signin', or neither.
+  String? _form = ZubiaProfile.startWith;
+
+  /// They were sent here from My listings, so that is where they go next.
+  final bool _goOn = ZubiaProfile.startWith != null;
+  bool _hide = true;
   String? _error;
 
   bool get _signedIn => _user != null;
@@ -608,11 +628,13 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
   String get _displayName =>
       (_user?['fullName'] as String?) ?? (_user?['email'] as String?) ?? '';
 
+  /// An account made in the app has a phone number and no email.
   String get _userEmail => (_user?['email'] as String?) ?? '';
 
   @override
   void initState() {
     super.initState();
+    ZubiaProfile.startWith = null;
     ZubiaSearch.loadGeist();
     _loadLook().then((changed) {
       if (changed && mounted) setState(() {});
@@ -626,6 +648,7 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
     _scroll.dispose();
     _email.dispose();
     _password.dispose();
+    _name.dispose();
     super.dispose();
   }
 
@@ -643,7 +666,7 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
     }
   }
 
-  Future<void> _signIn() async {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -652,10 +675,17 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
     });
 
     try {
-      final data = await _apiPost('/api/v1/auth/login', {
-        'email': _email.text.trim(),
-        'password': _password.text,
-      });
+      final join = _form == 'join';
+      final data = join
+          ? await _apiPost('/api/v1/auth/register', {
+              'name': _name.text.trim(),
+              'phone': _email.text.trim(),
+              'password': _password.text,
+            })
+          : await _apiPost('/api/v1/auth/login', {
+              'email': _email.text.trim(),
+              'password': _password.text,
+            });
       await _writeToken(data['token'] as String?);
       if (!mounted) return;
       HapticFeedback.mediumImpact();
@@ -663,7 +693,9 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
         _user = data['user'] as Map<String, dynamic>?;
         _password.clear();
         _busy = false;
+        _form = null;
       });
+      if (join || _goOn) ZubiaMyListings.open(context);
     } on _ApiError catch (e) {
       if (!mounted) return;
       setState(() {
@@ -727,8 +759,12 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
                       if (_signedIn) _accountCard() else _guestCard(),
                       _groupTitle('Property'),
                       _group([
-                        _web(Icons.add_home_outlined, 'List a property',
-                            'Your first listing is free', '/pricing'),
+                        _row(
+                          icon: Icons.add_home_outlined,
+                          title: 'List a property',
+                          sub: 'Your first listing is free',
+                          onTap: _list,
+                        ),
                         _row(
                           icon: Icons.real_estate_agent_outlined,
                           title: 'Find an agent',
@@ -936,19 +972,16 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
           children: [
             Text('Your listings', style: _title(20, weight: FontWeight.w800)),
             const SizedBox(height: 6),
-            Text('Add, edit and boost them on the Zubia website.',
+            Text('See who is looking. Change the price or photos.',
                 style: _txt(14.5, color: _mid, height: 1.45)),
             const SizedBox(height: 16),
-            _button('Manage my listings', true,
-                () => _openWeb('/account/listings')),
+            _button('My listings', true, () => ZubiaMyListings.open(context)),
           ],
         ),
       );
 
   /// Signed out. Who an account is for comes first and the form second,
   /// because most people here are looking for a home and need neither.
-  /// Creating one happens on the website: the app could sign you in but
-  /// had nowhere to send somebody without an account.
   Widget _guestCard() => _panel(
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -956,27 +989,27 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
             Text('Agent or owner?', style: _title(20, weight: FontWeight.w800)),
             const SizedBox(height: 6),
             Text(
-              'Sign in to manage your listings. Looking for a place? You '
-              'do not need an account.',
+              _form == 'join'
+                  ? 'Free. List a place and get calls and WhatsApp messages.'
+                  : 'Looking for a place? You do not need an account.',
               style: _txt(14.5, color: _mid, height: 1.45),
             ),
             const SizedBox(height: 16),
-            if (!_showForm)
+            if (_form == null)
               Row(
                 children: [
                   Expanded(
-                    child: _button('Sign in', true,
-                        () => setState(() => _showForm = true)),
+                    child: _button(
+                        'Create account', true, () => _show('join')),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: _button('Create account', false,
-                        () => _openWeb('/sign-in')),
+                    child: _button('Sign in', false, () => _show('signin')),
                   ),
                 ],
               )
             else
-              _form(),
+              _fields(),
           ],
         ),
       );
@@ -1012,29 +1045,89 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
         ),
       );
 
-  Widget _form() => AutofillGroup(
+  void _show(String form) => setState(() {
+        _form = form;
+        _error = null;
+      });
+
+  /// Straight to the page when signed in, or to the form that gets there.
+  void _list() {
+    if (_signedIn) {
+      ZubiaMyListings.open(context);
+      return;
+    }
+    _show('join');
+    _scroll.animateTo(0,
+        duration: const Duration(milliseconds: 320), curve: _ease);
+  }
+
+  static bool _isPhone(String v) =>
+      RegExp(r'^(256|0)?[37]\d{8}$')
+          .hasMatch(v.replaceAll(RegExp(r'[^0-9]'), ''));
+
+  Widget _fields() {
+    final join = _form == 'join';
+    return AutofillGroup(
         child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (join) ...[
+                _Field(
+                  key: const ValueKey('name'),
+                  controller: _name,
+                  hint: 'Your name or agency',
+                  autofill: const [AutofillHints.name],
+                  validator: (v) => (v == null || v.trim().length < 2)
+                      ? 'Enter your name.'
+                      : null,
+                ),
+                const SizedBox(height: 10),
+              ],
               _Field(
+                key: ValueKey(join ? 'phone' : 'login'),
                 controller: _email,
-                hint: 'Email',
-                keyboardType: TextInputType.emailAddress,
-                autofill: const [AutofillHints.email],
-                validator: (v) => (v == null || !v.contains('@'))
-                    ? 'Check that email address.'
-                    : null,
+                hint: join ? 'WhatsApp number' : 'Phone or email',
+                keyboardType:
+                    join ? TextInputType.phone : TextInputType.emailAddress,
+                autofill: join
+                    ? const [AutofillHints.telephoneNumber]
+                    : const [AutofillHints.username],
+                validator: (v) =>
+                    _isPhone(v ?? '') || (!join && (v ?? '').contains('@'))
+                        ? null
+                        : join
+                            ? 'Use a number like 0772 123 456.'
+                            : 'Check that number or email.',
               ),
               const SizedBox(height: 10),
               _Field(
+                key: ValueKey(join ? 'new' : 'password'),
                 controller: _password,
-                hint: 'Password',
-                obscure: true,
-                autofill: const [AutofillHints.password],
-                validator: (v) =>
-                    (v == null || v.isEmpty) ? 'Enter your password.' : null,
+                hint: join ? 'Password, 10 or more letters' : 'Password',
+                obscure: _hide,
+                suffix: Semantics(
+                  button: true,
+                  label: _hide ? 'Show password' : 'Hide password',
+                  child: IconButton(
+                    onPressed: () => setState(() => _hide = !_hide),
+                    icon: Icon(
+                        _hide
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        size: 21,
+                        color: _mid),
+                  ),
+                ),
+                autofill: join
+                    ? const [AutofillHints.newPassword]
+                    : const [AutofillHints.password],
+                validator: (v) => (v == null || v.isEmpty)
+                    ? 'Enter your password.'
+                    : join && v.length < 10
+                        ? 'Use 10 or more letters or numbers.'
+                        : null,
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
@@ -1052,14 +1145,17 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
                 ),
               ],
               const SizedBox(height: 14),
-              _button('Sign in', true, _busy ? null : _signIn, busy: _busy),
+              _button(join ? 'Create account' : 'Sign in', true,
+                  _busy ? null : _submit,
+                  busy: _busy),
               const SizedBox(height: 8),
-              _button(
-                  'Create account', false, () => _openWeb('/sign-in')),
+              _button(join ? 'I have an account' : 'Create account', false,
+                  () => _show(join ? 'signin' : 'join')),
             ],
           ),
         ),
       );
+  }
 
   // --- Appearance --------------------------------------------------------
 

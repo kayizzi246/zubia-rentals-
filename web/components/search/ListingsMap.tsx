@@ -250,7 +250,7 @@ export default function ListingsMap({ listings, selectedId, hoveredId, onSelect 
               {[
                 selected.bedrooms !== null && `${selected.bedrooms} bd`,
                 selected.bathrooms !== null && `${selected.bathrooms} ba`,
-                formatSize(selected.sizeDecimals),
+                selected.sizeDecimals > 0 && formatSize(selected.sizeDecimals),
               ]
                 .filter(Boolean)
                 .join(" · ")}

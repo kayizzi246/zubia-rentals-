@@ -45,7 +45,7 @@ const PLANS = [
     topic: "plans",
     features: [
       "One live listing, free",
-      "Up to 8 photos",
+      "Up to 5 photos",
       "WhatsApp and call buttons",
       "Renew or relist any time",
     ],
@@ -205,7 +205,7 @@ export default function PricingPage() {
         ))}
       </section>
 
-      <section className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-8 pt-16 md:pt-20">
+      <section id="extras" className="mx-auto max-w-[1500px] scroll-mt-16 px-4 sm:px-6 lg:px-8 pt-16 md:pt-20">
         <h2 className="font-display text-2xl font-black text-ink md:text-3xl">
           Pay only when you need it.
         </h2>

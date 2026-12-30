@@ -143,3 +143,11 @@ export function isStaleListing(listing: Listing): boolean {
   if (Number.isNaN(then.getTime())) return false;
   return Date.now() - then.getTime() > 60 * 86400000;
 }
+
+/** The end of the stand-in address of an account made with only a phone. */
+export const NO_EMAIL = "@phone.invalid";
+
+/** The email to show or to pass on, or null when there is only a phone. */
+export function shownEmail(email: string): string | null {
+  return email.endsWith(NO_EMAIL) ? null : email;
+}

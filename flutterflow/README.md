@@ -1,6 +1,6 @@
 # Zubia — FlutterFlow custom widgets
 
-Five pages and the tab bar they share, each a FlutterFlow **custom
+Six pages and the tab bar they share, each a FlutterFlow **custom
 widget**.
 Every one talks directly to the Next.js app in [`../web`](../web) over its
 `/api/v1` endpoints, so the phone and the website always show the same
@@ -9,10 +9,11 @@ listings, the same prices and the same move-in costs.
 | File | Widget class | What it is |
 |---|---|---|
 | `search.dart` | `ZubiaSearch` | **The page the app opens on.** Map, results sheet, filters |
-| `listing.dart` | `ZubiaListing` | One listing in full, with the enquiry form |
+| `listing.dart` | `ZubiaListing` | One listing in full. Call and WhatsApp, no form |
 | `agents.dart` | `ZubiaAgents` | Find an agent: the directory, and each agent's own page |
 | `saved.dart` | `ZubiaSaved` | The listings hearted on this phone |
-| `profile.dart` | `ZubiaProfile` | Sign-in, and the way to help and listing a property |
+| `profile.dart` | `ZubiaProfile` | Sign-in, making an account, and the way to help and listing a property |
+| `my_listings.dart` | `ZubiaMyListings` | An agent's own listings: add with photos, views and taps, price, plans and boosts. Opened from Profile and Agents |
 | `tab_bar.dart` | `ZubiaTabBar` | The liquid glass tab bar. Not a page: the four tabs show it themselves |
 
 **Four tabs: Search, Agents, Saved, Profile.** Search leads, the way the big
@@ -23,8 +24,9 @@ tapping a card, so it is a page but never a tab.
 Set `ZubiaSearch` on your initial FlutterFlow page. `ZubiaSearch` also
 hosts `openTab`, so every other page depends on it.
 
-**The widgets refer to each other, so none compiles until all six
-exist.** Adding `ZubiaTabBar` to a project that has the five pages: create
+**The widgets refer to each other, so none compiles until all seven
+exist.** Adding `ZubiaMyListings`: create it first, with its packages,
+then paste Profile, Listing and Agents again. Adding `ZubiaTabBar` to a project that has the five pages: create
 it first, with its package, then paste the new code over Search,
 Agents, Saved and Profile. Those four name `ZubiaTabBar` and will not
 build without it. All five pages and the bar name `ZubiaSearch`, so paste
@@ -43,9 +45,10 @@ the box of every widget that needs it.
 
 | Package | Used for | Needed by |
 |---|---|---|
-| `http` | every API call | the five pages |
-| `cached_network_image` | listing photos, and Geist, cached on disk | search, listing, saved, agents |
-| `shared_preferences` | the saved-listing ids | the five pages |
+| `http` | every API call | the six pages |
+| `cached_network_image` | listing photos, and Geist, cached on disk | search, listing, saved, agents, my_listings |
+| `shared_preferences` | the saved-listing ids | the six pages |
+| `image_picker: ^1.1.2` | choosing and taking photos | **my_listings only** |
 | `liquid_glass_widgets: ^1.35.0` | the glass of the tab bar. Needs Flutter 3.41 | **tab_bar only** |
 | `flutter_map: ^8.3.2` | the map on the landing page | **search only** |
 | `latlong2: ^0.10.1` | `LatLng` for the map | **search only** |
@@ -64,6 +67,11 @@ that error appears, check this table rather than guessing.
   fetches the same five files itself, about 190 KB, and the image cache
   keeps them on the phone. Every page calls it when it opens. With no
   network on the first launch the text is in the system font.
+
+- **`image_picker` needs two sentences on an iPhone.** In FlutterFlow,
+  **Settings → App Settings → Permissions**, switch on Camera and Photo
+  Library and say why, e.g. "To add photos to your listing". Without them
+  iOS closes the app when Gallery or Camera is pressed.
 
 - **`url_launcher` needs one line of Android config** that pub cannot
   add for you. Without it `launchUrl` returns false on Android 11 and
@@ -184,7 +192,7 @@ Each file opens with one line, just under the imports:
 const String _apiBase = 'https://zubia-rentals.vercel.app';
 ```
 
-Change it in **all five files** — they must agree.
+Change it in **all six files** — they must agree.
 
 | Where the app runs | What `_apiBase` should be |
 |---|---|
@@ -224,13 +232,13 @@ Leave that block alone. Everything below it is the widget.
 
 ### Parameters to declare: none
 
-The five page widgets take **no parameters** beyond `width` and
+The six page widgets take **no parameters** beyond `width` and
 `height`, which FlutterFlow fills in from the canvas itself. Nothing to
 declare, no actions to wire up. Paste each one, drop it on a blank page
 at full size, and it works. `ZubiaTabBar` takes none either, and does not
 go on a page at all.
 
-There are no exceptions: all six widgets take `width` and `height` and
+There are no exceptions: all seven widgets take `width` and `height` and
 nothing else.
 
 > **Leave "Width and Height" switched on.** Every widget here accepts
@@ -276,6 +284,9 @@ So everything shared hangs off a class:
 | `ZubiaSearch.openTab(context, i)` | `search.dart` | every tab bar. 0 Search, 1 Saved, 2 Profile, 3 Agents | — |
 | `ZubiaTabBar.at(slot, dark:, saved:)` | `tab_bar.dart` | Search, Agents, Saved and Profile. Left to right: 0 Search, 1 Agents, 2 Saved, 3 Profile | — |
 | `ZubiaSearch.loadGeist()` | `search.dart` | every page, when it opens | — |
+| `ZubiaProfile.token()` | `profile.dart` | reviews of an agent, everything in My listings, not counting your own views | — |
+| `ZubiaProfile.startWith` | `profile.dart` | My listings, to open Profile on `'join'` or `'signin'` | — |
+| `ZubiaMyListings.open(context)` | `my_listings.dart` | Profile and Agents | — |
 | `ZubiaAgents.openAgent(context, name)` | `agents.dart` | the seller on a listing | — |
 | `ZubiaListing.openWeb(path)` | `listing.dart` | Profile's rows, e.g. `'/help'`; Agents, for `tel:` and WhatsApp | — |
 
@@ -321,11 +332,15 @@ there is no shared scaffold to build.
 | Search | `GET /api/v1/listings?…filters…&limit=30&offset=…` and `GET /api/v1/meta` |
 | Search (count on the button) | `GET /api/v1/listings?…&limit=1` — `total` is what is wanted |
 | Listing | `GET /api/v1/listings/{id}`, then `GET /api/v1/listings?type=…&limit=60` for similar places |
-| Listing (enquiry) | `POST /api/v1/messages` |
+| Listing (counting) | `POST /api/v1/listings/{id}/seen` for a view, WhatsApp or a call |
+| My listings | `GET` and `POST /api/v1/me/listings`, signed in |
+| One of my listings | `POST /api/v1/me/listings/{id}`, `POST /api/v1/me/listings/{id}/photos` |
+| Paying | `POST /api/v1/me/checkout`, then Pesapal's page in the browser |
 | Agents | `GET /api/v1/agents`, filtered on the phone |
-| One agent | `GET /api/v1/listings?seller={name}` |
+| One agent | `GET /api/v1/listings?seller={name}`, `GET /api/v1/agents/reviews?agent={name}` |
+| Review an agent | `POST /api/v1/agents/reviews`, signed in. Shows after an admin approves it |
 | Saved | `GET /api/v1/listings/{id}` once per saved id |
-| Profile | `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `DELETE /api/v1/auth/me` |
+| Profile | `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `DELETE /api/v1/auth/me` |
 
 Every response is wrapped as `{ data }` or `{ error }`. The widgets
 unwrap it and show the server's own `error.message` rather than a status
@@ -364,8 +379,7 @@ otherwise sign in as that person. Saved listing ids are fine in
 
 **Saved listings stay on the phone.** Only ids are stored, never whole
 listings, so a price that changed or a listing that was taken down is
-never remembered wrongly. Nothing about what someone is searching for
-reaches the server until they enquire about a particular listing — in a
+never remembered wrongly. The server only counts that a listing was opened, not by whom — in a
 market where a landlord knowing you are desperate changes the price,
 that is not a small thing. The trade-off is honest: saved listings do
 not follow you to a new phone.
@@ -426,7 +440,7 @@ does not change. It loads only when somebody scrolls near it.
 Tokens, type and press behaviour are duplicated at the top of
 every file — each widget has to compile on its own when pasted into
 FlutterFlow. The blocks are identical; if you change one, change all
-five.
+six.
 
 - **White cards on an off-white page**, each with the same soft lift
   (`_lift`), as on the website.

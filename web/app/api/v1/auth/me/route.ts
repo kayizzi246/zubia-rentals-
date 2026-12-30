@@ -1,5 +1,6 @@
 import { bearerToken, destroySession, getApiUser } from "@/lib/auth/session";
 import { isDatabaseConfigured } from "@/lib/db";
+import { shownEmail } from "@/lib/format";
 import { can, isAdminRole } from "@/lib/permissions";
 import { ok, unauthorized, unavailable } from "../../_lib/respond";
 
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
   return ok({
     user: {
       id: user.id,
-      email: user.email,
+      email: shownEmail(user.email),
       fullName: user.fullName,
       role: user.role,
     },

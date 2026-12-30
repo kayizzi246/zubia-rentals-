@@ -1,8 +1,7 @@
-import { sql } from "drizzle-orm";
-import { verifyPassword } from "@/lib/auth/password";
+import { checkSignIn } from "@/lib/auth/account";
 import { createSession } from "@/lib/auth/session";
-import { db, isDatabaseConfigured } from "@/lib/db";
-import { users } from "@/lib/db/schema";
+import { isDatabaseConfigured } from "@/lib/db";
+import { shownEmail } from "@/lib/format";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import {
   badRequest,
@@ -18,17 +17,19 @@ import {
     by IP    - one machine working through many accounts
     by email - many machines working on one account
 
-  The per-email limit is the looser of the two so a stranger cannot lock
-  a real user out of their own account cheaply; it only blunts sustained
-  guessing. Both windows are 15 minutes.
+  The per-IP limit is the looser of the two, because phones on one mobile
+  network here often share an address: a tight one would lock out people
+  who did nothing. Both windows are 15 minutes.
 */
 const WINDOW_MS = 15 * 60_000;
-const MAX_PER_IP = 10;
+const MAX_PER_IP = 60;
 const MAX_PER_EMAIL = 20;
 
 /*
   POST /api/v1/auth/login
   { "email": "...", "password": "..." }
+
+  "email" also takes a phone number: see lib/auth/account.ts.
 
   Returns a bearer token for the Flutter app to keep and send back as
   `Authorization: Bearer <token>`. It is the same session row the website's
@@ -82,24 +83,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const rows = await db
-    .select({
-      id: users.id,
-      email: users.email,
-      fullName: users.fullName,
-      role: users.role,
-      passwordHash: users.passwordHash,
-    })
-    .from(users)
-    .where(sql`lower(${users.email}) = lower(${email.trim()})`)
-    .limit(1);
-
-  const user = rows[0];
-  // Verified even when no account matched, so a wrong email and a wrong
-  // password take the same time and cannot be told apart.
-  const valid = await verifyPassword(password, user?.passwordHash ?? null);
-  if (!user || !valid) {
-    return unauthorized("That email and password don't match an account.");
+  const user = await checkSignIn(email, password);
+  if (!user) {
+    return unauthorized("Those details don't match an account.");
   }
 
   const { token, expiresAt } = await createSession(user.id, {
@@ -112,7 +98,8 @@ export async function POST(request: Request) {
     expiresAt: expiresAt.toISOString(),
     user: {
       id: user.id,
-      email: user.email,
+      email: shownEmail(user.email),
+      phone: user.phone,
       fullName: user.fullName,
       role: user.role,
     },

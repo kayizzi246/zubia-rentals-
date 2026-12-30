@@ -30,6 +30,7 @@ import { KeyFacts } from "./KeyFacts";
 import { LocationMapLoader } from "./LocationMapLoader";
 import { PhotoGallery } from "./PhotoGallery";
 import { SaveShareButtons } from "./SaveShareButtons";
+import { Seen } from "./Seen";
 
 const TYPE_LABELS = { buy: "For sale", rent: "For rent", land: "Land for sale" } as const;
 const SELLER_LABELS: Record<SellerType, string> = {
@@ -65,6 +66,7 @@ export async function ListingDetails({ id, variant = "page" }: { id: string; var
 
   return (
     <>
+      <Seen listingId={listing.id} />
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-4">
         {variant === "page" && (
         <Link
@@ -314,7 +316,6 @@ function FairRent({ listing }: { listing: Listing }) {
 /** Whether the title has been searched, and what the tenure means. */
 function TitlePanel({ listing }: { listing: Listing }) {
   const checked = listing.titleChecked;
-  const tenure = TENURE_LABELS[listing.tenure];
   return (
     <section className="overflow-hidden rounded-card bg-white shadow-card">
       <div className="flex items-center gap-4 p-5">
@@ -338,8 +339,8 @@ function TitlePanel({ listing }: { listing: Listing }) {
           </p>
         </div>
       </div>
-      <More label={`What “${tenure.toLowerCase()}” means`}>
-        <p>{TENURE_NOTES[listing.tenure]}</p>
+      <More label={listing.tenure ? `What “${TENURE_LABELS[listing.tenure].toLowerCase()}” means` : "About the title"}>
+        {listing.tenure && <p>{TENURE_NOTES[listing.tenure]}</p>}
         <p>
           {checked
             ? "Zubia searched this title at the land registry. Use a lawyer before you pay."

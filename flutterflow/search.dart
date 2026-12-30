@@ -90,8 +90,8 @@ const ll.LatLng _kampala = ll.LatLng(0.3476, 32.5825);
 //  WHERE THE WEB APP LIVES
 //
 //  The one line to change when you deploy. The same value has to be
-//  in all five widgets - search, listing, saved, profile and agents,
-//  because
+//  in all six widgets - search, listing, saved, profile, agents and
+//  my_listings, because
 //  FlutterFlow compiles each one on its own and they cannot share a
 //  constant.
 //
@@ -118,7 +118,7 @@ const String _apiBase = 'https://zubia-rentals.vercel.app';
 //  LIGHT AND DARK
 //
 //  Follows the phone unless somebody chose one in Profile. The choice
-//  is kept on the phone, which is how five widgets that cannot share
+//  is kept on the phone, which is how six widgets that cannot share
 //  code agree on it. Every colour below asks _dark, so none of them
 //  can be used in a const.
 // ═══════════════════════════════════════════════════════════════
@@ -145,7 +145,7 @@ SystemUiOverlayStyle get _bars =>
     _dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
 
 // ═══════════════════════════════════════════════════════════════
-//  TOKENS — identical in all five widgets.
+//  TOKENS — identical in all six widgets.
 //
 //  Flat and white, in the manner of the big property apps: hairline
 //  rules instead of boxes, bold section headings, generous air, one

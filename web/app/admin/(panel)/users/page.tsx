@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import { requirePermission } from "@/lib/auth";
 import { getProfiles } from "@/lib/data/admin";
+import { shownEmail } from "@/lib/format";
 import {
   ADMIN_ROLES,
   assignableRoles,
@@ -89,7 +90,7 @@ export default async function UsersPage() {
                     )}
                   </span>
                 </TableCell>
-                <TableCell>{p.email}</TableCell>
+                <TableCell>{shownEmail(p.email) ?? "Phone only"}</TableCell>
                 <TableCell>{p.phone || "—"}</TableCell>
                 <TableCell className="text-muted-foreground">
                   {new Date(p.createdAt).toLocaleDateString("en-UG", {

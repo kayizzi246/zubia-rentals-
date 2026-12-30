@@ -214,7 +214,7 @@ export interface TitleCheckOrder {
   listingTitle: string;
   area: string;
   district: string;
-  tenure: string;
+  tenure: string | null;
   amountUgx: number;
   paidAt: Date | null;
   status: PaymentStatus;

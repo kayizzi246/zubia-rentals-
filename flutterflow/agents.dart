@@ -21,8 +21,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 //  WHERE THE WEB APP LIVES
 //
 //  The one line to change when you deploy. The same value has to be
-//  in all five widgets - search, listing, saved, profile and agents,
-//  because
+//  in all six widgets - search, listing, saved, profile, agents and
+//  my_listings, because
 //  FlutterFlow compiles each one on its own and they cannot share a
 //  constant.
 //
@@ -42,7 +42,7 @@ const String _apiBase = 'https://zubia-rentals.vercel.app';
 //  LIGHT AND DARK
 //
 //  Follows the phone unless somebody chose one in Profile. The choice
-//  is kept on the phone, which is how five widgets that cannot share
+//  is kept on the phone, which is how six widgets that cannot share
 //  code agree on it. Every colour below asks _dark, so none of them
 //  can be used in a const.
 // ═══════════════════════════════════════════════════════════════
@@ -69,7 +69,7 @@ SystemUiOverlayStyle get _bars =>
     _dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
 
 // ═══════════════════════════════════════════════════════════════
-//  TOKENS — identical in all five widgets.
+//  TOKENS — identical in all six widgets.
 // ═══════════════════════════════════════════════════════════════
 Color get _white =>
     _dark ? const Color(0xFF1A211D) : const Color(0xFFFFFFFF);
@@ -566,6 +566,37 @@ Future<Map<String, dynamic>> _apiGet(String path) async {
   throw _ApiError('The server sent no data.');
 }
 
+/// Sends a review as whoever is signed in. Returns the server's thanks.
+Future<String> _sendReview(String agent, int rating, String body) async {
+  final token = await ZubiaProfile.token();
+  http.Response res;
+  try {
+    res = await http
+        .post(
+          Uri.parse(_apiBase).resolve('/api/v1/agents/reviews'),
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+            if (token != null) 'Authorization': 'Bearer $token',
+          },
+          body: jsonEncode({'agent': agent, 'rating': rating, 'body': body}),
+        )
+        .timeout(const Duration(seconds: 20));
+  } catch (_) {
+    throw _ApiError("Can't reach Zubia. Check your connection.");
+  }
+  try {
+    final json = jsonDecode(res.body) as Map<String, dynamic>;
+    final error = json['error'] as Map<String, dynamic>?;
+    if (error == null) return (json['data'] as Map)['message'] as String;
+    throw _ApiError(error['message'] as String? ?? 'Something went wrong.');
+  } on _ApiError {
+    rethrow;
+  } catch (_) {
+    throw _ApiError('The server sent something unexpected. Try again.');
+  }
+}
+
 String _shortUgx(int amount) {
   if (amount >= 1000000000) {
     final b = (amount / 1000000000).toStringAsFixed(2);
@@ -722,6 +753,10 @@ class _Agent {
   int get low => (json['minPriceUGX'] as num?)?.toInt() ?? 0;
   int get high => (json['maxPriceUGX'] as num?)?.toInt() ?? 0;
 
+  /// Out of 5, or null until somebody has reviewed them.
+  double? get rating => (json['rating'] as num?)?.toDouble();
+  int get reviewCount => (json['reviewCount'] as num?)?.toInt() ?? 0;
+
   List<String> get districts =>
       ((json['districts'] as List?) ?? const []).cast<String>().toList();
 
@@ -815,6 +850,41 @@ Widget _collage(_Agent a) {
     ],
   );
 }
+
+/// "4.6 (12 reviews)", or that there are none. Never a made-up score.
+Widget _ratingLine(_Agent a, {double size = 13}) {
+  final rating = a.rating;
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(rating == null ? Icons.star_border_rounded : Icons.star_rounded,
+          size: size + 5, color: rating == null ? _mid : _brand),
+      const SizedBox(width: 4),
+      if (rating == null)
+        Text('No reviews yet', style: _txt(size, color: _mid))
+      else ...[
+        Text(rating.toStringAsFixed(1),
+            style: _txt(size, weight: FontWeight.w800, color: _ink)),
+        const SizedBox(width: 4),
+        Text(
+            '(${a.reviewCount} ${a.reviewCount == 1 ? 'review' : 'reviews'})',
+            style: _txt(size, color: _mid)),
+      ],
+    ],
+  );
+}
+
+Widget _stars(int rating, {double size = 16}) => Semantics(
+      label: '$rating out of 5 stars',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 1; i <= 5; i++)
+            Icon(i <= rating ? Icons.star_rounded : Icons.star_border_rounded,
+                size: size, color: i <= rating ? _brand : _light),
+        ],
+      ),
+    );
 
 Widget _verifiedMark() => Row(
       mainAxisSize: MainAxisSize.min,
@@ -950,9 +1020,9 @@ Widget _message(IconData icon, String title, String body, String action,
 /// Find an agent: the agencies, brokers and developers with property on
 /// Zubia, the same directory as the website's /agents page.
 ///
-/// A tab, next to Search. It shows only what their listings prove - how
-/// much is live, where and at what price. No stars and no sales
-/// figures: Zubia records neither, and people choose an agent on them.
+/// A tab, next to Search. It shows what their listings prove - how much
+/// is live, where and at what price - and the stars given by people who
+/// dealt with them, once Zubia has approved each review.
 ///
 /// Takes no parameters: it opens agents and switches tabs in code.
 class ZubiaAgents extends StatefulWidget {
@@ -1387,6 +1457,8 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: _title(23, weight: FontWeight.w900)),
+                        const SizedBox(height: 6),
+                        _ratingLine(a),
                         const SizedBox(height: 7),
                         Text.rich(
                           TextSpan(children: [
@@ -1451,7 +1523,7 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
             const SizedBox(height: 16),
             _Pressable(
               scale: 0.98,
-              onTap: () => ZubiaListing.openWeb('/pricing'),
+              onTap: () => ZubiaMyListings.open(context),
               child: Container(
                 height: 50,
                 alignment: Alignment.center,
@@ -1580,6 +1652,14 @@ class _AgentPageState extends State<_AgentPage> {
 
   late _Agent? _agent = widget.agent;
   List<_Listing> _listings = const [];
+
+  /// Null until they arrive. The page does not wait for them.
+  List<Map<String, dynamic>>? _reviews;
+
+  /// Whether the server can take a new one.
+  bool _open = false;
+  bool _allReviews = false;
+
   bool _loading = true;
   String? _error;
 
@@ -1608,6 +1688,7 @@ class _AgentPageState extends State<_AgentPage> {
       _loading = true;
       _error = null;
     });
+    _loadReviews();
     try {
       final results = await Future.wait([
         _fetchListings(),
@@ -1636,6 +1717,147 @@ class _AgentPageState extends State<_AgentPage> {
         _loading = false;
       });
     }
+  }
+
+  /// Extra, so a failure leaves the section out instead of the page.
+  Future<void> _loadReviews() async {
+    try {
+      final data = await _apiGet('/api/v1/agents/reviews?agent='
+          '${Uri.encodeQueryComponent(widget.name)}');
+      if (!mounted) return;
+      setState(() {
+        _reviews = ((data['reviews'] as List?) ?? const [])
+            .cast<Map<String, dynamic>>();
+        _open = data['open'] == true;
+      });
+    } on _ApiError {
+      // Nothing to show.
+    }
+  }
+
+  Future<void> _write() async {
+    final signedIn = await ZubiaProfile.token() != null;
+    if (!mounted) return;
+    if (!signedIn) {
+      final messenger = ScaffoldMessenger.of(context);
+      final nav = Navigator.of(context);
+      messenger.showSnackBar(SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: _toast,
+        content: Text('Sign in to leave a review.',
+            style: _txt(14, color: _snow)),
+        action: SnackBarAction(
+          label: 'Sign in',
+          textColor: _mint,
+          onPressed: () {
+            nav.popUntil((r) => r.isFirst);
+            ZubiaSearch.openTab(nav.context, 2);
+          },
+        ),
+      ));
+      return;
+    }
+    final thanks = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _ReviewSheet(agent: _agent?.name ?? widget.name),
+    );
+    if (thanks == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: _toast,
+      content: Text(thanks, style: _txt(14, color: _snow)),
+    ));
+  }
+
+  Widget _reviewsBlock() {
+    final all = _reviews ?? const <Map<String, dynamic>>[];
+    final shown = _allReviews ? all : all.take(3).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child:
+                  Text('Reviews', style: _title(21, weight: FontWeight.w800)),
+            ),
+            if (_open)
+              _Pressable(
+                scale: 0.95,
+                onTap: _write,
+                child: Container(
+                  height: 44,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: _brandPale,
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: Text('Write a review',
+                      style: _txt(14,
+                          weight: FontWeight.w700, color: _brand)),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (all.isEmpty)
+          Text('No reviews yet.', style: _txt(14.5, color: _mid)),
+        for (final r in shown) _reviewCard(r),
+        if (all.length > shown.length)
+          _button('See all ${all.length} reviews', Icons.expand_more_rounded,
+              false, () => setState(() => _allReviews = true)),
+        const SizedBox(height: 28),
+      ],
+    );
+  }
+
+  Widget _reviewCard(Map<String, dynamic> r) => Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: _white,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: _lift,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                _stars((r['rating'] as num?)?.toInt() ?? 0),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text('${r['name'] ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _txt(13.5,
+                          weight: FontWeight.w700, color: _ink)),
+                ),
+                Text(_date('${r['createdAt'] ?? ''}'),
+                    style: _txt(12, color: _mid)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text('${r['body'] ?? ''}', style: _txt(14, height: 1.45)),
+          ],
+        ),
+      );
+
+  static String _date(String iso) {
+    final at = DateTime.tryParse(iso)?.toLocal();
+    if (at == null) return '';
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${at.day} ${months[at.month - 1]} ${at.year}';
   }
 
   /// Every page of them. The server sends at most 100 at a time.
@@ -1705,6 +1927,7 @@ class _AgentPageState extends State<_AgentPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (_reviews != null) _reviewsBlock(),
                           if (_error != null)
                             _message(
                                 Icons.cloud_off_rounded,
@@ -1916,6 +2139,11 @@ class _AgentPageState extends State<_AgentPage> {
                   TextSpan(text: a.prices, style: _txt(16.5)),
                 ]),
               ),
+              // With none, the reviews section below says so.
+              if (a.rating != null) ...[
+                const SizedBox(height: 10),
+                _ratingLine(a, size: 15),
+              ],
               if (a.verified) ...[
                 const SizedBox(height: 10),
                 _verifiedMark(),
@@ -2117,4 +2345,123 @@ class _AgentPageState extends State<_AgentPage> {
       overflow: TextOverflow.ellipsis,
     );
   }
+}
+
+/// Five stars to tap, a few words, and send.
+class _ReviewSheet extends StatefulWidget {
+  const _ReviewSheet({required this.agent});
+
+  final String agent;
+
+  @override
+  State<_ReviewSheet> createState() => _ReviewSheetState();
+}
+
+class _ReviewSheetState extends State<_ReviewSheet> {
+  final TextEditingController _words = TextEditingController();
+  int _rating = 0;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _words.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    if (_busy) return;
+    if (_rating == 0) {
+      setState(() => _error = 'Choose 1 to 5 stars.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final thanks =
+          await _sendReview(widget.agent, _rating, _words.text.trim());
+      if (mounted) Navigator.of(context).pop(thanks);
+    } on _ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = e.message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+              20, 22, 20, 16 + MediaQuery.of(context).viewInsets.bottom),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Review ${widget.agent}',
+                  style: _title(20, weight: FontWeight.w800)),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  for (var i = 1; i <= 5; i++)
+                    Semantics(
+                      button: true,
+                      selected: _rating == i,
+                      label: '$i ${i == 1 ? 'star' : 'stars'}',
+                      child: _Pressable(
+                        scale: 0.85,
+                        onTap: () => setState(() => _rating = i),
+                        child: SizedBox(
+                          width: 50,
+                          height: 50,
+                          child: Icon(
+                              i <= _rating
+                                  ? Icons.star_rounded
+                                  : Icons.star_border_rounded,
+                              size: 38,
+                              color: i <= _rating ? _brand : _light),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _words,
+                minLines: 3,
+                maxLines: 6,
+                maxLength: 1000,
+                textCapitalization: TextCapitalization.sentences,
+                cursorColor: _brand,
+                style: _txt(15, color: _ink, height: 1.4),
+                decoration: InputDecoration(
+                  hintText: 'How did it go?',
+                  hintStyle: _txt(15, color: _mid),
+                  counterText: '',
+                  filled: true,
+                  fillColor: _tile,
+                  contentPadding: const EdgeInsets.all(14),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 10),
+                Text(_error!,
+                    style:
+                        _txt(14, weight: FontWeight.w600, color: _clay)),
+              ],
+              const SizedBox(height: 16),
+              _button(_busy ? 'Sending…' : 'Send review', Icons.send_rounded,
+                  true, _send),
+            ],
+          ),
+        ),
+      );
 }

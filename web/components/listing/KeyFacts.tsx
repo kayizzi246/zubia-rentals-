@@ -72,7 +72,7 @@ function factsFor(l: Listing): Fact[] {
         );
       }
     }
-    add(ScrollText, "Tenure", TENURE_LABELS[l.tenure]);
+    add(ScrollText, "Tenure", l.tenure && TENURE_LABELS[l.tenure]);
   }
   if (l.fenced != null) {
     add(Fence, "Compound", l.fenced ? "Fenced" : "Open");

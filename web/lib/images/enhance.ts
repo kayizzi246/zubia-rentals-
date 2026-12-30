@@ -23,7 +23,7 @@ const MAX_SIDE = 1920;
  * - removes hidden metadata, including GPS location of where it was taken
  * It never adds or removes anything in the picture.
  */
-async function basicEnhance(input: Buffer): Promise<{ data: Buffer; width: number; height: number }> {
+export async function tidyPhoto(input: Buffer): Promise<{ data: Buffer; width: number; height: number }> {
   const { data, info } = await sharp(input, { failOn: "error" })
     .rotate()
     .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
@@ -78,9 +78,9 @@ export async function enhanceListingPhoto(input: Buffer): Promise<EnhancedPhoto>
     } catch (error) {
       const aiNote = `AI enhancement skipped: ${(error as Error).message}`;
       console.warn(aiNote);
-      return { ...(await basicEnhance(input)), method: "basic", aiNote };
+      return { ...(await tidyPhoto(input)), method: "basic", aiNote };
     }
   }
 
-  return { ...(await basicEnhance(input)), method: "basic" };
+  return { ...(await tidyPhoto(input)), method: "basic" };
 }
