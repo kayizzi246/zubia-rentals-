@@ -1,6 +1,7 @@
 # Zubia — FlutterFlow custom widgets
 
-Five pages, each a single self-contained FlutterFlow **custom widget**.
+Five pages and the tab bar they share, each a FlutterFlow **custom
+widget**.
 Every one talks directly to the Next.js app in [`../web`](../web) over its
 `/api/v1` endpoints, so the phone and the website always show the same
 listings, the same prices and the same move-in costs.
@@ -12,6 +13,7 @@ listings, the same prices and the same move-in costs.
 | `agents.dart` | `ZubiaAgents` | Find an agent: the directory, and each agent's own page |
 | `saved.dart` | `ZubiaSaved` | The listings hearted on this phone |
 | `profile.dart` | `ZubiaProfile` | Sign-in, and the way to help and listing a property |
+| `tab_bar.dart` | `ZubiaTabBar` | The liquid glass tab bar. Not a page: the four tabs show it themselves |
 
 **Four tabs: Search, Agents, Saved, Profile.** Search leads, the way the big
 property apps do it — they have no "home" tab either, because the map
@@ -21,10 +23,11 @@ tapping a card, so it is a page but never a tab.
 Set `ZubiaSearch` on your initial FlutterFlow page. `ZubiaSearch` also
 hosts `openTab`, so every other page depends on it.
 
-**The widgets refer to each other, so none compiles until all five
-exist.** Adding `ZubiaAgents` to a project that has the other four: create
-it first, then paste the new code over the others. Search and Listing
-both name `ZubiaAgents` and will not build without it.
+**The widgets refer to each other, so none compiles until all six
+exist.** Adding `ZubiaTabBar` to a project that has the five pages: create
+it first, with its three packages, then paste the new code over Search,
+Agents, Saved and Profile. Those four name `ZubiaTabBar` and will not
+build without it. Listing has no tab bar and does not change.
 
 ---
 
@@ -39,10 +42,11 @@ the box of every widget that needs it.
 
 | Package | Used for | Needed by |
 |---|---|---|
-| `http` | every API call | all five |
+| `http` | every API call | the five pages |
 | `cached_network_image` | listing photos, cached on disk | search, listing, saved, agents |
-| `shared_preferences` | the saved-listing ids | all five |
-| `google_fonts: ^9.0.0` | **Geist**, the website's typeface | **all five** |
+| `shared_preferences` | the saved-listing ids | the five pages |
+| `google_fonts: ^9.0.0` | **Geist**, the website's typeface | **all six** |
+| `liquid_glass_widgets: ^1.35.0` | the glass of the tab bar. Needs Flutter 3.41 | **tab_bar only** |
 | `flutter_map: ^8.3.2` | the map on the landing page | **search only** |
 | `latlong2: ^0.10.1` | `LatLng` for the map | **search only** |
 | `share_plus: ^13.3.1` | sharing a listing's link | search, listing |
@@ -54,7 +58,7 @@ the package …` for any that is missing from the box of a widget that
 imports it, and FlutterFlow will not tell you which widget — so when
 that error appears, check this table rather than guessing.
 
-- **`google_fonts` goes in all five boxes.** Every widget has its own
+- **`google_fonts` goes in all six boxes.** Every widget has its own
   `_font()`; they cannot share one, because FlutterFlow compiles each
   custom widget separately.
 
@@ -268,9 +272,10 @@ Leave that block alone. Everything below it is the widget.
 The five page widgets take **no parameters** beyond `width` and
 `height`, which FlutterFlow fills in from the canvas itself. Nothing to
 declare, no actions to wire up. Paste each one, drop it on a blank page
-at full size, and it works.
+at full size, and it works. `ZubiaTabBar` takes none either, and does not
+go on a page at all.
 
-There are no exceptions: all five widgets take `width` and `height` and
+There are no exceptions: all six widgets take `width` and `height` and
 nothing else.
 
 > **Leave "Width and Height" switched on.** Every widget here accepts
@@ -314,6 +319,7 @@ So everything shared hangs off a class:
 | `ZubiaListing.openId` | `listing.dart` | Search and Saved, before navigating | `ZubiaListing` on open |
 | `ZubiaSearch.openType` | `search.dart` | whoever opens a typed search | `ZubiaSearch` on open |
 | `ZubiaSearch.openTab(context, i)` | `search.dart` | every tab bar. 0 Search, 1 Saved, 2 Profile, 3 Agents | — |
+| `ZubiaTabBar.at(slot, dark:, saved:)` | `tab_bar.dart` | Search, Agents, Saved and Profile. Left to right: 0 Search, 1 Agents, 2 Saved, 3 Profile | — |
 | `ZubiaAgents.openAgent(context, name)` | `agents.dart` | the seller on a listing | — |
 | `ZubiaListing.openWeb(path)` | `listing.dart` | Profile's rows, e.g. `'/help'`; Agents, for `tel:` and WhatsApp | — |
 
@@ -347,7 +353,7 @@ file or directory)`. The files here ship with only the four lines that
 always exist. If your project does have a backend, let FlutterFlow
 regenerate the header rather than pasting one in.
 
-Each widget draws its own tab bar with its own tab already selected, so
+Each page places `ZubiaTabBar` with its own tab already selected, so
 there is no shared scaffold to build.
 
 ---
@@ -468,15 +474,17 @@ five.
 
 - **White cards on an off-white page**, each with the same soft lift
   (`_lift`), as on the website.
-- **Glass for what floats** (`_Glass`): the tab bar, the bars at the top
+- **Glass for what floats** (`_Glass`): the bars at the top
   once you scroll, the controls over the map and the buttons on a
   listing. Never behind a paragraph, and never on every card in a list:
   each blur is work for a cheap phone. It turns solid when the phone's
   "Increase contrast" setting is on.
-- **The tab bar** (`_NavBar`) is the same code on every tab page. A lens
-  of glass marks the open tab, slides to the next one while the pages
-  change, and can be dragged. A `Hero` carries it from one page's bar to
-  the next, so all four files must have the same version of it.
+- **The tab bar** (`ZubiaTabBar`) is `GlassTabBar` from the
+  `liquid_glass_widgets` package, frosted more than it comes so the page
+  does not run into the tab names. Its lens marks the open tab, slides to
+  the next one while the pages change, and can be dragged. A `Hero`
+  carries it from one page to the next. It measures the phone and draws
+  simpler glass on a slow one.
 - **Light and dark** follow the phone, or the choice under Appearance in
   Profile, kept on the phone as `zubia.look`. Every colour is a getter
   that asks `_dark`, so none of them can sit inside a `const`. White

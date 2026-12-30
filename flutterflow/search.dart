@@ -320,7 +320,6 @@ const Color _mint = Color(0xFF9BD79C);
 
 /// White whatever the setting: words on green, marks on a photo.
 const Color _snow = Color(0xFFFFFFFF);
-const Color _clayFill = Color(0xFFA8441F);
 
 /// Green behind white words. In the dark it is not the green that
 /// words are written in, which has to be much paler to read.
@@ -339,15 +338,9 @@ Color get _toast =>
 Color get _mapBg =>
     _dark ? const Color(0xFF242826) : const Color(0xFFF2F3F4);
 
-/// The tab bar.
-Color get _navGlass =>
-    _dark ? const Color(0xB3192019) : const Color(0xB8FFFFFF);
-
-/// What slides under the chosen tab.
-Color get _navLens =>
-    _dark ? const Color(0x2EFFFFFF) : const Color(0x99D3E5D3);
-
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
+
+/// The same as in ZubiaTabBar.
 const double _tabBarHeight = 64;
 
 double _ui = 1.0;
@@ -945,307 +938,6 @@ class _SkeletonState extends State<_Skeleton>
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  THE TAB BAR
-//
-//  A capsule of glass with a lens in it that marks where you are. Tap a
-//  tab and the lens slides there, swelling as it goes; or hold it and
-//  drag it across.
-//
-//  Each tab is its own page with its own bar, so the lens has to cross
-//  from one page's bar to the next one's. A Hero does it: Flutter lifts
-//  the bar above both pages while they swap, and the bar carries where
-//  its lens was in a MetaData. The same code in all four files. Only
-//  the active tab differs.
-// ═══════════════════════════════════════════════════════════════
-class _NavBar extends StatefulWidget {
-  const _NavBar({required this.active});
-
-  /// Left to right: 0 Search, 1 Agents, 2 Saved, 3 Profile.
-  final int active;
-
-  @override
-  State<_NavBar> createState() => _NavBarState();
-}
-
-class _NavBarState extends State<_NavBar> {
-  /// What [ZubiaSearch.openTab] calls each of them.
-  static const _pages = [0, 3, 1, 2];
-
-  /// Where a finger is holding the lens, or null.
-  double? _held;
-
-  /// Its width, for turning a touch into a tab.
-  double _width = 1;
-
-  double _slotAt(double dx) =>
-      ((dx - 6) / ((_width - 12) / 4) - 0.5).clamp(0.0, 3.0).toDouble();
-
-  void _open(int slot) {
-    if (slot == widget.active) {
-      setState(() => _held = null);
-      return;
-    }
-    HapticFeedback.selectionClick();
-    ZubiaSearch.openTab(context, _pages[slot]);
-  }
-
-  void _drag(double dx) {
-    final to = _slotAt(dx);
-    if (to.round() != (_held ?? widget.active).round()) {
-      HapticFeedback.selectionClick();
-    }
-    setState(() => _held = to);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final at = _held ?? widget.active.toDouble();
-    final lift = _held == null ? 0.0 : 1.0;
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-          12, 0, 12, math.max(MediaQuery.of(context).padding.bottom, 12)),
-      child: LayoutBuilder(
-        builder: (_, c) {
-          _width = c.maxWidth;
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onTapUp: (e) => _open(_slotAt(e.localPosition.dx).round()),
-            onHorizontalDragStart: (e) => _drag(e.localPosition.dx),
-            onHorizontalDragUpdate: (e) => _drag(e.localPosition.dx),
-            onHorizontalDragEnd: (_) =>
-                _open((_held ?? widget.active).round()),
-            onHorizontalDragCancel: () => setState(() => _held = null),
-            child: Hero(
-              tag: 'zubia-tab-bar',
-              flightShuttleBuilder: _flight,
-              child: MetaData(
-                metaData: (at, lift),
-                child: SizedBox(
-                  height: _tabBarHeight,
-                  child: ListenableBuilder(
-                    listenable: _SavedStore(),
-                    builder: (_, __) => TweenAnimationBuilder<double>(
-                      tween: Tween<double>(end: lift),
-                      duration: const Duration(milliseconds: 220),
-                      curve: _ease,
-                      builder: (_, grown, __) => TweenAnimationBuilder<double>(
-                        tween: Tween<double>(end: at),
-                        duration:
-                            Duration(milliseconds: _held == null ? 320 : 60),
-                        curve: _ease,
-                        builder: (_, x, __) =>
-                            _NavFace(at: x, lift: grown, onOpen: _open),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  /// The bar while the pages change under it.
-  static Widget _flight(
-    BuildContext context,
-    Animation<double> animation,
-    HeroFlightDirection direction,
-    BuildContext from,
-    BuildContext to,
-  ) {
-    (double, double) lens(BuildContext c) {
-      final child = (c.widget as Hero).child;
-      final data = child is MetaData ? child.metaData : null;
-      return data is (double, double) ? data : (0.0, 0.0);
-    }
-
-    final (a, held) = lens(from);
-    final (b, _) = lens(to);
-    final still = MediaQuery.of(context).disableAnimations;
-
-    return Material(
-      type: MaterialType.transparency,
-      child: AnimatedBuilder(
-        animation: Listenable.merge([animation, _SavedStore()]),
-        builder: (_, __) {
-          final t = animation.value.clamp(0.0, 1.0).toDouble();
-          return _NavFace(
-            at: still ? b : a + (b - a) * t,
-            lift: still
-                ? 0
-                : math.max(math.sin(math.pi * t), held * (1 - t)),
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// The bar drawn with its lens anywhere along it.
-class _NavFace extends StatelessWidget {
-  const _NavFace({required this.at, required this.lift, this.onOpen});
-
-  /// 0 on Search to 3 on Profile, and everywhere between.
-  final double at;
-
-  /// 0 at rest, 1 lifted off the bar.
-  final double lift;
-
-  final ValueChanged<int>? onOpen;
-
-  static const _tabs = [
-    (Icons.search_rounded, Icons.search_rounded, 'Search'),
-    (Icons.real_estate_agent_outlined, Icons.real_estate_agent, 'Agents'),
-    (Icons.favorite_border_rounded, Icons.favorite_rounded, 'Saved'),
-    (Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
-  ];
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (_, c) {
-          final slot = (c.maxWidth - 12) / 4;
-          final w = slot * (1 + 0.24 * lift);
-          final h = _tabBarHeight - 12 + 20 * lift;
-          const round = BorderRadius.all(Radius.circular(_tabBarHeight / 2));
-
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                child: _Glass(
-                  radius: round,
-                  tint: _navGlass,
-                  blur: 26,
-                  // Light falling on the top edge.
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          _snow.withOpacity(_dark ? 0.08 : 0.45),
-                          _snow.withOpacity(0),
-                        ],
-                        stops: const [0, 0.55],
-                      ),
-                    ),
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 6 + slot * (at + 0.5) - w / 2,
-                top: (_tabBarHeight - h) / 2,
-                width: w,
-                height: h,
-                child: _lens(h),
-              ),
-              Positioned.fill(
-                left: 6,
-                right: 6,
-                child: Row(
-                  children: [
-                    for (var i = 0; i < _tabs.length; i++)
-                      Expanded(child: _tab(i)),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
-      );
-
-  /// A tinted pill at rest. Lifted, it clears, catches the light on its
-  /// rim and throws a shadow.
-  Widget _lens(double h) {
-    final radius = BorderRadius.all(Radius.circular(h / 2));
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Color.lerp(
-            _navLens, _snow.withOpacity(_dark ? 0.12 : 0.38), lift),
-        borderRadius: radius,
-        boxShadow: [
-          BoxShadow(
-              color: const Color(0xFF102A1F).withOpacity(0.22 * lift),
-              blurRadius: 18,
-              offset: const Offset(0, 5),
-              blurStyle: BlurStyle.outer),
-        ],
-      ),
-      child: lift == 0
-          ? null
-          : Opacity(
-              opacity: lift.clamp(0.0, 1.0).toDouble(),
-              child: CustomPaint(painter: _RimPainter(radius, false, _dark)),
-            ),
-    );
-  }
-
-  Widget _tab(int i) {
-    final (icon, chosen, label) = _tabs[i];
-    // How much of the lens is over this tab. It magnifies what it covers.
-    final near = (1 - (at - i).abs()).clamp(0.0, 1.0).toDouble();
-    final on = near > 0.5;
-    final color = Color.lerp(_body, _brand, near);
-    final badge = i == 2 ? _SavedStore().ids.length : 0;
-
-    return Semantics(
-      button: true,
-      selected: on,
-      label: label,
-      excludeSemantics: true,
-      onTap: onOpen == null ? null : () => onOpen!(i),
-      child: Transform.scale(
-        scale: 1 + near * 0.16 * lift,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Icon(on ? chosen : icon, size: 24, color: color),
-                if (badge > 0)
-                  Positioned(
-                    left: 14,
-                    top: -5,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 4.5, vertical: 1),
-                      constraints: const BoxConstraints(minWidth: 17),
-                      decoration: BoxDecoration(
-                        color: _clayFill,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: _white, width: 1.5),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(badge > 99 ? '99+' : '$badge',
-                          style: _txt(9.5,
-                              weight: FontWeight.w700,
-                              color: _snow,
-                              height: 1.2)),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 3),
-            Text(label,
-                maxLines: 1,
-                style: _txt(11,
-                    weight: on ? FontWeight.w700 : FontWeight.w600,
-                    color: color,
-                    height: 1.1)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════
 //  THE WEB APP'S API
 // ═══════════════════════════════════════════════════════════════
 
@@ -1714,7 +1406,7 @@ class ZubiaSearch extends StatefulWidget {
       PageRouteBuilder(
         pageBuilder: (_, __, ___) => page,
         // The page is there in a fifth of a second. The rest is the tab
-        // bar's: see _NavBar.
+        // bar's: see ZubiaTabBar.
         transitionsBuilder: (_, a, __, child) => FadeTransition(
             opacity: a.drive(CurveTween(curve: const Interval(0, 0.4))),
             child: child),
@@ -2156,7 +1848,11 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                       left: 0,
                       right: 0,
                       bottom: 0,
-                      child: _NavBar(active: 0),
+                      child: ListenableBuilder(
+                        listenable: _SavedStore(),
+                        builder: (_, __) => ZubiaTabBar.at(0,
+                            dark: _dark, saved: _SavedStore().ids.length),
+                      ),
                     ),
                 ],
               ),
