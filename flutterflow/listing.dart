@@ -136,7 +136,7 @@ Color get _toast =>
 
 /// Behind the map while it loads.
 Color get _mapBg =>
-    _dark ? const Color(0xFF292929) : const Color(0xFFECE8E6);
+    _dark ? const Color(0xFF292929) : const Color(0xFFF3F0EF);
 
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 
@@ -1061,13 +1061,19 @@ const String _mapboxToken =
 /// still counts once. WebP is less than half the download of PNG.
 ///
 /// The photo is soft at any size, so only the streets come at [sharp].
+///
+/// Standard is Mapbox's newest design. Its tiles work, but Mapbox does
+/// not promise them yet, so when one fails the map uses the older
+/// Streets design, the [backup], which it does.
 String _mapUrl(Object z, Object x, Object y,
-    {required bool satellite, required bool sharp}) {
+    {required bool satellite, required bool sharp, bool backup = false}) {
   final style = satellite
       ? 'satellite-streets-v12'
       : _dark
           ? 'dark-v11'
-          : 'streets-v12';
+          : backup
+              ? 'streets-v12'
+              : 'standard';
   final size = sharp && !satellite ? '@2x' : '';
   return 'https://api.mapbox.com/styles/v1/mapbox/$style/tiles/512/'
       '$z/$x/$y$size.webp?access_token=$_mapboxToken';
@@ -1342,6 +1348,16 @@ class _TileMapState extends State<_TileMap>
     final (z, x, y) = tile;
     final px = 512 * math.pow(2, _zoom - 1 - z).toDouble();
     final n = 1 << z;
+    Widget image(bool backup) => Image(
+          image: CachedNetworkImageProvider(_mapUrl(z, x, y,
+              satellite: widget.satellite, sharp: sharp, backup: backup)),
+          fit: BoxFit.fill,
+          gaplessPlayback: true,
+          excludeFromSemantics: true,
+          errorBuilder: (_, __, ___) => backup || _dark || widget.satellite
+              ? const SizedBox.shrink()
+              : image(true),
+        );
     return Positioned(
       key: ValueKey((widget.satellite, _dark, tile)),
       left: (x - _x * n) * px + _size.width / 2,
@@ -1349,14 +1365,7 @@ class _TileMapState extends State<_TileMap>
       // A hair over, or the seams show as thin lines.
       width: px + 0.6,
       height: px + 0.6,
-      child: Image(
-        image: CachedNetworkImageProvider(
-            _mapUrl(z, x, y, satellite: widget.satellite, sharp: sharp)),
-        fit: BoxFit.fill,
-        gaplessPlayback: true,
-        excludeFromSemantics: true,
-        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-      ),
+      child: image(false),
     );
   }
 

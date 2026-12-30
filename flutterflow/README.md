@@ -144,7 +144,9 @@ build.
 
 ### The map is Mapbox
 
-Streets by day, Dark in dark mode, Satellite behind a button. The public
+Standard by day, Dark in dark mode, Satellite behind a button. Mapbox
+does not officially support Standard as tiles yet, so if one fails the
+map falls back to `streets-v12`. The public
 token (`pk.…`) is in three places and has to match: `_mapboxToken` in
 `search.dart` and `listing.dart`, and `MAPBOX_TOKEN` in
 `web/lib/mapStyle.ts`. Never paste a secret `sk.` token in any of them.

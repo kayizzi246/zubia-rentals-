@@ -20,8 +20,14 @@ const MAPBOX_TOKEN =
 
 export type MapLook = "streets" | "satellite";
 
-const STYLES: Record<MapLook, string> = {
-  streets: "streets-v12",
+/**
+ * Standard is Mapbox's newest design. Its tiles work, but Mapbox does
+ * not promise them yet, so a tile that fails is asked for once more in
+ * the older Streets design, which it does.
+ */
+const STYLES: Record<MapLook | "backup", string> = {
+  streets: "standard",
+  backup: "streets-v12",
   satellite: "satellite-streets-v12",
 };
 
@@ -32,7 +38,7 @@ const STYLES: Record<MapLook, string> = {
  * ones: each covers four times the ground of an ordinary 256px tile
  * and still counts once. WebP is less than half the download of PNG.
  */
-export function mapTileUrl(look: MapLook, sharp: boolean) {
+export function mapTileUrl(look: MapLook | "backup", sharp: boolean) {
   return (
     `https://api.mapbox.com/styles/v1/mapbox/${STYLES[look]}/tiles/512/` +
     `{z}/{x}/{y}${sharp ? "@2x" : ""}.webp?access_token=${MAPBOX_TOKEN}`
@@ -45,4 +51,4 @@ export const MAP_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
 
 /** The land colour of the streets, so a missing tile is not a flash. */
-export const MAP_BACKDROP = "#ece8e6";
+export const MAP_BACKDROP = "#f3f0ef";

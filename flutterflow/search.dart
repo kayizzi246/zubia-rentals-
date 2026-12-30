@@ -56,13 +56,19 @@ const String _mapboxToken =
 /// still counts once. WebP is less than half the download of PNG.
 ///
 /// The photo is soft at any size, so only the streets come at [sharp].
+///
+/// Standard is Mapbox's newest design. Its tiles work, but Mapbox does
+/// not promise them yet, so when one fails the map uses the older
+/// Streets design, the [backup], which it does.
 String _mapUrl(Object z, Object x, Object y,
-    {required bool satellite, required bool sharp}) {
+    {required bool satellite, required bool sharp, bool backup = false}) {
   final style = satellite
       ? 'satellite-streets-v12'
       : _dark
           ? 'dark-v11'
-          : 'streets-v12';
+          : backup
+              ? 'streets-v12'
+              : 'standard';
   final size = sharp && !satellite ? '@2x' : '';
   return 'https://api.mapbox.com/styles/v1/mapbox/$style/tiles/512/'
       '$z/$x/$y$size.webp?access_token=$_mapboxToken';
@@ -214,7 +220,7 @@ Color get _toast =>
 
 /// Behind the map while it loads.
 Color get _mapBg =>
-    _dark ? const Color(0xFF292929) : const Color(0xFFECE8E6);
+    _dark ? const Color(0xFF292929) : const Color(0xFFF3F0EF);
 
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 
@@ -1383,6 +1389,9 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
 
   bool _satellite = false;
 
+  /// Set when a tile fails: see _mapUrl.
+  bool _backup = false;
+
   /// The pin someone has tapped, if any. Tapping a pin previews the
   /// place rather than opening it: on a map you are comparing, and
   /// being thrown into a full page for every pin you poke at is how
@@ -1833,11 +1842,19 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
           TileLayer(
             urlTemplate: _mapUrl('{z}', '{x}', '{y}',
                 satellite: _satellite,
+                backup: _backup,
                 sharp: MediaQuery.devicePixelRatioOf(context) > 1.2),
             tileDimension: 512,
             zoomOffset: -1,
             tileBounds: _mapArea,
             panBuffer: 0,
+            errorTileCallback: (_, __, ___) {
+              if (_backup || _dark || _satellite) return;
+              _backup = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) setState(() {});
+              });
+            },
             tileUpdateTransformer: _whenStill,
             userAgentPackageName: 'ug.zubia.app',
           ),
