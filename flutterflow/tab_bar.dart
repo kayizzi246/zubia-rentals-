@@ -79,7 +79,9 @@ class _Boot {
   }
 }
 
-class ZubiaTabBar extends StatelessWidget {
+/// Stateful like the five pages, though it keeps no state: FlutterFlow
+/// answered "No widget found" when it was not.
+class ZubiaTabBar extends StatefulWidget {
   const ZubiaTabBar({super.key, this.width, this.height});
 
   /// FlutterFlow fills these in from the canvas when "Width and Height"
@@ -93,9 +95,14 @@ class ZubiaTabBar extends StatelessWidget {
       _Bar(slot: slot, dark: dark, saved: saved);
 
   @override
+  State<ZubiaTabBar> createState() => _ZubiaTabBarState();
+}
+
+class _ZubiaTabBarState extends State<ZubiaTabBar> {
+  @override
   Widget build(BuildContext context) => SizedBox(
-        width: width,
-        height: height,
+        width: widget.width,
+        height: widget.height,
         child: Align(
           alignment: Alignment.bottomCenter,
           child: _Bar(
