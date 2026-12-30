@@ -53,24 +53,90 @@ const String _apiBase = 'https://zubia-rentals.vercel.app';
 // fails with "The setter 'zubiaListingId' isn't defined".
 
 // ═══════════════════════════════════════════════════════════════
+//  LIGHT AND DARK
+//
+//  Follows the phone unless somebody chose one in Profile. The choice
+//  is kept on the phone, which is how five widgets that cannot share
+//  code agree on it. Every colour below asks _dark, so none of them
+//  can be used in a const.
+// ═══════════════════════════════════════════════════════════════
+bool _dark = false;
+
+/// 'auto', 'light' or 'dark'.
+String _look = 'auto';
+const String _lookKey = 'zubia.look';
+
+/// True when the choice changed since this widget last read it.
+Future<bool> _loadLook() async {
+  final was = _look;
+  final prefs = await SharedPreferences.getInstance();
+  _look = prefs.getString(_lookKey) ?? 'auto';
+  return _look != was;
+}
+
+bool _isDark(MediaQueryData mq) =>
+    _look == 'dark' ||
+    (_look == 'auto' && mq.platformBrightness == Brightness.dark);
+
+/// The clock and battery, over the page.
+SystemUiOverlayStyle get _bars =>
+    _dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
+
+// ═══════════════════════════════════════════════════════════════
 //  TOKENS — identical in home, search, listing, saved and profile.
 // ═══════════════════════════════════════════════════════════════
-const Color _white = Color(0xFFFFFFFF);
-const Color _ink = Color(0xFF10291F);
-const Color _inkSoft = Color(0xFF26443A);
-const Color _mid = Color(0xFF5C6B62);
-const Color _light = Color(0xFF9BA8A0);
-const Color _hairline = Color(0xFFE9E6DF);
-const Color _tile = Color(0xFFF8F7F3);
-const Color _brand = Color(0xFF1C771D);
-const Color _brandPale = Color(0xFFEDF7ED);
+Color get _white =>
+    _dark ? const Color(0xFF1A211D) : const Color(0xFFFFFFFF);
+Color get _ink =>
+    _dark ? const Color(0xFFF1F5F2) : const Color(0xFF10291F);
+Color get _inkSoft =>
+    _dark ? const Color(0xFFD0DAD4) : const Color(0xFF26443A);
+Color get _mid =>
+    _dark ? const Color(0xFFA5B2AA) : const Color(0xFF5C6B62);
+Color get _light =>
+    _dark ? const Color(0xFF7D8A83) : const Color(0xFF9BA8A0);
+Color get _hairline =>
+    _dark ? const Color(0xFF2C3530) : const Color(0xFFE9E6DF);
+Color get _tile =>
+    _dark ? const Color(0xFF0F1412) : const Color(0xFFF8F7F3);
+Color get _brand =>
+    _dark ? const Color(0xFF7CCB7E) : const Color(0xFF1C771D);
+Color get _brandPale =>
+    _dark ? const Color(0xFF1D3521) : const Color(0xFFEDF7ED);
 
 /// Mint, for marks that sit on a dark photo overlay, where the brand
 /// green is too close to the dark behind it to read.
 const Color _mint = Color(0xFF9BD79C);
-const Color _clay = Color(0xFFA8441F);
-const Color _clayPale = Color(0xFFFBF1EC);
-const Color _ember = Color(0xFFC0392B);
+Color get _clay =>
+    _dark ? const Color(0xFFF0A080) : const Color(0xFFA8441F);
+Color get _clayPale =>
+    _dark ? const Color(0xFF38241B) : const Color(0xFFFBF1EC);
+Color get _ember =>
+    _dark ? const Color(0xFFFF8A7A) : const Color(0xFFC0392B);
+
+/// White whatever the setting: words on green, marks on a photo.
+const Color _snow = Color(0xFFFFFFFF);
+
+/// Green behind white words. In the dark it is not the green that
+/// words are written in, which has to be much paler to read.
+Color get _brandFill =>
+    _dark ? const Color(0xFF23862A) : const Color(0xFF1C771D);
+
+/// Grabbers and outlines.
+Color get _grab =>
+    _dark ? const Color(0xFF46514A) : const Color(0xFFD9D5CB);
+
+/// A plain round button on a bar.
+Color get _wash =>
+    _dark ? const Color(0x1FFFFFFF) : const Color(0x12102A1F);
+
+/// The message at the foot of the screen.
+Color get _toast =>
+    _dark ? const Color(0xFF2E3B34) : const Color(0xFF10291F);
+
+/// Behind the map while it loads.
+Color get _mapBg =>
+    _dark ? const Color(0xFF242826) : const Color(0xFFF2F3F4);
 
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 
@@ -106,7 +172,7 @@ bool? _geistAvailable;
 TextStyle _font(
   double size, {
   FontWeight weight = FontWeight.w400,
-  Color color = _inkSoft,
+  Color? color,
   double height = 1.3,
 }) {
   final s = size * _ui;
@@ -114,7 +180,7 @@ TextStyle _font(
   final base = TextStyle(
     fontSize: s,
     fontWeight: weight,
-    color: color,
+    color: color ?? _inkSoft,
     height: height,
     letterSpacing: s * _trackingFor(s),
   );
@@ -151,12 +217,12 @@ TextStyle _font(
 }
 
 TextStyle _title(double size,
-        {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
-    _font(size, weight: weight, color: color, height: 1.15);
+        {FontWeight weight = FontWeight.w700, Color? color}) =>
+    _font(size, weight: weight, color: color ?? _ink, height: 1.15);
 
 TextStyle _txt(double size,
         {FontWeight weight = FontWeight.w400,
-        Color color = _inkSoft,
+        Color? color,
         double height = 1.3}) =>
     _font(size, weight: weight, color: color, height: height);
 
@@ -261,7 +327,8 @@ class _SkeletonState extends State<_Skeleton>
 //  With "Increase contrast" switched on in the phone's settings, the
 //  blur goes and the tint turns solid.
 // ═══════════════════════════════════════════════════════════════
-const Color _glassLight = Color(0xB3FFFFFF);
+Color get _glassLight =>
+    _dark ? const Color(0xA61C2420) : const Color(0xB3FFFFFF);
 const Color _glassDark = Color(0x94101F18);
 
 class _Glass extends StatelessWidget {
@@ -292,7 +359,7 @@ class _Glass extends StatelessWidget {
     Widget body = DecoratedBox(
       decoration: BoxDecoration(color: fill, borderRadius: radius),
       child: CustomPaint(
-        foregroundPainter: _RimPainter(radius, dark),
+        foregroundPainter: _RimPainter(radius, dark, _dark),
         child: Padding(padding: padding, child: child),
       ),
     );
@@ -324,10 +391,11 @@ class _Glass extends StatelessWidget {
 }
 
 class _RimPainter extends CustomPainter {
-  const _RimPainter(this.radius, this.dark);
+  const _RimPainter(this.radius, this.dark, this.night);
 
   final BorderRadius radius;
   final bool dark;
+  final bool night;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -341,7 +409,9 @@ class _RimPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: dark
+          colors: night
+              ? const [Color(0x59FFFFFF), Color(0x0FFFFFFF), Color(0x33FFFFFF)]
+              : dark
               ? const [Color(0x99FFFFFF), Color(0x1AFFFFFF), Color(0x59FFFFFF)]
               : const [Color(0xFFFFFFFF), Color(0x40FFFFFF), Color(0xCCFFFFFF)],
           stops: const [0, 0.5, 1],
@@ -351,7 +421,7 @@ class _RimPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RimPainter old) =>
-      old.dark != dark || old.radius != radius;
+      old.dark != dark || old.night != night || old.radius != radius;
 }
 
 /// A round control. Dark glass over a photo, which reads on a bright
@@ -380,7 +450,7 @@ class _RoundButton extends StatelessWidget {
       width: 44,
       height: 44,
       child: Icon(icon,
-          size: 21, color: colour ?? (disc == _Disc.dark ? _white : _ink)),
+          size: 21, color: colour ?? (disc == _Disc.dark ? _snow : _ink)),
     );
     return Semantics(
       button: true,
@@ -390,8 +460,8 @@ class _RoundButton extends StatelessWidget {
         onTap: onTap,
         child: disc == _Disc.plain
             ? DecoratedBox(
-                decoration: const BoxDecoration(
-                    color: Color(0x12102A1F), shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                    color: _wash, shape: BoxShape.circle),
                 child: face,
               )
             : _Glass(
@@ -417,7 +487,7 @@ class _GlassPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = dark ? _white : _ink;
+    final ink = dark ? _snow : _ink;
     return Semantics(
       button: true,
       child: _Pressable(
@@ -482,15 +552,15 @@ class _Field extends StatelessWidget {
               const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _hairline),
+            borderSide: BorderSide(color: _hairline),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _hairline),
+            borderSide: BorderSide(color: _hairline),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _brand, width: 1.5),
+            borderSide: BorderSide(color: _brand, width: 1.5),
           ),
           errorStyle: _txt(12, color: _ember),
         ),
@@ -837,8 +907,8 @@ Widget _photoOf(String url, {int? cacheWidth}) => CachedNetworkImage(
       width: double.infinity,
       height: double.infinity,
       memCacheWidth: cacheWidth,
-      placeholder: (_, __) => const ColoredBox(color: _hairline),
-      errorWidget: (_, __, ___) => const ColoredBox(color: _hairline),
+      placeholder: (_, __) => ColoredBox(color: _hairline),
+      errorWidget: (_, __, ___) => ColoredBox(color: _hairline),
     );
 
 /// The dots on a photo, in their own dark capsule. Five at most: past
@@ -870,7 +940,7 @@ class _Dots extends StatelessWidget {
               width: i == at ? 9 : 6,
               height: i == at ? 9 : 6,
               decoration: BoxDecoration(
-                color: i == at ? _white : const Color(0xA6FFFFFF),
+                color: i == at ? _snow : const Color(0xA6FFFFFF),
                 shape: BoxShape.circle,
               ),
             ),
@@ -917,7 +987,7 @@ class _ListingCardState extends State<_ListingCard> {
                 fit: StackFit.expand,
                 children: [
                   if (photos.isEmpty)
-                    const ColoredBox(
+                    ColoredBox(
                       color: _hairline,
                       child: Icon(Icons.image_not_supported_outlined,
                           color: _light, size: 28),
@@ -1030,6 +1100,20 @@ bool get _hasMapbox => _mapboxToken.isNotEmpty;
 /// Softens OpenStreetMap's colours so the prices stand out. The same
 /// numbers as Search and the website: see _mapFilter in search.dart.
 ColorFilter get _mapFilter {
+  // At night the streets are turned over: dark land, paler roads, and
+  // the names light enough to read.
+  if (_dark) {
+    const lr = 0.213, lg = 0.715, lb = 0.072;
+    const s = 0.25, k = -0.8, o = 237.0;
+    const r = lr * (1 - s), g = lg * (1 - s), b = lb * (1 - s);
+    return const ColorFilter.matrix(<double>[
+      k * (r + s), k * g, k * b, 0, o,
+      k * r, k * (g + s), k * b, 0, o,
+      k * r, k * g, k * (b + s), 0, o,
+      0, 0, 0, 1, 0,
+    ]);
+  }
+
   const lr = 0.213, lg = 0.715, lb = 0.072;
   const s = 0.45, k = 1.06 * 0.93, o = 1.06 * 127.5 * (1 - 0.93);
   const r = lr * (1 - s), g = lg * (1 - s), b = lb * (1 - s);
@@ -1235,7 +1319,7 @@ class _TileMapState extends State<_TileMap>
             ],
           );
           return ColoredBox(
-            color: const Color(0xFFF2F3F4),
+            color: _mapBg,
             child: Stack(
               clipBehavior: Clip.hardEdge,
               children: [
@@ -1367,9 +1451,13 @@ class _TileMapState extends State<_TileMap>
       final fill = selected
           ? _ink
           : l.id == widget.home.id
-              ? _brand
+              ? _brandFill
               : _white;
-      final ink = fill == _white ? _ink : _white;
+      final ink = selected
+          ? _white
+          : fill == _white
+              ? _ink
+              : _snow;
 
       out.add(
         Positioned(
@@ -1411,7 +1499,7 @@ class _TileMapState extends State<_TileMap>
                         width: 14,
                         height: 14,
                         decoration: BoxDecoration(
-                          color: _brand,
+                          color: _brandFill,
                           shape: BoxShape.circle,
                           border: Border.all(color: _white, width: 2.5),
                           boxShadow: _lift,
@@ -1468,7 +1556,7 @@ class _MapCredit extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
           decoration: BoxDecoration(
-            color: const Color(0xD9FFFFFF),
+            color: _white.withOpacity(0.85),
             borderRadius: BorderRadius.circular(7),
           ),
           child: Text(
@@ -1547,7 +1635,7 @@ class _MapScreenState extends State<_MapScreen> {
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: (_satellite
                 ? SystemUiOverlayStyle.light
-                : SystemUiOverlayStyle.dark)
+                : _bars)
             .copyWith(statusBarColor: Colors.transparent),
         child: Scaffold(
           backgroundColor: _tile,
@@ -1653,7 +1741,7 @@ class _MapScreenState extends State<_MapScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(horizontal: 18),
                       child: _MapCredit(),
                     ),
@@ -1683,10 +1771,10 @@ class _MapScreenState extends State<_MapScreen> {
             ),
           ),
         );
-    const line = SizedBox(
+    final line = SizedBox(
       width: 24,
       height: 1,
-      child: ColoredBox(color: Color(0x26102A1F)),
+      child: ColoredBox(color: _grab),
     );
     return _Glass(
       radius: const BorderRadius.all(Radius.circular(22)),
@@ -1731,7 +1819,7 @@ class _MapScreenState extends State<_MapScreen> {
               SizedBox(
                 width: 112,
                 child: l.photos.isEmpty
-                    ? const ColoredBox(color: _hairline)
+                    ? ColoredBox(color: _hairline)
                     : _photoOf(l.photos.first, cacheWidth: 400),
               ),
               Expanded(
@@ -1873,6 +1961,9 @@ class _ZubiaListingState extends State<ZubiaListing> {
   @override
   void initState() {
     super.initState();
+    _loadLook().then((changed) {
+      if (changed && mounted) setState(() {});
+    });
     _scroll.addListener(_onScroll);
     _SavedStore().load();
     _load();
@@ -2013,6 +2104,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     _ui = (mq.size.width / 390).clamp(0.86, 1.08);
+    _dark = _isDark(mq);
     _photoHeight = mq.size.height * 0.46;
 
     final ready = !_loading && !_noListing && _error == null;
@@ -2029,7 +2121,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
         builder: (_, past, child) => AnnotatedRegion<SystemUiOverlayStyle>(
           value: (ready && !past
                   ? SystemUiOverlayStyle.light
-                  : SystemUiOverlayStyle.dark)
+                  : _bars)
               .copyWith(statusBarColor: Colors.transparent),
           child: child!,
         ),
@@ -2064,7 +2156,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
         _Skeleton(w, _photoHeight, radius: 0),
         Padding(
           padding: EdgeInsets.fromLTRB(_padH, 20, _padH, 0),
-          child: const Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _Skeleton(200, 30, radius: 8),
@@ -2098,9 +2190,9 @@ class _ZubiaListingState extends State<ZubiaListing> {
                     Container(
                       width: 76,
                       height: 76,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                           color: _brandPale, shape: BoxShape.circle),
-                      child: const Icon(Icons.home_outlined,
+                      child: Icon(Icons.home_outlined,
                           size: 32, color: _brand),
                     ),
                     const SizedBox(height: 16),
@@ -2121,12 +2213,12 @@ class _ZubiaListingState extends State<ZubiaListing> {
                         padding: const EdgeInsets.symmetric(horizontal: 22),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: _brand,
+                          color: _brandFill,
                           borderRadius: BorderRadius.circular(23),
                         ),
                         child: Text('Go to Search',
                             style: _txt(15,
-                                weight: FontWeight.w700, color: _white)),
+                                weight: FontWeight.w700, color: _snow)),
                       ),
                     ),
                   ],
@@ -2157,9 +2249,9 @@ class _ZubiaListingState extends State<ZubiaListing> {
                     Container(
                       width: 76,
                       height: 76,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                           color: _clayPale, shape: BoxShape.circle),
-                      child: const Icon(Icons.cloud_off_rounded,
+                      child: Icon(Icons.cloud_off_rounded,
                           size: 32, color: _clay),
                     ),
                     const SizedBox(height: 16),
@@ -2177,12 +2269,12 @@ class _ZubiaListingState extends State<ZubiaListing> {
                         padding: const EdgeInsets.symmetric(horizontal: 22),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: _brand,
+                          color: _brandFill,
                           borderRadius: BorderRadius.circular(23),
                         ),
                         child: Text('Try again',
                             style: _txt(15,
-                                weight: FontWeight.w700, color: _white)),
+                                weight: FontWeight.w700, color: _snow)),
                       ),
                     ),
                   ],
@@ -2343,7 +2435,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
   Widget _headline(_Listing l) => Container(
         key: _sections['Overview'],
         width: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: _white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
         ),
@@ -2356,7 +2448,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
                 width: 40,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD9D5CB),
+                  color: _grab,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
@@ -2515,7 +2607,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
                                 width: entry.key == now ? 26 : 0,
                                 height: 3,
                                 decoration: BoxDecoration(
-                                  color: _brand,
+                                  color: _brandFill,
                                   borderRadius: BorderRadius.circular(2),
                                 ),
                               ),
@@ -2630,13 +2722,13 @@ class _ZubiaListingState extends State<ZubiaListing> {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: ok ? _brand : _clayPale,
+              color: ok ? _brandFill : _clayPale,
               shape: BoxShape.circle,
             ),
             child: Icon(
                 ok ? Icons.verified_outlined : Icons.warning_amber_rounded,
                 size: 24,
-                color: ok ? _white : _clay),
+                color: ok ? _snow : _clay),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -2714,7 +2806,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
                                     zoom: 13.6,
                                     interactive: false,
                                   )
-                                : const ColoredBox(color: _hairline),
+                                : ColoredBox(color: _hairline),
                           ),
                         ),
                       ),
@@ -2726,7 +2818,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
                     child: _GlassPill(Icons.open_in_full_rounded, 'Open map',
                         onTap: _openMap),
                   ),
-                  const Positioned(left: 8, bottom: 8, child: _MapCredit()),
+                  Positioned(left: 8, bottom: 8, child: _MapCredit()),
                 ],
               ),
             ),
@@ -2768,7 +2860,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(23),
-            border: Border.all(color: const Color(0xFFD9D5CB), width: 1.2),
+            border: Border.all(color: _grab, width: 1.2),
           ),
           child: FittedBox(
             fit: BoxFit.scaleDown,
@@ -2805,9 +2897,9 @@ class _ZubiaListingState extends State<ZubiaListing> {
             height: 50,
             alignment: Alignment.center,
             decoration:
-                const BoxDecoration(color: _brand, shape: BoxShape.circle),
+                BoxDecoration(color: _brandFill, shape: BoxShape.circle),
             child: Text(name.isEmpty ? 'Z' : name[0].toUpperCase(),
-                style: _title(20, color: _white)),
+                style: _title(20, color: _snow)),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -2833,7 +2925,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
               ],
             ),
           ),
-          if (agent) const Icon(Icons.chevron_right_rounded, color: _light),
+          if (agent) Icon(Icons.chevron_right_rounded, color: _light),
         ],
       ),
     );
@@ -2856,7 +2948,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 1),
                       child: Icon(Icons.check_circle_rounded,
                           size: 19, color: _brand),
@@ -2906,7 +2998,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
       fit: StackFit.expand,
       children: [
         if (photos.isEmpty)
-          const ColoredBox(
+          ColoredBox(
             color: _hairline,
             child: Icon(Icons.image_not_supported_outlined,
                 color: _light, size: 34),
@@ -2988,7 +3080,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
   /// The lump sum, and where it goes. The number that decides whether a
   /// viewing is worth the trip across town.
   Widget _moveInPanel(_Listing l) {
-    const shades = [_brand, _mint, _clay];
+    final shades = [_brand, _mint, _clay];
     int amount(Map<String, dynamic> r) =>
         (r['amountUGX'] as num?)?.toInt() ?? 0;
     final lines = l.moveInLines;
@@ -3060,7 +3152,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 1),
               child:
                   Icon(Icons.warning_amber_rounded, size: 17, color: _clay),
@@ -3161,7 +3253,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
                         Container(
                           width: 38,
                           height: 38,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                               color: _brandPale, shape: BoxShape.circle),
                           child: Icon(icon, size: 20, color: _brand),
                         ),
@@ -3241,10 +3333,10 @@ class _ZubiaListingState extends State<ZubiaListing> {
                 child: Container(
                   width: 52,
                   height: 52,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                       color: _white, shape: BoxShape.circle),
                   child:
-                      const Icon(Icons.call_rounded, size: 22, color: _brand),
+                      Icon(Icons.call_rounded, size: 22, color: _brand),
                 ),
               ),
             ),
@@ -3288,7 +3380,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: filled ? _brand : _white,
+              color: filled ? _brandFill : _white,
               borderRadius: BorderRadius.circular(26),
             ),
             child: FittedBox(
@@ -3297,7 +3389,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
                   maxLines: 1,
                   style: _txt(15.5,
                       weight: FontWeight.w700,
-                      color: filled ? _white : _brand)),
+                      color: filled ? _snow : _brand)),
             ),
           ),
         ),
@@ -3324,9 +3416,9 @@ class _ZubiaListingState extends State<ZubiaListing> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: _ink,
+        backgroundColor: _toast,
         content: Text("Couldn't open that here. Number copied: +$n",
-            style: _txt(14, color: _white)),
+            style: _txt(14, color: _snow)),
       ),
     );
   }
@@ -3364,7 +3456,7 @@ class _MoreState extends State<_More> {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Divider(height: 1, thickness: 1, color: _hairline),
+          Divider(height: 1, thickness: 1, color: _hairline),
           Semantics(
             button: true,
             expanded: _open,
@@ -3385,7 +3477,7 @@ class _MoreState extends State<_More> {
                     AnimatedRotation(
                       turns: _open ? 0.5 : 0,
                       duration: const Duration(milliseconds: 200),
-                      child: const Icon(Icons.keyboard_arrow_down_rounded,
+                      child: Icon(Icons.keyboard_arrow_down_rounded,
                           size: 22, color: _brand),
                     ),
                   ],
@@ -3509,7 +3601,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
                     fit: BoxFit.contain,
                     width: double.infinity,
                     height: double.infinity,
-                    errorWidget: (_, __, ___) => const Icon(
+                    errorWidget: (_, __, ___) => Icon(
                         Icons.image_not_supported_outlined,
                         color: _light,
                         size: 34),
@@ -3531,7 +3623,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
                     child: Text('${_at + 1} of ${photos.length}',
                         textAlign: TextAlign.center,
                         style: _txt(15,
-                            weight: FontWeight.w700, color: _white)),
+                            weight: FontWeight.w700, color: _snow)),
                   ),
                   const SizedBox(width: 44),
                 ],
@@ -3561,9 +3653,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                                color: i == _at
-                                    ? _white
-                                    : _white.withOpacity(0),
+                                color: i == _at ? _snow : _snow.withOpacity(0),
                                 width: 2),
                           ),
                           padding: const EdgeInsets.all(2),
@@ -3681,11 +3771,11 @@ class _EnquirySheetState extends State<_EnquirySheet> {
       messenger.showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: _ink,
+          backgroundColor: _toast,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           content: Text('Sent. Keep your phone near for a call or WhatsApp.',
-              style: _txt(13.5, color: _white)),
+              style: _txt(13.5, color: _snow)),
         ),
       );
     } on _ApiError catch (e) {
@@ -3701,6 +3791,7 @@ class _EnquirySheetState extends State<_EnquirySheet> {
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     _ui = (mq.size.width / 390).clamp(0.86, 1.08);
+    _dark = _isDark(mq);
 
     return Padding(
       // Lifts the sheet above the keyboard, or the send button sits
@@ -3709,7 +3800,7 @@ class _EnquirySheetState extends State<_EnquirySheet> {
       child: _Glass(
         radius: const BorderRadius.vertical(top: Radius.circular(30)),
         // Nearly solid. There is a form on it.
-        tint: const Color(0xE6FFFFFF),
+        tint: _white.withOpacity(0.92),
         blur: 28,
         child: SingleChildScrollView(
           child: Column(
@@ -3720,7 +3811,7 @@ class _EnquirySheetState extends State<_EnquirySheet> {
                 height: 4,
                 margin: const EdgeInsets.only(top: 10, bottom: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD9D5CB),
+                  color: _grab,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -3807,7 +3898,7 @@ class _EnquirySheetState extends State<_EnquirySheet> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Icons.error_outline_rounded,
+                            Icon(Icons.error_outline_rounded,
                                 size: 16, color: _ember),
                             const SizedBox(width: 7),
                             Expanded(
@@ -3851,7 +3942,7 @@ class _EnquirySheetState extends State<_EnquirySheet> {
                           width: double.infinity,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: _brand,
+                            color: _brandFill,
                             borderRadius: BorderRadius.circular(26),
                           ),
                           child: _sending
@@ -3859,18 +3950,18 @@ class _EnquirySheetState extends State<_EnquirySheet> {
                                   width: 20,
                                   height: 20,
                                   child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: _white),
+                                      strokeWidth: 2, color: _snow),
                                 )
                               : Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     const Icon(Icons.send_rounded,
-                                        size: 18, color: _white),
+                                        size: 18, color: _snow),
                                     const SizedBox(width: 8),
                                     Text('Send request',
                                         style: _txt(15,
                                             weight: FontWeight.w700,
-                                            color: _white)),
+                                            color: _snow)),
                                   ],
                                 ),
                         ),

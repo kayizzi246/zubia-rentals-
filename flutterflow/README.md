@@ -473,7 +473,15 @@ five.
   listing. Never behind a paragraph, and never on every card in a list:
   each blur is work for a cheap phone. It turns solid when the phone's
   "Increase contrast" setting is on.
-- **The tab bar** is the same code on every tab page.
+- **The tab bar** (`_NavBar`) is the same code on every tab page. A lens
+  of glass marks the open tab, slides to the next one while the pages
+  change, and can be dragged. A `Hero` carries it from one page's bar to
+  the next, so all four files must have the same version of it.
+- **Light and dark** follow the phone, or the choice under Appearance in
+  Profile, kept on the phone as `zubia.look`. Every colour is a getter
+  that asks `_dark`, so none of them can sit inside a `const`. White
+  words on green are `_snow`, and the green behind them `_brandFill`;
+  `_white` and `_brand` change in the dark.
 - **Colours** are Zubia's, matching `web/app/globals.css` — green at
   three depths (`#1c771d` / `#124e13` / `#edf7ed`), a warm
   off-white page (`#f8f7f3`), clay (`#A8441F`) as the supporting hue,

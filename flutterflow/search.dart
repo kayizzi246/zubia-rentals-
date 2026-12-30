@@ -146,6 +146,20 @@ const double _mapContrast = 0.93;
 /// Applied to the tile layer only. Filtering the whole map would wash
 /// out the price pins along with the streets.
 ColorFilter get _mapFilter {
+  // At night the streets are turned over: dark land, paler roads, and
+  // the names light enough to read.
+  if (_dark) {
+    const lr = 0.213, lg = 0.715, lb = 0.072;
+    const s = 0.25, k = -0.8, o = 237.0;
+    const r = lr * (1 - s), g = lg * (1 - s), b = lb * (1 - s);
+    return const ColorFilter.matrix(<double>[
+      k * (r + s), k * g, k * b, 0, o,
+      k * r, k * (g + s), k * b, 0, o,
+      k * r, k * g, k * (b + s), 0, o,
+      0, 0, 0, 1, 0,
+    ]);
+  }
+
   if (_mapStyle == _MapStyle.standard) {
     return const ColorFilter.matrix(<double>[
       1, 0, 0, 0, 0,
@@ -184,7 +198,7 @@ ColorFilter get _mapFilter {
 /// adding a style makes this fail to compile until it is given a
 /// backdrop — rather than silently falling through to the wrong one.
 Color get _mapBackdrop => switch (_mapStyle) {
-      _MapStyle.muted => const Color(0xFFF2F3F4),
+      _MapStyle.muted => _mapBg,
       _MapStyle.standard => _tile,
     };
 
@@ -217,6 +231,36 @@ const String _apiBase = 'https://zubia-rentals.vercel.app';
 // listing.dart for why it cannot be a top-level variable.
 
 // ═══════════════════════════════════════════════════════════════
+//  LIGHT AND DARK
+//
+//  Follows the phone unless somebody chose one in Profile. The choice
+//  is kept on the phone, which is how five widgets that cannot share
+//  code agree on it. Every colour below asks _dark, so none of them
+//  can be used in a const.
+// ═══════════════════════════════════════════════════════════════
+bool _dark = false;
+
+/// 'auto', 'light' or 'dark'.
+String _look = 'auto';
+const String _lookKey = 'zubia.look';
+
+/// True when the choice changed since this widget last read it.
+Future<bool> _loadLook() async {
+  final was = _look;
+  final prefs = await SharedPreferences.getInstance();
+  _look = prefs.getString(_lookKey) ?? 'auto';
+  return _look != was;
+}
+
+bool _isDark(MediaQueryData mq) =>
+    _look == 'dark' ||
+    (_look == 'auto' && mq.platformBrightness == Brightness.dark);
+
+/// The clock and battery, over the page.
+SystemUiOverlayStyle get _bars =>
+    _dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
+
+// ═══════════════════════════════════════════════════════════════
 //  TOKENS — identical in all five widgets.
 //
 //  Flat and white, in the manner of the big property apps: hairline
@@ -228,38 +272,80 @@ const String _apiBase = 'https://zubia-rentals.vercel.app';
 //  one product. No amber in the app. Clay stays muted for the move-in
 //  cost.
 // ═══════════════════════════════════════════════════════════════
-const Color _white = Color(0xFFFFFFFF);
-const Color _bg = Color(0xFFFFFFFF);
+Color get _white =>
+    _dark ? const Color(0xFF1A211D) : const Color(0xFFFFFFFF);
+Color get _bg =>
+    _dark ? const Color(0xFF0F1412) : const Color(0xFFFFFFFF);
 
 /// Headings and prices.
-const Color _ink = Color(0xFF10291F);
+Color get _ink =>
+    _dark ? const Color(0xFFF1F5F2) : const Color(0xFF10291F);
 
 /// Body copy and the facts line.
-const Color _body = Color(0xFF26443A);
+Color get _body =>
+    _dark ? const Color(0xFFD0DAD4) : const Color(0xFF26443A);
 
 /// Captions, addresses, anything secondary.
-const Color _mid = Color(0xFF5C6B62);
+Color get _mid =>
+    _dark ? const Color(0xFFA5B2AA) : const Color(0xFF5C6B62);
 
 /// Placeholders and disabled glyphs. Never load-bearing.
-const Color _light = Color(0xFF9BA8A0);
+Color get _light =>
+    _dark ? const Color(0xFF7D8A83) : const Color(0xFF9BA8A0);
 
 /// The hairline. Does the work a card border used to.
-const Color _line = Color(0xFFE9E6DF);
+Color get _line =>
+    _dark ? const Color(0xFF2C3530) : const Color(0xFFE9E6DF);
 
 /// The thick grey band that separates one block of content from the
 /// next, instead of a card edge round each.
-const Color _band = Color(0xFFEFEDE6);
+Color get _band =>
+    _dark ? const Color(0xFF0A0E0C) : const Color(0xFFEFEDE6);
 
-const Color _tile = Color(0xFFF8F7F3);
-const Color _brand = Color(0xFF1C771D);
-const Color _brandPale = Color(0xFFEDF7ED);
+Color get _tile =>
+    _dark ? const Color(0xFF0F1412) : const Color(0xFFF8F7F3);
+Color get _brand =>
+    _dark ? const Color(0xFF7CCB7E) : const Color(0xFF1C771D);
+Color get _brandPale =>
+    _dark ? const Color(0xFF1D3521) : const Color(0xFFEDF7ED);
 
-const Color _clay = Color(0xFFA8441F);
-const Color _clayPale = Color(0xFFFBF1EC);
+Color get _clay =>
+    _dark ? const Color(0xFFF0A080) : const Color(0xFFA8441F);
+Color get _clayPale =>
+    _dark ? const Color(0xFF38241B) : const Color(0xFFFBF1EC);
 
 /// For marks on a dark photo, where the brand green is too close to
 /// the dark behind it to read.
 const Color _mint = Color(0xFF9BD79C);
+
+/// White whatever the setting: words on green, marks on a photo.
+const Color _snow = Color(0xFFFFFFFF);
+const Color _clayFill = Color(0xFFA8441F);
+
+/// Green behind white words. In the dark it is not the green that
+/// words are written in, which has to be much paler to read.
+Color get _brandFill =>
+    _dark ? const Color(0xFF23862A) : const Color(0xFF1C771D);
+
+/// Grabbers and outlines.
+Color get _grab =>
+    _dark ? const Color(0xFF46514A) : const Color(0xFFD9D5CB);
+
+/// The message at the foot of the screen.
+Color get _toast =>
+    _dark ? const Color(0xFF2E3B34) : const Color(0xFF10291F);
+
+/// Behind the map while it loads.
+Color get _mapBg =>
+    _dark ? const Color(0xFF242826) : const Color(0xFFF2F3F4);
+
+/// The tab bar.
+Color get _navGlass =>
+    _dark ? const Color(0xB3192019) : const Color(0xB8FFFFFF);
+
+/// What slides under the chosen tab.
+Color get _navLens =>
+    _dark ? const Color(0x2EFFFFFF) : const Color(0x99D3E5D3);
 
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 const double _tabBarHeight = 64;
@@ -295,7 +381,7 @@ bool? _geistAvailable;
 TextStyle _font(
   double size, {
   FontWeight weight = FontWeight.w400,
-  Color color = _body,
+  Color? color,
   double height = 1.3,
 }) {
   final s = size * _ui;
@@ -303,7 +389,7 @@ TextStyle _font(
   final base = TextStyle(
     fontSize: s,
     fontWeight: weight,
-    color: color,
+    color: color ?? _body,
     height: height,
     letterSpacing: s * _trackingFor(s),
   );
@@ -340,12 +426,12 @@ TextStyle _font(
 }
 
 TextStyle _title(double size,
-        {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
-    _font(size, weight: weight, color: color, height: 1.18);
+        {FontWeight weight = FontWeight.w700, Color? color}) =>
+    _font(size, weight: weight, color: color ?? _ink, height: 1.18);
 
 TextStyle _txt(double size,
         {FontWeight weight = FontWeight.w400,
-        Color color = _body,
+        Color? color,
         double height = 1.3}) =>
     _font(size, weight: weight, color: color, height: height);
 
@@ -385,11 +471,13 @@ const List<BoxShadow> _cardLift = [
 //  With "Increase contrast" switched on in the phone's settings, the
 //  blur goes and the tint turns solid.
 // ═══════════════════════════════════════════════════════════════
-const Color _glassLight = Color(0xB3FFFFFF);
+Color get _glassLight =>
+    _dark ? const Color(0xA61C2420) : const Color(0xB3FFFFFF);
 const Color _glassDark = Color(0x94101F18);
 
 /// The controls over the map: thicker, because people type in them.
-const Color _controlGlass = Color(0xD1FFFFFF);
+Color get _controlGlass =>
+    _dark ? const Color(0xD11C2420) : const Color(0xD1FFFFFF);
 
 class _Glass extends StatelessWidget {
   const _Glass({
@@ -419,7 +507,7 @@ class _Glass extends StatelessWidget {
     Widget body = DecoratedBox(
       decoration: BoxDecoration(color: fill, borderRadius: radius),
       child: CustomPaint(
-        foregroundPainter: _RimPainter(radius, dark),
+        foregroundPainter: _RimPainter(radius, dark, _dark),
         child: Padding(padding: padding, child: child),
       ),
     );
@@ -451,10 +539,11 @@ class _Glass extends StatelessWidget {
 }
 
 class _RimPainter extends CustomPainter {
-  const _RimPainter(this.radius, this.dark);
+  const _RimPainter(this.radius, this.dark, this.night);
 
   final BorderRadius radius;
   final bool dark;
+  final bool night;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -468,7 +557,9 @@ class _RimPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: dark
+          colors: night
+              ? const [Color(0x59FFFFFF), Color(0x0FFFFFFF), Color(0x33FFFFFF)]
+              : dark
               ? const [Color(0x99FFFFFF), Color(0x1AFFFFFF), Color(0x59FFFFFF)]
               : const [Color(0xFFFFFFFF), Color(0x40FFFFFF), Color(0xCCFFFFFF)],
           stops: const [0, 0.5, 1],
@@ -478,7 +569,7 @@ class _RimPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RimPainter old) =>
-      old.dark != dark || old.radius != radius;
+      old.dark != dark || old.night != night || old.radius != radius;
 }
 
 /// A price tag with a point under it.
@@ -583,7 +674,7 @@ class _PillButton extends StatelessWidget {
           padding: expand ? null : const EdgeInsets.symmetric(horizontal: 24),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: _brand,
+            color: _brandFill,
             borderRadius: BorderRadius.circular(height / 2),
           ),
           // White on the brand green is 5.67:1. The primary action is
@@ -591,7 +682,7 @@ class _PillButton extends StatelessWidget {
           // page's "Request a viewing" - so the one amber it used to be
           // does not read as a different kind of button.
           child: Text(label,
-              style: _txt(16, weight: FontWeight.w700, color: _white)),
+              style: _txt(16, weight: FontWeight.w700, color: _snow)),
         ),
       );
 }
@@ -601,12 +692,12 @@ class _GhostPill extends StatelessWidget {
   const _GhostPill({
     required this.label,
     required this.onTap,
-    this.color = _brand,
+    this.color,
   });
 
   final String label;
   final VoidCallback onTap;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => _Press(
@@ -622,7 +713,8 @@ class _GhostPill extends StatelessWidget {
             border: Border.all(color: _line),
           ),
           child: Text(label,
-              style: _txt(14.5, weight: FontWeight.w600, color: color)),
+              style: _txt(14.5,
+                  weight: FontWeight.w600, color: color ?? _brand)),
         ),
       );
 }
@@ -646,7 +738,7 @@ class _CircleBtn extends StatelessWidget {
         child: Container(
           width: size,
           height: size,
-          decoration: const BoxDecoration(color: _tile, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: _tile, shape: BoxShape.circle),
           child: Icon(icon, size: size * 0.5, color: _ink),
         ),
       );
@@ -696,7 +788,7 @@ class _Chip extends StatelessWidget {
                       color: selected ? _brand : _body)),
               if (showClear && selected) ...[
                 const SizedBox(width: 5),
-                const Icon(Icons.close_rounded, size: 15, color: _brand),
+                Icon(Icons.close_rounded, size: 15, color: _brand),
               ],
             ],
           ),
@@ -733,7 +825,7 @@ class _Dots extends StatelessWidget {
               width: i == at ? 9 : 6,
               height: i == at ? 9 : 6,
               decoration: BoxDecoration(
-                color: i == at ? _white : const Color(0xA6FFFFFF),
+                color: i == at ? _snow : const Color(0xA6FFFFFF),
                 shape: BoxShape.circle,
               ),
             ),
@@ -764,7 +856,7 @@ class _PhotoStripState extends State<_PhotoStrip> {
   @override
   Widget build(BuildContext context) {
     final photos = widget.photos;
-    const blank = ColoredBox(
+    final blank = ColoredBox(
       color: _tile,
       child: Icon(Icons.image_not_supported_outlined, color: _light, size: 28),
     );
@@ -785,7 +877,7 @@ class _PhotoStripState extends State<_PhotoStrip> {
               imageUrl: photos[i],
               fit: BoxFit.cover,
               memCacheWidth: 900,
-              placeholder: (_, __) => const ColoredBox(color: _tile),
+              placeholder: (_, __) => ColoredBox(color: _tile),
               errorWidget: (_, __, ___) => blank,
             ),
           ),
@@ -850,6 +942,307 @@ class _SkeletonState extends State<_Skeleton>
           ),
         ),
       );
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  THE TAB BAR
+//
+//  A capsule of glass with a lens in it that marks where you are. Tap a
+//  tab and the lens slides there, swelling as it goes; or hold it and
+//  drag it across.
+//
+//  Each tab is its own page with its own bar, so the lens has to cross
+//  from one page's bar to the next one's. A Hero does it: Flutter lifts
+//  the bar above both pages while they swap, and the bar carries where
+//  its lens was in a MetaData. The same code in all four files. Only
+//  the active tab differs.
+// ═══════════════════════════════════════════════════════════════
+class _NavBar extends StatefulWidget {
+  const _NavBar({required this.active});
+
+  /// Left to right: 0 Search, 1 Agents, 2 Saved, 3 Profile.
+  final int active;
+
+  @override
+  State<_NavBar> createState() => _NavBarState();
+}
+
+class _NavBarState extends State<_NavBar> {
+  /// What [ZubiaSearch.openTab] calls each of them.
+  static const _pages = [0, 3, 1, 2];
+
+  /// Where a finger is holding the lens, or null.
+  double? _held;
+
+  /// Its width, for turning a touch into a tab.
+  double _width = 1;
+
+  double _slotAt(double dx) =>
+      ((dx - 6) / ((_width - 12) / 4) - 0.5).clamp(0.0, 3.0).toDouble();
+
+  void _open(int slot) {
+    if (slot == widget.active) {
+      setState(() => _held = null);
+      return;
+    }
+    HapticFeedback.selectionClick();
+    ZubiaSearch.openTab(context, _pages[slot]);
+  }
+
+  void _drag(double dx) {
+    final to = _slotAt(dx);
+    if (to.round() != (_held ?? widget.active).round()) {
+      HapticFeedback.selectionClick();
+    }
+    setState(() => _held = to);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final at = _held ?? widget.active.toDouble();
+    final lift = _held == null ? 0.0 : 1.0;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+          12, 0, 12, math.max(MediaQuery.of(context).padding.bottom, 12)),
+      child: LayoutBuilder(
+        builder: (_, c) {
+          _width = c.maxWidth;
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTapUp: (e) => _open(_slotAt(e.localPosition.dx).round()),
+            onHorizontalDragStart: (e) => _drag(e.localPosition.dx),
+            onHorizontalDragUpdate: (e) => _drag(e.localPosition.dx),
+            onHorizontalDragEnd: (_) =>
+                _open((_held ?? widget.active).round()),
+            onHorizontalDragCancel: () => setState(() => _held = null),
+            child: Hero(
+              tag: 'zubia-tab-bar',
+              flightShuttleBuilder: _flight,
+              child: MetaData(
+                metaData: (at, lift),
+                child: SizedBox(
+                  height: _tabBarHeight,
+                  child: ListenableBuilder(
+                    listenable: _SavedStore(),
+                    builder: (_, __) => TweenAnimationBuilder<double>(
+                      tween: Tween<double>(end: lift),
+                      duration: const Duration(milliseconds: 220),
+                      curve: _ease,
+                      builder: (_, grown, __) => TweenAnimationBuilder<double>(
+                        tween: Tween<double>(end: at),
+                        duration:
+                            Duration(milliseconds: _held == null ? 320 : 60),
+                        curve: _ease,
+                        builder: (_, x, __) =>
+                            _NavFace(at: x, lift: grown, onOpen: _open),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// The bar while the pages change under it.
+  static Widget _flight(
+    BuildContext context,
+    Animation<double> animation,
+    HeroFlightDirection direction,
+    BuildContext from,
+    BuildContext to,
+  ) {
+    (double, double) lens(BuildContext c) {
+      final child = (c.widget as Hero).child;
+      final data = child is MetaData ? child.metaData : null;
+      return data is (double, double) ? data : (0.0, 0.0);
+    }
+
+    final (a, held) = lens(from);
+    final (b, _) = lens(to);
+    final still = MediaQuery.of(context).disableAnimations;
+
+    return Material(
+      type: MaterialType.transparency,
+      child: AnimatedBuilder(
+        animation: Listenable.merge([animation, _SavedStore()]),
+        builder: (_, __) {
+          final t = animation.value.clamp(0.0, 1.0).toDouble();
+          return _NavFace(
+            at: still ? b : a + (b - a) * t,
+            lift: still
+                ? 0
+                : math.max(math.sin(math.pi * t), held * (1 - t)),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The bar drawn with its lens anywhere along it.
+class _NavFace extends StatelessWidget {
+  const _NavFace({required this.at, required this.lift, this.onOpen});
+
+  /// 0 on Search to 3 on Profile, and everywhere between.
+  final double at;
+
+  /// 0 at rest, 1 lifted off the bar.
+  final double lift;
+
+  final ValueChanged<int>? onOpen;
+
+  static const _tabs = [
+    (Icons.search_rounded, Icons.search_rounded, 'Search'),
+    (Icons.real_estate_agent_outlined, Icons.real_estate_agent, 'Agents'),
+    (Icons.favorite_border_rounded, Icons.favorite_rounded, 'Saved'),
+    (Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (_, c) {
+          final slot = (c.maxWidth - 12) / 4;
+          final w = slot * (1 + 0.24 * lift);
+          final h = _tabBarHeight - 12 + 20 * lift;
+          const round = BorderRadius.all(Radius.circular(_tabBarHeight / 2));
+
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: _Glass(
+                  radius: round,
+                  tint: _navGlass,
+                  blur: 26,
+                  // Light falling on the top edge.
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          _snow.withOpacity(_dark ? 0.08 : 0.45),
+                          _snow.withOpacity(0),
+                        ],
+                        stops: const [0, 0.55],
+                      ),
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 6 + slot * (at + 0.5) - w / 2,
+                top: (_tabBarHeight - h) / 2,
+                width: w,
+                height: h,
+                child: _lens(h),
+              ),
+              Positioned.fill(
+                left: 6,
+                right: 6,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < _tabs.length; i++)
+                      Expanded(child: _tab(i)),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      );
+
+  /// A tinted pill at rest. Lifted, it clears, catches the light on its
+  /// rim and throws a shadow.
+  Widget _lens(double h) {
+    final radius = BorderRadius.all(Radius.circular(h / 2));
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Color.lerp(
+            _navLens, _snow.withOpacity(_dark ? 0.12 : 0.38), lift),
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+              color: const Color(0xFF102A1F).withOpacity(0.22 * lift),
+              blurRadius: 18,
+              offset: const Offset(0, 5),
+              blurStyle: BlurStyle.outer),
+        ],
+      ),
+      child: lift == 0
+          ? null
+          : Opacity(
+              opacity: lift.clamp(0.0, 1.0).toDouble(),
+              child: CustomPaint(painter: _RimPainter(radius, false, _dark)),
+            ),
+    );
+  }
+
+  Widget _tab(int i) {
+    final (icon, chosen, label) = _tabs[i];
+    // How much of the lens is over this tab. It magnifies what it covers.
+    final near = (1 - (at - i).abs()).clamp(0.0, 1.0).toDouble();
+    final on = near > 0.5;
+    final color = Color.lerp(_body, _brand, near);
+    final badge = i == 2 ? _SavedStore().ids.length : 0;
+
+    return Semantics(
+      button: true,
+      selected: on,
+      label: label,
+      excludeSemantics: true,
+      onTap: onOpen == null ? null : () => onOpen!(i),
+      child: Transform.scale(
+        scale: 1 + near * 0.16 * lift,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(on ? chosen : icon, size: 24, color: color),
+                if (badge > 0)
+                  Positioned(
+                    left: 14,
+                    top: -5,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 4.5, vertical: 1),
+                      constraints: const BoxConstraints(minWidth: 17),
+                      decoration: BoxDecoration(
+                        color: _clayFill,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: _white, width: 1.5),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(badge > 99 ? '99+' : '$badge',
+                          style: _txt(9.5,
+                              weight: FontWeight.w700,
+                              color: _snow,
+                              height: 1.2)),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 3),
+            Text(label,
+                maxLines: 1,
+                style: _txt(11,
+                    weight: on ? FontWeight.w700 : FontWeight.w600,
+                    color: color,
+                    height: 1.1)),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1320,9 +1713,12 @@ class ZubiaSearch extends StatefulWidget {
     return Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         pageBuilder: (_, __, ___) => page,
-        transitionsBuilder: (_, a, __, child) =>
-            FadeTransition(opacity: a, child: child),
-        transitionDuration: const Duration(milliseconds: 180),
+        // The page is there in a fifth of a second. The rest is the tab
+        // bar's: see _NavBar.
+        transitionsBuilder: (_, a, __, child) => FadeTransition(
+            opacity: a.drive(CurveTween(curve: const Interval(0, 0.4))),
+            child: child),
+        transitionDuration: const Duration(milliseconds: 540),
       ),
     );
   }
@@ -1402,6 +1798,9 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   @override
   void initState() {
     super.initState();
+    _loadLook().then((changed) {
+      if (changed && mounted) setState(() {});
+    });
     _SavedStore().load();
     _loadMeta();
     _load();
@@ -1608,6 +2007,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     _ui = (mq.size.width / 390).clamp(0.86, 1.08);
+    _dark = _isDark(mq);
 
     final controls =
         mq.padding.top + 68 + 54 + (_chips.isEmpty ? 0 : 46);
@@ -1619,7 +2019,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
             mq.textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.2),
       ),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.dark
+        value: _bars
             .copyWith(statusBarColor: Colors.transparent),
         child: Container(
           width: widget.width ?? mq.size.width,
@@ -1756,7 +2156,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                       left: 0,
                       right: 0,
                       bottom: 0,
-                      child: _tabBar(),
+                      child: _NavBar(active: 0),
                     ),
                 ],
               ),
@@ -1850,10 +2250,10 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.map_outlined, size: 17, color: _white),
+                const Icon(Icons.map_outlined, size: 17, color: _snow),
                 const SizedBox(width: 8),
                 Text('Map',
-                    style: _txt(15, weight: FontWeight.w700, color: _white)),
+                    style: _txt(15, weight: FontWeight.w700, color: _snow)),
               ],
             ),
           ),
@@ -1917,14 +2317,14 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
               width: 116,
               height: 116,
               child: photos.isEmpty
-                  ? const ColoredBox(color: _tile)
+                  ? ColoredBox(color: _tile)
                   : CachedNetworkImage(
                       imageUrl: photos.first,
                       fit: BoxFit.cover,
                       memCacheWidth: 320,
-                      placeholder: (_, __) => const ColoredBox(color: _tile),
+                      placeholder: (_, __) => ColoredBox(color: _tile),
                       errorWidget: (_, __, ___) =>
-                          const ColoredBox(color: _tile),
+                          ColoredBox(color: _tile),
                     ),
             ),
             Expanded(
@@ -1990,7 +2390,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
 
   Widget _sheet(ScrollController controller, double safeBottom) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         // A tint, not white. The result cards are white with a
         // hairline round them, and a white card on a white sheet is
         // only that hairline - which is the first thing to disappear
@@ -2095,7 +2495,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
           height: 5,
           margin: const EdgeInsets.only(top: 9, bottom: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFFD9D5CB),
+            color: _grab,
             borderRadius: BorderRadius.circular(3),
           ),
         ),
@@ -2130,7 +2530,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.swap_vert_rounded,
+                        Icon(Icons.swap_vert_rounded,
                             size: 18, color: _brand),
                         const SizedBox(width: 5),
                         Text('Sort',
@@ -2187,7 +2587,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                                 color: value == current ? _brand : _ink)),
                       ),
                       if (value == current)
-                        const Icon(Icons.check_rounded,
+                        Icon(Icons.check_rounded,
                             size: 22, color: _brand),
                     ],
                   ),
@@ -2243,12 +2643,12 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
             curve: _ease,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: on ? _brand : _brand.withOpacity(0),
+              color: on ? _brandFill : _brandFill.withOpacity(0),
               borderRadius: BorderRadius.circular(18),
             ),
             child: Text(label,
                 style: _txt(14.5,
-                    weight: FontWeight.w700, color: on ? _white : _body)),
+                    weight: FontWeight.w700, color: on ? _snow : _body)),
           ),
         ),
       ),
@@ -2275,7 +2675,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
             _Press(
               scale: 0.9,
               onTap: () => Navigator.of(context).maybePop(),
-              child: const _Glass(
+              child: _Glass(
                 tint: _controlGlass,
                 child: SizedBox(
                   width: 48,
@@ -2294,7 +2694,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                 height: 48,
                 child: Row(
                   children: [
-                    const Icon(Icons.search_rounded, size: 20, color: _brand),
+                    Icon(Icons.search_rounded, size: 20, color: _brand),
                     const SizedBox(width: 10),
                     Expanded(
                       child: TextField(
@@ -2325,7 +2725,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                                   _apply(_filters.copyWith(q: ''));
                                 }
                               },
-                              child: const SizedBox(
+                              child: SizedBox(
                                 width: 40,
                                 height: 48,
                                 child: Icon(Icons.cancel_rounded,
@@ -2363,7 +2763,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                           const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                       constraints: const BoxConstraints(minWidth: 18),
                       decoration: BoxDecoration(
-                        color: _brand,
+                        color: _brandFill,
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(color: _white, width: 1.5),
                       ),
@@ -2371,7 +2771,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                       child: Text('$active',
                           style: _txt(10.5,
                               weight: FontWeight.w700,
-                              color: _white,
+                              color: _snow,
                               height: 1.2)),
                     ),
                   ),
@@ -2443,7 +2843,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _Skeleton(cardW, cardW / 1.6, radius: 0),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(16, 16, 16, 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2526,7 +2926,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
 
   Widget _more() => Center(
         child: _loadingMore
-            ? const Padding(
+            ? Padding(
                 padding: EdgeInsets.all(14),
                 child: SizedBox(
                   width: 22,
@@ -2669,7 +3069,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                                   ? Icons.favorite_rounded
                                   : Icons.favorite_border_rounded,
                               size: 21,
-                              color: saved ? _mint : _white,
+                              color: saved ? _mint : _snow,
                             ),
                           ),
                         );
@@ -2707,7 +3107,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                       _Press(
                         scale: 0.85,
                         onTap: () => _openCardMenu(l),
-                        child: const SizedBox(
+                        child: SizedBox(
                           width: 40,
                           height: 40,
                           child: Icon(Icons.more_horiz_rounded,
@@ -2874,9 +3274,9 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     behavior: SnackBarBehavior.floating,
-                    backgroundColor: _ink,
+                    backgroundColor: _toast,
                     content: Text('Link copied.',
-                        style: _txt(14, color: _white)),
+                        style: _txt(14, color: _snow)),
                   ),
                 );
               },
@@ -2892,7 +3292,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
     required IconData icon,
     required String label,
     required VoidCallback onTap,
-    Color colour = _ink,
+    Color? colour,
   }) =>
       _Press(
         scale: 0.99,
@@ -2903,129 +3303,15 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
           alignment: Alignment.centerLeft,
           child: Row(
             children: [
-              Icon(icon, size: 21, color: colour),
+              Icon(icon, size: 21, color: colour ?? _ink),
               const SizedBox(width: 14),
               Text(label,
-                  style: _txt(15.5, weight: FontWeight.w600, color: colour)),
+                  style: _txt(15.5,
+                      weight: FontWeight.w600, color: colour ?? _ink)),
             ],
           ),
         ),
       );
-
-  // --- Tab bar -----------------------------------------------------------
-
-  /// The same bar, line for line, on every tab page. There were two
-  /// designs once, so the bar changed under your thumb as you moved
-  /// between them. Only _activeTab differs.
-  Widget _tabBar() => ListenableBuilder(
-        listenable: _SavedStore(),
-        builder: (context, __) => Padding(
-          padding: EdgeInsets.fromLTRB(
-              12, 0, 12, math.max(MediaQuery.of(context).padding.bottom, 12)),
-          child: _Glass(
-            radius: const BorderRadius.all(Radius.circular(_tabBarHeight / 2)),
-            // Thicker than the other glass: photos of every brightness
-            // slide under these words.
-            tint: const Color(0xDEFFFFFF),
-            blur: 26,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              children: [
-                _tab(Icons.search_rounded, Icons.search_rounded, 'Search', 0,
-                    0),
-                _tab(Icons.real_estate_agent_outlined, Icons.real_estate_agent,
-                    'Agents', 3, 0),
-                _tab(Icons.favorite_border_rounded, Icons.favorite_rounded,
-                    'Saved', 1, _SavedStore().ids.length),
-                _tab(Icons.person_outline_rounded, Icons.person_rounded,
-                    'Profile', 2, 0),
-              ],
-            ),
-          ),
-        ),
-      );
-
-  Widget _tab(
-    IconData icon,
-    IconData activeIcon,
-    String label,
-    int index,
-    int badge,
-  ) {
-    final active = index == _activeTab;
-    final color = active ? _brand : _body;
-
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: active,
-        label: label,
-        child: _Press(
-          scale: 0.92,
-          onTap: active
-              ? null
-              : () {
-                  HapticFeedback.selectionClick();
-                  ZubiaSearch.openTab(context, index);
-                },
-          child: SizedBox(
-            height: _tabBarHeight,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 28,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: active ? _brandPale : Colors.transparent,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Icon(active ? activeIcon : icon,
-                          size: 22, color: color),
-                    ),
-                    if (badge > 0)
-                      Positioned(
-                        right: 4,
-                        top: -3,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 4.5, vertical: 1),
-                          constraints: const BoxConstraints(minWidth: 17),
-                          decoration: BoxDecoration(
-                            color: _clay,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: _white, width: 1.5),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(badge > 99 ? '99+' : '$badge',
-                              style: _txt(9.5,
-                                  weight: FontWeight.w700,
-                                  color: _white,
-                                  height: 1.2)),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(label,
-                    maxLines: 1,
-                    style: _txt(11,
-                        weight: active ? FontWeight.w700 : FontWeight.w500,
-                        color: color,
-                        height: 1.1)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  int get _activeTab => 0;
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -3130,6 +3416,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     _ui = (mq.size.width / 390).clamp(0.86, 1.08);
+    _dark = _isDark(mq);
     final meta = _Meta.current;
     final isRent = _draft.type == 'rent';
     final ceiling = _ceiling;
@@ -3140,7 +3427,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
       maxChildSize: 0.96,
       expand: false,
       builder: (context, controller) => Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: _white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
@@ -3171,7 +3458,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                 ],
               ),
             ),
-            const Divider(height: 1, thickness: 1, color: _line),
+            Divider(height: 1, thickness: 1, color: _line),
 
             Expanded(
               child: ListView(
@@ -3191,9 +3478,9 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                     SliderTheme(
                       data: SliderTheme.of(context).copyWith(
                         trackHeight: 3,
-                        activeTrackColor: _brand,
+                        activeTrackColor: _brandFill,
                         inactiveTrackColor: _line,
-                        thumbColor: _white,
+                        thumbColor: _snow,
                         overlayColor: _brand.withOpacity(0.12),
                         rangeThumbShape: const RoundRangeSliderThumbShape(
                             enabledThumbRadius: 11, elevation: 2),
@@ -3242,7 +3529,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                   if (isRent) ...[
                     _bandGap(),
                     _block([
-                      const _SectionHead('Cash to move in'),
+                      _SectionHead('Cash to move in'),
                       const SizedBox(height: 4),
                       // Monthly rent is not what stops people moving:
                       // the advance, deposit and broker's cut together
@@ -3265,7 +3552,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                     ]),
                     _bandGap(),
                     _block([
-                      const _SectionHead('Room type'),
+                      _SectionHead('Room type'),
                       const SizedBox(height: 4),
                       Text(
                         'A single room and a one bedroom are priced very '
@@ -3308,7 +3595,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                     _bandGap(),
                     _block([
                       if (_draft.type != 'land') ...[
-                      const _SectionHead('Bedrooms'),
+                      _SectionHead('Bedrooms'),
                       const SizedBox(height: 14),
                       _valueChips(
                         labels: const ['1+', '2+', '3+', '4+', '5+'],
@@ -3332,7 +3619,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
 
                   _bandGap(),
                   _block([
-                    const _SectionHead('District'),
+                    _SectionHead('District'),
                     const SizedBox(height: 14),
                     Wrap(
                       spacing: 8,
@@ -3353,7 +3640,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
             ),
 
             Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: _white,
                 border: Border(top: BorderSide(color: _line)),
               ),
@@ -3434,10 +3721,10 @@ class _FiltersSheetState extends State<_FiltersSheet> {
           Switch.adaptive(
             value: value,
             onChanged: onChanged,
-            activeColor: _white,
-            activeTrackColor: _brand,
-            inactiveThumbColor: _white,
-            inactiveTrackColor: const Color(0xFFCBD7CD),
+            activeColor: _snow,
+            activeTrackColor: _brandFill,
+            inactiveThumbColor: _snow,
+            inactiveTrackColor: _grab,
             trackOutlineColor:
                 MaterialStateProperty.all(Colors.transparent),
           ),
@@ -3486,22 +3773,22 @@ class _MapPin extends StatelessWidget {
               pin is very nearly the map.
             */
             child: CustomPaint(
-              painter: _PinPainter(selected ? _ink : _brand),
+              painter: _PinPainter(selected ? _ink : _brandFill),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(11, 6, 11, 14),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (saved) ...[
-                      const Icon(Icons.favorite_rounded,
-                          size: 11, color: _white),
+                      Icon(Icons.favorite_rounded,
+                          size: 11, color: selected ? _white : _snow),
                       const SizedBox(width: 4),
                     ],
                     Text(
                       label,
                       style: _txt(13,
                           weight: FontWeight.w800,
-                          color: _white,
+                          color: selected ? _white : _snow,
                           height: 1.1),
                     ),
                   ],
@@ -3549,15 +3836,15 @@ class _MoneyField extends StatelessWidget {
                   const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: _line),
+                borderSide: BorderSide(color: _line),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: _line),
+                borderSide: BorderSide(color: _line),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: _brand, width: 1.6),
+                borderSide: BorderSide(color: _brand, width: 1.6),
               ),
             ),
           ),
