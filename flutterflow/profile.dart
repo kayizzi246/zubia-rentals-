@@ -19,7 +19,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 //  WHERE THE WEB APP LIVES
 //
 //  The one line to change when you deploy. The same value has to be
-//  in all four widgets - search, listing, saved and profile - because
+//  in all five widgets - search, listing, saved, profile and agents,
+//  because
 //  FlutterFlow compiles each one on its own and they cannot share a
 //  constant.
 //
@@ -36,7 +37,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 const String _apiBase = 'https://zubia-rentals.vercel.app';
 
 // ═══════════════════════════════════════════════════════════════
-//  TOKENS — identical in home, search, listing, saved and profile.
+//  TOKENS — identical in all five widgets.
 // ═══════════════════════════════════════════════════════════════
 const Color _white = Color(0xFFFFFFFF);
 const Color _ink = Color(0xFF10291F);
@@ -108,7 +109,7 @@ TextStyle _font(
     since Geist was published. FlutterFlow resolves its own version,
     which was older, so the build failed outright with "Member not
     found: 'GoogleFonts.geist'" - not at runtime, at compile time, on
-    all four widgets at once.
+    every widget at once.
 
     getFont() takes the family as a string and looks it up in the
     manifest, so this compiles against any version. If the resolved
@@ -545,8 +546,12 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
                       _group([
                         _web(Icons.add_home_outlined, 'List a property',
                             'Your first listing is free', '/pricing'),
-                        _web(Icons.support_agent_rounded, 'Find an agent',
-                            'Agencies and brokers on Zubia', '/agents'),
+                        _row(
+                          icon: Icons.real_estate_agent_outlined,
+                          title: 'Find an agent',
+                          sub: 'Agencies and brokers on Zubia',
+                          onTap: () => ZubiaSearch.openTab(context, 3),
+                        ),
                       ]),
                       _groupTitle('Help'),
                       _group([
@@ -1043,9 +1048,9 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
 
   // --- Tab bar -----------------------------------------------------------
 
-  /// The same bar, line for line, on Search, Saved and Profile. There
-  /// were two designs across the three, so the bar changed under your
-  /// thumb as you moved between them. Only _activeTab differs.
+  /// The same bar, line for line, on every tab page. There were two
+  /// designs once, so the bar changed under your thumb as you moved
+  /// between them. Only _activeTab differs.
   Widget _tabBar() => ListenableBuilder(
         listenable: _SavedStore(),
         builder: (_, __) => Container(
@@ -1065,6 +1070,8 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
           child: Row(
             children: [
               _tab(Icons.search_rounded, Icons.search_rounded, 'Search', 0, 0),
+              _tab(Icons.real_estate_agent_outlined, Icons.real_estate_agent,
+                  'Agents', 3, 0),
               _tab(Icons.favorite_border_rounded, Icons.favorite_rounded,
                   'Saved', 1, _SavedStore().ids.length),
               _tab(Icons.person_outline_rounded, Icons.person_rounded,

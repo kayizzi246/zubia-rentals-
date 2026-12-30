@@ -22,7 +22,8 @@ import 'package:url_launcher/url_launcher.dart';
 //  WHERE THE WEB APP LIVES
 //
 //  The one line to change when you deploy. The same value has to be
-//  in all four widgets - search, listing, saved and profile - because
+//  in all five widgets - search, listing, saved, profile and agents,
+//  because
 //  FlutterFlow compiles each one on its own and they cannot share a
 //  constant.
 //
@@ -49,7 +50,7 @@ const String _apiBase = 'https://zubia-rentals.vercel.app';
 // fails with "The setter 'zubiaListingId' isn't defined".
 
 // ═══════════════════════════════════════════════════════════════
-//  TOKENS — identical in home, search, listing, saved and profile.
+//  TOKENS — identical in all five widgets.
 // ═══════════════════════════════════════════════════════════════
 const Color _white = Color(0xFFFFFFFF);
 const Color _ink = Color(0xFF10291F);
@@ -124,7 +125,7 @@ TextStyle _font(
     since Geist was published. FlutterFlow resolves its own version,
     which was older, so the build failed outright with "Member not
     found: 'GoogleFonts.geist'" - not at runtime, at compile time, on
-    all four widgets at once.
+    every widget at once.
 
     getFont() takes the family as a string and looks it up in the
     manifest, so this compiles against any version. If the resolved
@@ -593,7 +594,8 @@ class ZubiaListing extends StatefulWidget {
   ///     );
   static String openId = '';
 
-  /// Opens a page of the website, e.g. '/pricing'.
+  /// Opens a page of the website, e.g. '/pricing', or any full address,
+  /// e.g. 'tel:+256...', which is how Agents calls people.
   ///
   /// Here, not in the widget that calls it, because this is the file
   /// with url_launcher in its Dependencies box. Profile can then link
@@ -1236,7 +1238,11 @@ class _ZubiaListingState extends State<ZubiaListing> {
 
   Widget _seller(_Listing l) {
     final name = l.sellerName ?? l.sellerRole;
-    return _box(
+    // An owner selling their own house is not in the directory.
+    final agent = l.sellerType != 'owner' &&
+        (l.sellerName ?? '').trim().isNotEmpty;
+
+    final panel = _box(
       Row(
         children: [
           Container(
@@ -1263,11 +1269,25 @@ class _ZubiaListingState extends State<ZubiaListing> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: _title(17)),
+                if (agent) ...[
+                  const SizedBox(height: 3),
+                  Text('See all their listings',
+                      style: _txt(13.5,
+                          weight: FontWeight.w600, color: _brand)),
+                ],
               ],
             ),
           ),
+          if (agent) const Icon(Icons.chevron_right_rounded, color: _light),
         ],
       ),
+    );
+
+    if (!agent) return panel;
+    return _Pressable(
+      scale: 0.99,
+      onTap: () => ZubiaAgents.openAgent(context, l.sellerName!.trim()),
+      child: panel,
     );
   }
 

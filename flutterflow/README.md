@@ -1,6 +1,6 @@
 # Zubia — FlutterFlow custom widgets
 
-Four pages, each a single self-contained FlutterFlow **custom widget**.
+Five pages, each a single self-contained FlutterFlow **custom widget**.
 Every one talks directly to the Next.js app in [`../web`](../web) over its
 `/api/v1` endpoints, so the phone and the website always show the same
 listings, the same prices and the same move-in costs.
@@ -9,17 +9,22 @@ listings, the same prices and the same move-in costs.
 |---|---|---|
 | `search.dart` | `ZubiaSearch` | **The page the app opens on.** Map, results sheet, filters |
 | `listing.dart` | `ZubiaListing` | One listing in full, with the enquiry form |
+| `agents.dart` | `ZubiaAgents` | Find an agent: the directory, and each agent's own page |
 | `saved.dart` | `ZubiaSaved` | The listings hearted on this phone |
-| `profile.dart` | `ZubiaProfile` | Sign-in, and the way to help, agents and listing a property |
+| `profile.dart` | `ZubiaProfile` | Sign-in, and the way to help and listing a property |
 
-**Three tabs: Search, Saved, Profile.** Search leads, the way the big
+**Four tabs: Search, Agents, Saved, Profile.** Search leads, the way the big
 property apps do it — they have no "home" tab either, because the map
 and the search field *are* the home screen. Listing is reached by
 tapping a card, so it is a page but never a tab.
 
 Set `ZubiaSearch` on your initial FlutterFlow page. `ZubiaSearch` also
-hosts `openTab`, so it is the one widget the others depend on — paste it
-**first**, or the other pages will not compile.
+hosts `openTab`, so every other page depends on it.
+
+**The widgets refer to each other, so none compiles until all five
+exist.** Adding `ZubiaAgents` to a project that has the other four: create
+it first, then paste the new code over the others. Search and Listing
+both name `ZubiaAgents` and will not build without it.
 
 ---
 
@@ -34,14 +39,14 @@ the box of every widget that needs it.
 
 | Package | Used for | Needed by |
 |---|---|---|
-| `http` | every API call | all four |
-| `cached_network_image` | listing photos, cached on disk | search, listing, saved |
-| `shared_preferences` | the saved-listing ids | all four |
-| `google_fonts: ^9.0.0` | **Geist**, the website's typeface | **all four** |
+| `http` | every API call | all five |
+| `cached_network_image` | listing photos, cached on disk | search, listing, saved, agents |
+| `shared_preferences` | the saved-listing ids | all five |
+| `google_fonts: ^9.0.0` | **Geist**, the website's typeface | **all five** |
 | `flutter_map: ^8.3.2` | the map on the landing page | **search only** |
 | `latlong2: ^0.10.1` | `LatLng` for the map | **search only** |
 | `share_plus: ^13.3.1` | sharing a listing's link | search, listing |
-| `url_launcher: ^6.3.3` | Call, WhatsApp, the map, website pages | **listing only** (Profile goes through `ZubiaListing.openWeb`) |
+| `url_launcher: ^6.3.3` | Call, WhatsApp, the map, website pages | **listing only** (Profile and Agents go through `ZubiaListing.openWeb`) |
 | `flutter_secure_storage: ^9.2.2` | the session token | **profile only** |
 
 Every one of these is in use. The build fails with `Couldn't resolve
@@ -49,7 +54,7 @@ the package …` for any that is missing from the box of a widget that
 imports it, and FlutterFlow will not tell you which widget — so when
 that error appears, check this table rather than guessing.
 
-- **`google_fonts` goes in all four boxes.** Every widget has its own
+- **`google_fonts` goes in all five boxes.** Every widget has its own
   `_font()`; they cannot share one, because FlutterFlow compiles each
   custom widget separately.
 
@@ -220,7 +225,7 @@ Each file opens with one line, just under the imports:
 const String _apiBase = 'https://zubia-rentals.vercel.app';
 ```
 
-Change it in **all four files** — they must agree.
+Change it in **all five files** — they must agree.
 
 | Where the app runs | What `_apiBase` should be |
 |---|---|
@@ -265,7 +270,7 @@ The five page widgets take **no parameters** beyond `width` and
 declare, no actions to wire up. Paste each one, drop it on a blank page
 at full size, and it works.
 
-There are no exceptions: all four widgets take `width` and `height` and
+There are no exceptions: all five widgets take `width` and `height` and
 nothing else.
 
 > **Leave "Width and Height" switched on.** Every widget here accepts
@@ -308,8 +313,9 @@ So everything shared hangs off a class:
 |---|---|---|---|
 | `ZubiaListing.openId` | `listing.dart` | Search and Saved, before navigating | `ZubiaListing` on open |
 | `ZubiaSearch.openType` | `search.dart` | whoever opens a typed search | `ZubiaSearch` on open |
-| `ZubiaSearch.openTab(context, i)` | `search.dart` | every tab bar | — |
-| `ZubiaListing.openWeb(path)` | `listing.dart` | Profile's rows, e.g. `'/help'` | — |
+| `ZubiaSearch.openTab(context, i)` | `search.dart` | every tab bar. 0 Search, 1 Saved, 2 Profile, 3 Agents | — |
+| `ZubiaAgents.openAgent(context, name)` | `agents.dart` | the seller on a listing | — |
+| `ZubiaListing.openWeb(path)` | `listing.dart` | Profile's rows, e.g. `'/help'`; Agents, for `tel:` and WhatsApp | — |
 
 ```dart
 ZubiaListing.openId = l.id;
@@ -354,6 +360,8 @@ there is no shared scaffold to build.
 | Search (count on the button) | `GET /api/v1/listings?…&limit=1` — `total` is what is wanted |
 | Listing | `GET /api/v1/listings/{id}`, then `GET /api/v1/listings?type=…&limit=60` for similar places |
 | Listing (enquiry) | `POST /api/v1/messages` |
+| Agents | `GET /api/v1/agents`, filtered on the phone |
+| One agent | `GET /api/v1/listings?seller={name}` |
 | Saved | `GET /api/v1/listings/{id}` once per saved id |
 | Profile | `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `DELETE /api/v1/auth/me` |
 
@@ -452,11 +460,11 @@ property apps open.
 Tokens, type and press behaviour are duplicated at the top of
 every file — each widget has to compile on its own when pasted into
 FlutterFlow. The blocks are identical; if you change one, change all
-four.
+five.
 
 - **White cards on an off-white page**, each with the same soft lift
   (`_lift`), as on the website. The tab bar is solid white and docked,
-  and is the same code in Search, Saved and Profile.
+  and is the same code on every tab page.
 - **Colours** are Zubia's, matching `web/app/globals.css` — green at
   three depths (`#1c771d` / `#124e13` / `#edf7ed`), neutrals with a
   trace of green in them, clay (`#A8441F`) as the supporting hue, ember

@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
-import { eq } from "drizzle-orm";
 import Image from "next/image";
 import { BadgeCheck, MapPin, MessageCircle, Phone, Search } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
-import { db, isDatabaseConfigured } from "@/lib/db";
-import { agentProfiles } from "@/lib/db/schema";
-import { getPublicListings } from "@/lib/data/listings";
+import { getAgents, TYPE_LABELS } from "@/lib/data/agents";
 import { formatPriceShort } from "@/lib/format";
 import { DISTRICTS } from "@/lib/search";
-import type { Listing, SellerType } from "@/lib/types";
+import type { SellerType } from "@/lib/types";
 
 /*
   Rendered per request, not prerendered.
@@ -30,116 +27,15 @@ export const metadata: Metadata = {
 };
 
 /*
-  The directory is derived from listings, then enriched.
-
-  There is an agent_profiles table now, but almost every listing on the
-  site predates it and belongs to no account — so a profile-only
-  directory would be an empty page next to fifty live listings. Grouping
-  approved listings by seller name keeps it populated today, and the
-  profile join means a real agent account brings its logo, its verified
-  mark and its own name the moment it has one.
-
   WHAT THIS PAGE DELIBERATELY DOES NOT SHOW
 
   The portal this is modelled on puts a star rating and "47 sales last
   12 months" on every card. Zubia records neither: no reviews, and no
-  completed transactions — the site lists property, it does not close
-  deals. Printing a rating would be inventing reviews, and a sales
-  figure would be inventing a track record. Both are the sort of thing
-  people choose an agent on.
-
-  So the card carries only what the listings actually prove: how much
-  is live, where, in what price range, and whether Zubia has verified
-  the account. Those are real, and they are checkable.
+  completed transactions, because the site lists property and does not
+  close deals. Printing either would be inventing the sort of thing
+  people choose an agent on. The card carries only what the listings
+  prove; lib/data/agents.ts is where that is worked out.
 */
-
-const TYPE_LABELS: Record<SellerType, string> = {
-  agency: "Agency",
-  broker: "Broker",
-  developer: "Developer",
-  owner: "Owner",
-};
-
-/** Professionals only. Someone selling their own house is not an agent. */
-const AGENT_TYPES: SellerType[] = ["agency", "broker", "developer"];
-
-interface Agent {
-  key: string;
-  name: string;
-  sellerType: SellerType;
-  phone: string | null;
-  districts: string[];
-  types: Set<Listing["type"]>;
-  count: number;
-  minPrice: number;
-  maxPrice: number;
-  logoUrl: string | null;
-  verified: boolean;
-  /** The listing whose photo stands for their work on the card. */
-  shown: { id: string; title: string; photo: string } | null;
-}
-
-function showcase(l: Listing): Agent["shown"] {
-  return l.photos[0]
-    ? { id: l.id, title: l.title, photo: l.photos[0] }
-    : null;
-}
-
-function buildDirectory(
-  listings: Listing[],
-  profiles: Map<string, { logoUrl: string | null; verified: boolean }>,
-): Agent[] {
-  const byName = new Map<string, Agent>();
-
-  for (const l of listings) {
-    if (!AGENT_TYPES.includes(l.sellerType)) continue;
-    const name = l.sellerName?.trim();
-    // No name, no entry: a card reading "Call this agent" with nobody
-    // on it is worse than leaving the listing out.
-    if (!name) continue;
-
-    const key = name.toLowerCase();
-    const found = byName.get(key);
-
-    if (found) {
-      found.count += 1;
-      found.shown ??= showcase(l);
-      found.phone ??= l.sellerPhone?.trim() || null;
-      if (!found.districts.includes(l.district)) found.districts.push(l.district);
-      found.types.add(l.type);
-      found.minPrice = Math.min(found.minPrice, l.priceUGX);
-      found.maxPrice = Math.max(found.maxPrice, l.priceUGX);
-      continue;
-    }
-
-    const profile = profiles.get(key);
-    byName.set(key, {
-      key,
-      name,
-      sellerType: l.sellerType,
-      phone: l.sellerPhone?.trim() || null,
-      districts: [l.district],
-      types: new Set([l.type]),
-      count: 1,
-      minPrice: l.priceUGX,
-      maxPrice: l.priceUGX,
-      logoUrl: profile?.logoUrl ?? null,
-      verified: profile?.verified ?? false,
-      shown: showcase(l),
-    });
-  }
-
-  return [...byName.values()]
-    .map((a) => ({ ...a, districts: a.districts.sort() }))
-    // Verified first, then most listings, then alphabetically — a
-    // stable order, so the page does not reshuffle between builds.
-    .sort(
-      (a, b) =>
-        Number(b.verified) - Number(a.verified) ||
-        b.count - a.count ||
-        a.name.localeCompare(b.name),
-    );
-}
 
 /** A deterministic tint for the initials circle, so an agent without a
  *  logo still looks like themselves rather than like everyone else. */
@@ -176,27 +72,7 @@ export default async function AgentsPage({
   const kind = String(params.kind ?? "");
   const verifiedOnly = params.verified === "1";
 
-  const listings = await getPublicListings();
-
-  // One query for every profile, keyed by display name, so the join is
-  // a map lookup rather than a query per agent.
-  const profileRows = isDatabaseConfigured()
-    ? await db
-        .select({
-          displayName: agentProfiles.displayName,
-          logoUrl: agentProfiles.logoUrl,
-          verification: agentProfiles.verification,
-        })
-        .from(agentProfiles)
-    : [];
-  const profiles = new Map(
-    profileRows.map((p) => [
-      p.displayName.trim().toLowerCase(),
-      { logoUrl: p.logoUrl, verified: p.verification === "verified" },
-    ]),
-  );
-
-  const all = buildDirectory(listings, profiles);
+  const all = await getAgents();
   const agents = all.filter(
     (a) =>
       (!q || a.name.toLowerCase().includes(q)) &&
@@ -419,14 +295,14 @@ export default async function AgentsPage({
 
               {/* One of their own listings, so the card shows what they
                   actually have rather than a decoration. */}
-              {a.shown && (
+              {a.shown[0] && (
                 <Link
-                  href={`/listing/${a.shown.id}`}
-                  aria-label={`See ${a.shown.title}`}
+                  href={`/listing/${a.shown[0].id}`}
+                  aria-label={`See ${a.shown[0].title}`}
                   className="group relative w-28 shrink-0 overflow-hidden sm:w-48"
                 >
                   <Image
-                    src={a.shown.photo}
+                    src={a.shown[0].photo}
                     alt=""
                     fill
                     sizes="192px"

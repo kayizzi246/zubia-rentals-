@@ -1,3 +1,4 @@
+import { agentKey } from "@/lib/data/agents";
 import { getPublicListings } from "@/lib/data/listings";
 import {
   applyFilters,
@@ -27,6 +28,10 @@ import { intParam, ok } from "../_lib/respond";
   Filtering reuses lib/search.ts rather than rewriting the rules in SQL, so
   the app and the website can never disagree about what "self-contained"
   means. That reads from the same cached listing set the web pages use.
+
+  One addition the website's URL does not have: ?seller=<name> returns
+  everything one agent has live, for sale and to rent together, and the
+  other filters are ignored.
 */
 
 /**
@@ -146,7 +151,11 @@ export async function GET(request: Request) {
     ...parseFilters(params),
   };
 
-  const all = applyFilters(await getPublicListings(), filters);
+  const live = await getPublicListings();
+  const seller = params.get("seller")?.trim().toLowerCase();
+  const all = seller
+    ? live.filter((l) => agentKey(l) === seller)
+    : applyFilters(live, filters);
 
   const limit = intParam(params, "limit", 20, 100);
   // offset is zero-based, so it needs its own parse: intParam treats 0 as

@@ -191,7 +191,8 @@ Color get _mapBackdrop => switch (_mapStyle) {
 //  WHERE THE WEB APP LIVES
 //
 //  The one line to change when you deploy. The same value has to be
-//  in all four widgets - search, listing, saved and profile - because
+//  in all five widgets - search, listing, saved, profile and agents,
+//  because
 //  FlutterFlow compiles each one on its own and they cannot share a
 //  constant.
 //
@@ -205,7 +206,7 @@ Color get _mapBackdrop => switch (_mapStyle) {
 //  localhost only while you are running the app on this machine, and
 //  put it back before you build anything anyone else will install.
 //
-//  When you move to your own domain, this is the line - in all four
+//  When you move to your own domain, this is the line - in all five
 //  widgets.
 // ═══════════════════════════════════════════════════════════════
 const String _apiBase = 'https://zubia-rentals.vercel.app';
@@ -215,7 +216,7 @@ const String _apiBase = 'https://zubia-rentals.vercel.app';
 // listing.dart for why it cannot be a top-level variable.
 
 // ═══════════════════════════════════════════════════════════════
-//  TOKENS — identical in home, search, listing, saved and profile.
+//  TOKENS — identical in all five widgets.
 //
 //  Flat and white, in the manner of the big property apps: hairline
 //  rules instead of boxes, bold section headings, generous air, one
@@ -313,7 +314,7 @@ TextStyle _font(
     since Geist was published. FlutterFlow resolves its own version,
     which was older, so the build failed outright with "Member not
     found: 'GoogleFonts.geist'" - not at runtime, at compile time, on
-    all four widgets at once.
+    every widget at once.
 
     getFont() takes the family as a string and looks it up in the
     manifest, so this compiles against any version. If the resolved
@@ -1156,7 +1157,11 @@ class ZubiaSearch extends StatefulWidget {
   ///     );
   static String openType = 'rent';
 
-  /// Opens one of the three tab pages, replacing the current one.
+  /// Opens one of the four tab pages, replacing the current one.
+  ///
+  /// 0 Search, 1 Saved, 2 Profile, 3 Agents. Agents is second in the
+  /// bar but came last, and renumbering would send Saved to the wrong
+  /// page in any widget not pasted again.
   ///
   /// A static on this class, not a top-level function: FlutterFlow's
   /// `custom_code/widgets/index.dart` exports each file with
@@ -1170,6 +1175,7 @@ class ZubiaSearch extends StatefulWidget {
     final Widget page = switch (index) {
       1 => const ZubiaSaved(),
       2 => const ZubiaProfile(),
+      3 => const ZubiaAgents(),
       _ => const ZubiaSearch(),
     };
     return Navigator.of(context).pushReplacement(
@@ -2765,9 +2771,9 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
 
   // --- Tab bar -----------------------------------------------------------
 
-  /// The same bar, line for line, on Search, Saved and Profile. There
-  /// were two designs across the three, so the bar changed under your
-  /// thumb as you moved between them. Only _activeTab differs.
+  /// The same bar, line for line, on every tab page. There were two
+  /// designs once, so the bar changed under your thumb as you moved
+  /// between them. Only _activeTab differs.
   Widget _tabBar() => ListenableBuilder(
         listenable: _SavedStore(),
         builder: (_, __) => Container(
@@ -2787,6 +2793,8 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
           child: Row(
             children: [
               _tab(Icons.search_rounded, Icons.search_rounded, 'Search', 0, 0),
+              _tab(Icons.real_estate_agent_outlined, Icons.real_estate_agent,
+                  'Agents', 3, 0),
               _tab(Icons.favorite_border_rounded, Icons.favorite_rounded,
                   'Saved', 1, _SavedStore().ids.length),
               _tab(Icons.person_outline_rounded, Icons.person_rounded,
