@@ -23,7 +23,7 @@
       white on primary        5.67:1
       white on primary-dark   9.88:1
       primary on white        5.67:1
-      primary on surface      5.38:1
+      primary on surface      5.29:1
       primary on primary-tint 5.16:1
       ink on white           15.45:1
       ink on action           4.85:1
@@ -72,14 +72,14 @@
   --zubia-clay: #a8441f;
 
   /*
-    Greys with a trace of green in them, to sit under a green brand.
-    They were cool and blue-leaning for as long as the brand was; left
-    alone they make every neutral area read faintly cold next to the
-    green, which is the same mistake in the other direction.
+    The page is a warm off-white, not a tint of the brand. It was
+    #f6faf6, which on a full screen reads as mint rather than as white.
+    Lines and loading blocks are the same warm neutral. The app's
+    _tile, _hairline and _band are these values; change both together.
   */
   --zubia-subtle: #5c6b62;
-  --zubia-surface: #f6faf6;
-  --zubia-line: #e4eee4;
+  --zubia-surface: #f8f7f3;
+  --zubia-line: #e9e6df;
 
   --background: #ffffff;
   --foreground: var(--zubia-ink);
@@ -125,8 +125,8 @@
   --color-ink: #10291f;
   /* Greens-in-the-grey - keep in step with the --zubia-* values above. */
   --color-subtle: #5c6b62;
-  --color-surface: #f6faf6;
-  --color-line: #e4eee4;
+  --color-surface: #f8f7f3;
+  --color-line: #e9e6df;
   /* Derived from the primary, for accents on the dark green panels. */
   --color-mint: #9bd79c;
 
@@ -151,7 +151,7 @@
   --color-clay: #a8441f;
   --color-clay-tint: #fbf1ec;
   /* A soft band that separates from white without going to ink. */
-  --color-sand: #eef5ee;
+  --color-sand: #efede6;
 
   /* Semantic only (pending status, caution notes) - not a brand colour. */
   --color-warning: #b45309;

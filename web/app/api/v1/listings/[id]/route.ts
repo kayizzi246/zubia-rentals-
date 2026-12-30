@@ -1,4 +1,5 @@
 import { getPublicListing } from "@/lib/data/listings";
+import { TENURE_LABELS, TENURE_NOTES } from "@/lib/format";
 import {
   listingMoveInTerms,
   listingMoveInTotal,
@@ -52,6 +53,8 @@ export async function GET(
       bathrooms: listing.bathrooms,
       sizeDecimals: listing.sizeDecimals,
       tenure: listing.tenure,
+      tenureLabel: TENURE_LABELS[listing.tenure],
+      tenureNote: TENURE_NOTES[listing.tenure],
       titleChecked: listing.titleChecked,
       sellerType: listing.sellerType,
       sellerName: listing.sellerName ?? null,

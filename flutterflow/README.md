@@ -466,9 +466,9 @@ five.
   (`_lift`), as on the website. The tab bar is solid white and docked,
   and is the same code on every tab page.
 - **Colours** are Zubia's, matching `web/app/globals.css` — green at
-  three depths (`#1c771d` / `#124e13` / `#edf7ed`), neutrals with a
-  trace of green in them, clay (`#A8441F`) as the supporting hue, ember
-  reserved for destructive actions so it keeps its meaning.
+  three depths (`#1c771d` / `#124e13` / `#edf7ed`), a warm
+  off-white page (`#f8f7f3`), clay (`#A8441F`) as the supporting hue,
+  ember reserved for destructive actions so it keeps its meaning.
 - **No amber in the app.** Every main button is the primary green. On
   the website amber is kept for listing a property and paying for a plan.
 - **Type** is Geist, as on the website, and tightens as it gets larger.

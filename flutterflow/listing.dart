@@ -57,10 +57,9 @@ const Color _ink = Color(0xFF10291F);
 const Color _inkSoft = Color(0xFF26443A);
 const Color _mid = Color(0xFF5C6B62);
 const Color _light = Color(0xFF9BA8A0);
-const Color _hairline = Color(0xFFE4EEE4);
-const Color _tile = Color(0xFFF6FAF6);
+const Color _hairline = Color(0xFFE9E6DF);
+const Color _tile = Color(0xFFF8F7F3);
 const Color _brand = Color(0xFF1C771D);
-const Color _brandDark = Color(0xFF124E13);
 const Color _brandPale = Color(0xFFEDF7ED);
 
 /// Mint, for marks that sit on a dark photo overlay, where the brand
@@ -408,6 +407,13 @@ class _Listing {
   /// it out here is what produced "bq" on the page where the website
   /// says "Boys' quarters".
   String? get unitLabel => json['unitLabel'] as String?;
+  String? get bathroomLabel => json['bathroomLabel'] as String?;
+
+  /// What the words mean, for somebody renting or buying for the first
+  /// time. The server's wording, so it matches the website.
+  String? get unitNote => json['unitNote'] as String?;
+  String? get bathroomNote => json['bathroomNote'] as String?;
+  String? get tenureNote => json['tenureNote'] as String?;
 
   bool? get ownKitchen => json['ownKitchen'] as bool?;
   /// Water and power in the server's words, not ours. Writing the
@@ -630,9 +636,6 @@ class _ZubiaListingState extends State<ZubiaListing> {
   bool _noListing = false;
 
   int _photo = 0;
-
-  /// Whether "Facts & features" is showing all of them.
-  bool _allFacts = false;
 
   final ScrollController _scroll = ScrollController();
 
@@ -958,22 +961,26 @@ class _ZubiaListingState extends State<ZubiaListing> {
               padding: EdgeInsets.fromLTRB(_padH, 14, _padH, 0),
               sliver: SliverList.list(
                 children: [
-                  if (l.moveInTotal != null) ...[_moveInPanel(l), gap],
-                  if (l.rentLow != null && l.rentHigh != null) ...[
-                    _fairRent(l),
+                  if (_factsFor(l).isNotEmpty) ...[_keyFacts(l), gap],
+                  if (l.isRent) ...[
+                    if (l.moveInTotal != null) ...[_moveInPanel(l), gap],
+                    if (l.rentLow != null && l.rentHigh != null) ...[
+                      _fairRent(l),
+                      gap,
+                    ],
+                  ] else ...[
+                    _titlePanel(l),
                     gap,
                   ],
-                  _panel(title: 'Facts & features', child: _facts(l)),
                   if (l.description.trim().isNotEmpty) ...[
-                    gap,
                     _panel(
-                      title: "What's special",
+                      title: 'About this place',
                       child: Text(l.description,
                           style: _txt(15, color: _inkSoft, height: 1.6)),
                     ),
+                    gap,
                   ],
-                  if (l.mapUrl != null) ...[gap, _location(l)],
-                  gap,
+                  if (l.mapUrl != null) ...[_location(l), gap],
                   _seller(l),
                   if (l.safety.isNotEmpty) ...[gap, _safety(l)],
                 ],
@@ -1023,16 +1030,12 @@ class _ZubiaListingState extends State<ZubiaListing> {
                             : 'For sale',
                     _brandPale,
                     _brand),
-                if (l.titleChecked && !l.isRent)
-                  _pill('Title checked', _brandPale, _brand),
                 if (l.listedAgo != null) _pill(l.listedAgo!, _tile, _mid),
               ],
             ),
             const SizedBox(height: 12),
             Text(l.priceLabel, style: _title(34, weight: FontWeight.w900)),
-            const SizedBox(height: 12),
-            _statRow(l),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Text(l.address, style: _txt(15.5, color: _inkSoft, height: 1.4)),
           ],
         ),
@@ -1114,31 +1117,22 @@ class _ZubiaListingState extends State<ZubiaListing> {
   /// where the asking price falls against it.
   Widget _fairRent(_Listing l) {
     final low = l.rentLow!, high = l.rentHigh!;
-    final (String head, String body, Color tint) = switch (l.rentVerdict) {
-      'low' => (
-          'Below the usual rent',
-          'Find out why before you pay. Ask about water, power and the toilet.',
-          _brand,
-        ),
-      'high' => (
-          'Above the usual rent',
-          'There is room to negotiate, or something here is better than usual.',
-          _clay,
-        ),
-      _ => (
-          'A fair rent',
-          'Inside what people normally pay for this kind of place.',
-          _brand,
-        ),
+    final (String head, String? line, Color tint) = switch (l.rentVerdict) {
+      'low' => ('Below the usual rent', 'Ask why before you pay.', _brand),
+      'high' => ('Above the usual rent', 'There is room to negotiate.', _clay),
+      _ => ('A fair rent', null, _brand),
     };
 
-    return _panel(
-      title: head,
-      child: Column(
+    return _card(
+      Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(body, style: _txt(14, color: _mid, height: 1.45)),
-          const SizedBox(height: 18),
+          Text(head, style: _title(20, weight: FontWeight.w800)),
+          if (line != null) ...[
+            const SizedBox(height: 4),
+            Text(line, style: _txt(14.5, color: _mid)),
+          ],
+          const SizedBox(height: 16),
           LayoutBuilder(
             builder: (_, c) {
               // The middle 60% of the track is the usual range, so a
@@ -1156,24 +1150,14 @@ class _ZubiaListingState extends State<ZubiaListing> {
                       right: 0,
                       top: 7,
                       height: 8,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: _hairline,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
+                      child: _track(_hairline),
                     ),
                     Positioned(
                       left: w * 0.2,
                       width: w * 0.6,
                       top: 7,
                       height: 8,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: _mint,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
+                      child: _track(_mint),
                     ),
                     Positioned(
                       left: w * at - 11,
@@ -1194,18 +1178,80 @@ class _ZubiaListingState extends State<ZubiaListing> {
               );
             },
           ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'Usually UGX ${_shortUgx(low)} to ${_shortUgx(high)} a month',
-                style: _txt(13, weight: FontWeight.w600, color: _inkSoft),
-              ),
-            ],
+          const SizedBox(height: 10),
+          Center(
+            child: Text(
+              'Usually UGX ${_shortUgx(low)} to ${_shortUgx(high)} a month',
+              textAlign: TextAlign.center,
+              style: _txt(13.5, weight: FontWeight.w600, color: _inkSoft),
+            ),
           ),
         ],
       ),
+      more: l.unitLabel == null
+          ? null
+          : 'What “${l.unitLabel!.toLowerCase()}” means',
+      notes: [
+        if (l.unitNote != null) (null, l.unitNote!),
+        if (l.bathroomNote != null) (null, l.bathroomNote!),
+      ],
+    );
+  }
+
+  Widget _track(Color c) => DecoratedBox(
+        decoration:
+            BoxDecoration(color: c, borderRadius: BorderRadius.circular(4)),
+      );
+
+  /// Whether the title has been searched, and what the tenure means.
+  Widget _titlePanel(_Listing l) {
+    final ok = l.titleChecked;
+    return _card(
+      Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: ok ? _brand : _clayPale,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+                ok ? Icons.verified_outlined : Icons.warning_amber_rounded,
+                size: 24,
+                color: ok ? _white : _clay),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(ok ? 'Title checked' : 'Title not checked yet',
+                    style: _title(19, weight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text(
+                    ok
+                        ? 'Do your own search too before you pay.'
+                        : 'Search it at the registry before you pay.',
+                    style: _txt(14, color: _mid, height: 1.35)),
+              ],
+            ),
+          ),
+        ],
+      ),
+      more: 'What “${l.tenureLabel.toLowerCase()}” means',
+      notes: [
+        if (l.tenureNote != null) ...[
+          (null, l.tenureNote!),
+          (
+            null,
+            ok
+                ? 'Zubia searched this title at the land registry. Use a '
+                    'lawyer before you pay.'
+                : 'Ask the seller for the title number. You need it to search.',
+          ),
+        ],
+      ],
     );
   }
 
@@ -1225,7 +1271,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
                   children: [
                     Text('${l.area}, ${l.district}', style: _title(16.5)),
                     const SizedBox(height: 3),
-                    Text('See the area on the map. The spot is approximate.',
+                    Text('Open the map (approximate)',
                         style: _txt(13.5, color: _mid, height: 1.4)),
                   ],
                 ),
@@ -1408,41 +1454,137 @@ class _ZubiaListingState extends State<ZubiaListing> {
         ),
       );
 
-  /// Beds, baths and plot size as icons, the way the facts line is set
-  /// on every listing anywhere. Only what this listing actually has:
-  /// land has no bedrooms, and "0 beds" is a lie, not a fact.
-  Widget _statRow(_Listing l) {
-    final stats = <(IconData, String)>[
-      // No unitLabel here. Facts & features opens with it a few
-      // hundred pixels below, and the title above already names it -
-      // it was on screen three times.
-      if (l.bedrooms != null)
-        (Icons.bed_outlined, '${l.bedrooms} ${l.bedrooms == 1 ? 'bed' : 'beds'}'),
-      if (l.bathrooms != null)
-        (Icons.shower_outlined,
-            '${l.bathrooms} ${l.bathrooms == 1 ? 'bath' : 'baths'}'),
-      if (l.sizeDecimals > 0)
-        (Icons.straighten_rounded, '${l.sizeDecimals} decimals'),
-    ];
-    if (stats.isEmpty) return const SizedBox.shrink();
+  /*
+    Everything measurable about a place, once, in the same order and
+    words as the website.
 
-    return Wrap(
-      spacing: 18,
-      runSpacing: 8,
-      children: [
-        for (final (icon, label) in stats)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 18, color: _ink),
-              const SizedBox(width: 6),
-              Text(label,
-                  style: _txt(14.5, weight: FontWeight.w600, color: _ink)),
-            ],
-          ),
-      ],
-    );
-  }
+    This replaces a line of beds and baths and a grid of up to ten more
+    facts, which between them said the bedroom count twice and the plot
+    size twice.
+
+    Only facts the server actually sent. A missing field is left out
+    rather than printed as "No" - "no kitchen" and "nobody said" are
+    different things.
+  */
+  List<(IconData, String, String)> _factsFor(_Listing l) => [
+        if (l.isRent) ...[
+          if (l.unitLabel != null)
+            (Icons.meeting_room_outlined, l.unitLabel!, 'Room type'),
+          if (l.bathroomLabel != null)
+            (Icons.shower_outlined, l.bathroomLabel!, 'Bathroom'),
+          if (l.ownKitchen != null)
+            (
+              Icons.countertops_outlined,
+              l.ownKitchen! ? 'Own kitchen' : 'None',
+              'Kitchen',
+            ),
+          if (l.waterLabel != null)
+            (Icons.water_drop_outlined, l.waterLabel!, 'Water'),
+          if (l.powerLabel != null)
+            (Icons.bolt_outlined, l.powerLabel!, 'Electricity'),
+        ] else ...[
+          if (l.bedrooms != null)
+            (Icons.bed_outlined, '${l.bedrooms}', 'Bedrooms'),
+          if (l.bathrooms != null)
+            (Icons.bathtub_outlined, '${l.bathrooms}', 'Bathrooms'),
+          if (l.sizeDecimals > 0) ...[
+            if (l.sizeDecimals < 100)
+              (Icons.straighten_rounded, '${l.sizeDecimals}', 'Decimals')
+            else
+              (
+                Icons.straighten_rounded,
+                (l.sizeDecimals / 100)
+                    .toStringAsFixed(2)
+                    .replaceFirst(RegExp(r'\.?0+$'), ''),
+                l.sizeDecimals == 100 ? 'Acre' : 'Acres',
+              ),
+            // How land is compared. Not on a house, where most of the
+            // price is the building.
+            if (l.type == 'land')
+              (
+                Icons.calculate_outlined,
+                'UGX ${_shortUgx((l.priceUGX / l.sizeDecimals).round())}',
+                'Per decimal',
+              ),
+          ],
+          if (l.tenure.isNotEmpty)
+            (Icons.description_outlined, l.tenureLabel, 'Tenure'),
+        ],
+        if (l.fenced != null)
+          (Icons.fence_outlined, l.fenced! ? 'Fenced' : 'Open', 'Compound'),
+      ];
+
+  Widget _keyFacts(_Listing l) => _box(
+        LayoutBuilder(
+          builder: (_, c) {
+            // The gutter comes out before the split, or the right column
+            // overflows by exactly the gutter on a narrow phone.
+            const gutter = 10.0;
+            final w = (c.maxWidth - gutter) / 2;
+            return Wrap(
+              spacing: gutter,
+              runSpacing: 18,
+              children: [
+                for (final (icon, value, label) in _factsFor(l))
+                  SizedBox(
+                    width: w,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: const BoxDecoration(
+                              color: _brandPale, shape: BoxShape.circle),
+                          child: Icon(icon, size: 20, color: _brand),
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(value,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style:
+                                      _title(15, weight: FontWeight.w800)),
+                              const SizedBox(height: 2),
+                              Text(label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _txt(13, color: _mid)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      );
+
+  /// A panel with its longer explanation folded away at the foot. No
+  /// notes, no fold.
+  Widget _card(Widget child,
+          {String? more, List<(String?, String)> notes = const []}) =>
+      Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: _white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: _lift,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(padding: const EdgeInsets.all(18), child: child),
+            if (more != null && notes.isNotEmpty)
+              _More(label: more, notes: notes),
+          ],
+        ),
+      );
 
   /// A white panel. One subject each.
   Widget _box(Widget child) => Container(
@@ -1603,236 +1745,121 @@ class _ZubiaListingState extends State<ZubiaListing> {
 
   // --- Move-in -----------------------------------------------------------
 
-  /// The lump sum, broken down. The number that decides whether a
+  /// The lump sum, and where it goes. The number that decides whether a
   /// viewing is worth the trip across town.
-  Widget _moveInPanel(_Listing l) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [_white, _brandPale],
-          ),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFCFE6CF)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: const BoxDecoration(
-                      color: _white, shape: BoxShape.circle),
-                  child: const Icon(Icons.account_balance_wallet_outlined,
-                      size: 16, color: _brand),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    l.moveInAssumed
-                        ? 'To move in you would usually need'
-                        : 'To move in you need',
-                    style:
-                        _txt(13, weight: FontWeight.w600, color: _inkSoft),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(_fullUgx(l.moveInTotal!),
-                style: _title(30, weight: FontWeight.w900, color: _brandDark)),
+  Widget _moveInPanel(_Listing l) {
+    const shades = [_brand, _mint, _clay];
+    int amount(Map<String, dynamic> r) =>
+        (r['amountUGX'] as num?)?.toInt() ?? 0;
+    final lines = l.moveInLines;
+    final paid = [
+      for (var i = 0; i < lines.length; i++)
+        if (amount(lines[i]) > 0) (amount(lines[i]), shades[i % 3]),
+    ];
 
-            // Said once, under the number, in the same words the
-            // website uses. Not buried at the bottom of the panel:
-            // somebody who reads only the big figure has to see it.
-            if (l.moveInAssumed) ...[
-              const SizedBox(height: 6),
-              Text(
-                'This listing did not state its terms. That is the usual '
-                'advance and deposit for Kampala, not a quote - ask the '
-                'landlord what they actually want.',
-                style: _txt(12.5, color: _inkSoft, height: 1.45),
-              ),
-            ],
-
-            if (l.moveInLines.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              for (final line in l.moveInLines) _moveInLine(line),
-            ],
-
-            for (final w in l.moveInWarnings) ...[
-              const SizedBox(height: 10),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return _card(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l.moveInAssumed ? 'Usual cash to move in' : 'Cash to move in',
+              style: _txt(14, weight: FontWeight.w600, color: _mid)),
+          const SizedBox(height: 4),
+          Text(_fullUgx(l.moveInTotal!),
+              style: _title(30, weight: FontWeight.w900, color: _brand)),
+          if (paid.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            // To scale.
+            SizedBox(
+              height: 10,
+              child: Row(
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 1),
-                    child: Icon(Icons.warning_amber_rounded,
-                        size: 16, color: _clay),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(w,
-                        style: _txt(12.5, color: _clay, height: 1.45)),
-                  ),
+                  for (var i = 0; i < paid.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 4),
+                    Expanded(
+                      // Thousands: flex is a small whole number.
+                      flex: (paid[i].$1 / 1000).ceil(),
+                      child: SizedBox.expand(child: _track(paid[i].$2)),
+                    ),
+                  ],
                 ],
               ),
-            ],
+            ),
+          ],
+          const SizedBox(height: 16),
+          for (var i = 0; i < lines.length; i++)
+            Padding(
+              padding: EdgeInsets.only(top: i == 0 ? 0 : 11),
+              child: _moveInLine(
+                  lines[i], amount(lines[i]) > 0 ? shades[i % 3] : _hairline),
+            ),
+
+          // On the panel, not in the fold: somebody will cross Kampala
+          // on this figure.
+          if (l.moveInAssumed)
+            _warning("These are the usual terms, not this landlord's. Ask "
+                'before you travel.'),
+          for (final w in l.moveInWarnings) _warning(w),
+        ],
+      ),
+      more: 'About these costs',
+      notes: [
+        for (final r in lines)
+          if ((r['note'] as String?)?.isNotEmpty == true)
+            ('${r['label']}', r['note'] as String),
+      ],
+    );
+  }
+
+  Widget _warning(String text) => Container(
+        margin: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: _clayPale,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(top: 1),
+              child:
+                  Icon(Icons.warning_amber_rounded, size: 17, color: _clay),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(text, style: _txt(13.5, color: _ink, height: 1.4)),
+            ),
           ],
         ),
       );
 
-  Widget _moveInLine(Map<String, dynamic> line) {
+  Widget _moveInLine(Map<String, dynamic> line, Color dot) {
     final months = (line['months'] as num?)?.toInt() ?? 0;
     final amount = (line['amountUGX'] as num?)?.toInt() ?? 0;
-    final note = line['note'] as String?;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  months > 0
-                      ? '${line['label']} · $months ${months == 1 ? 'month' : 'months'}'
-                      : '${line['label'] ?? ''}',
-                  style: _txt(13.5, weight: FontWeight.w600, color: _ink),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                amount > 0 ? _fullUgx(amount) : 'Nothing',
-                style: _txt(13.5,
-                    weight: FontWeight.w600,
-                    color: amount > 0 ? _ink : _brand),
-              ),
-            ],
-          ),
-          if (note != null && note.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(note, style: _txt(12, color: _mid, height: 1.4)),
-          ],
-        ],
-      ),
-    );
-  }
-
-  // --- Facts -------------------------------------------------------------
-
-  /*
-    Facts & features, as a two-column grid of icon and word.
-
-    This was a stack of label-and-value rows - "Tenure ... Mailo" -
-    which is how a spreadsheet lists facts, not how anyone reads one.
-    An icon beside each is scannable at arm's length, and the grid
-    fits twice as many in the same height.
-
-    Six are shown and the rest are behind "Show more", because the
-    list runs to eleven on a well-filled rental and nobody needs the
-    water source before they know the rent.
-
-    Only facts the server actually sent. A missing field is left out
-    rather than printed as "No" - "no kitchen" and "nobody said"
-    are different things, and guessing between them on a listing
-    someone will travel across Kampala for is not a small matter.
-  */
-  Widget _facts(_Listing l) {
-    final items = <(IconData, String)>[
-      if (l.unitLabel != null) (Icons.home_outlined, l.unitLabel!),
-      // Not when the room type already says it.
-      if (l.bedrooms != null &&
-          !(l.unitLabel ?? '').toLowerCase().contains('bedroom'))
-        (Icons.bed_outlined,
-            '${l.bedrooms} ${l.bedrooms == 1 ? 'bedroom' : 'bedrooms'}'),
-      if (l.selfContained == true)
-        (Icons.shower_outlined, 'Self-contained')
-      else if (l.selfContained == false)
-        (Icons.shower_outlined, 'Shared bathroom'),
-      if (l.ownKitchen == true) (Icons.countertops_outlined, 'Own kitchen'),
-      if (l.sizeDecimals > 0)
-        (Icons.straighten_rounded, '${l.sizeDecimals} decimals'),
-      if (l.tenure.isNotEmpty)
-        (Icons.description_outlined, '${l.tenureLabel} tenure'),
-      (
-        l.titleChecked
-            ? Icons.verified_outlined
-            : Icons.pending_outlined,
-        l.titleChecked ? 'Title checked' : 'Title not checked yet',
-      ),
-      if (l.waterLabel != null) (Icons.water_drop_outlined, l.waterLabel!),
-      if (l.powerLabel != null) (Icons.bolt_outlined, l.powerLabel!),
-      if (l.fenced == true) (Icons.fence_outlined, 'Fenced compound'),
-    ];
-
-    const shown = 6;
-    final visible =
-        _allFacts || items.length <= shown ? items : items.take(shown).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        LayoutBuilder(
-          builder: (context, c) {
-            // Two columns, with the gutter taken out before the split
-            // rather than after it - otherwise the right column
-            // overflows by exactly the gutter on a narrow phone.
-            const gutter = 14.0;
-            final colW = (c.maxWidth - gutter) / 2;
-            return Wrap(
-              spacing: gutter,
-              runSpacing: 16,
-              children: [
-                for (final (icon, label) in visible)
-                  SizedBox(
-                    width: colW,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(icon, size: 20, color: _ink),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(label,
-                              style: _txt(14.5,
-                                  color: _inkSoft, height: 1.35)),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            );
-          },
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
         ),
-        if (items.length > shown) ...[
-          const SizedBox(height: 16),
-          _Pressable(
-            scale: 0.97,
-            onTap: () => setState(() => _allFacts = !_allFacts),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(_allFacts ? 'Show less' : 'Show more',
-                    style:
-                        _txt(15, weight: FontWeight.w700, color: _brand)),
-                const SizedBox(width: 2),
-                Icon(
-                  _allFacts
-                      ? Icons.keyboard_arrow_up_rounded
-                      : Icons.keyboard_arrow_right_rounded,
-                  size: 20,
-                  color: _brand,
-                ),
-              ],
-            ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(
+                  text: '${line['label'] ?? ''}',
+                  style: _txt(15, color: _ink)),
+              if (months > 1)
+                TextSpan(
+                    text: ', $months months', style: _txt(15, color: _mid)),
+            ]),
           ),
-        ],
+        ),
+        const SizedBox(width: 10),
+        Text(amount > 0 ? _fullUgx(amount) : 'Nothing',
+            style: _txt(15, weight: FontWeight.w700, color: _ink)),
       ],
     );
   }
@@ -1967,6 +1994,93 @@ class _ZubiaListingState extends State<ZubiaListing> {
           listing: l,
           onWhatsApp: (text) => _whatsApp(l.sellerPhone!.trim(), text),
         ),
+      );
+}
+
+/// "What mailo means", closed until somebody asks. First-time renters
+/// and buyers need these words; everybody else had to read past them.
+class _More extends StatefulWidget {
+  const _More({required this.label, required this.notes});
+
+  final String label;
+
+  /// An optional heading, and the text.
+  final List<(String?, String)> notes;
+
+  @override
+  State<_More> createState() => _MoreState();
+}
+
+class _MoreState extends State<_More> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Divider(height: 1, thickness: 1, color: _hairline),
+          Semantics(
+            button: true,
+            expanded: _open,
+            child: _Pressable(
+              scale: 0.99,
+              onTap: () => setState(() => _open = !_open),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 50),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(widget.label,
+                          style: _txt(14.5,
+                              weight: FontWeight.w700, color: _brand)),
+                    ),
+                    AnimatedRotation(
+                      turns: _open ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      child: const Icon(Icons.keyboard_arrow_down_rounded,
+                          size: 22, color: _brand),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: _ease,
+            alignment: Alignment.topCenter,
+            child: !_open
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var i = 0; i < widget.notes.length; i++)
+                          Padding(
+                            padding: EdgeInsets.only(top: i == 0 ? 0 : 9),
+                            child: Text.rich(
+                              TextSpan(children: [
+                                if (widget.notes[i].$1 != null)
+                                  TextSpan(
+                                      text: '${widget.notes[i].$1}. ',
+                                      style: _txt(14,
+                                          weight: FontWeight.w700,
+                                          color: _ink,
+                                          height: 1.5)),
+                                TextSpan(
+                                    text: widget.notes[i].$2,
+                                    style: _txt(14, height: 1.5)),
+                              ]),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
       );
 }
 

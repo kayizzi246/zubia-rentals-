@@ -45,8 +45,8 @@ const Color _ink = Color(0xFF10291F);
 const Color _inkSoft = Color(0xFF26443A);
 const Color _mid = Color(0xFF5C6B62);
 const Color _light = Color(0xFF9BA8A0);
-const Color _hairline = Color(0xFFE4EEE4);
-const Color _tile = Color(0xFFF6FAF6);
+const Color _hairline = Color(0xFFE9E6DF);
+const Color _tile = Color(0xFFF8F7F3);
 const Color _brand = Color(0xFF1C771D);
 const Color _brandPale = Color(0xFFEDF7ED);
 
