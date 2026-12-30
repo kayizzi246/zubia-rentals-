@@ -455,6 +455,10 @@ property apps open.
 - **A listing with no coordinates** is left off the map rather than
   dropped at 0,0 in the Gulf of Guinea. It still appears in the list.
 
+The listing page draws its own small map (`_TileMap`) from the same
+tiles and the same colours, without flutter_map, so its Dependencies box
+does not change. It loads only when somebody scrolls near it.
+
 ## 8. The design system
 
 Tokens, type and press behaviour are duplicated at the top of
@@ -463,8 +467,13 @@ FlutterFlow. The blocks are identical; if you change one, change all
 five.
 
 - **White cards on an off-white page**, each with the same soft lift
-  (`_lift`), as on the website. The tab bar is solid white and docked,
-  and is the same code on every tab page.
+  (`_lift`), as on the website.
+- **Glass for what floats** (`_Glass`): the tab bar, the bars at the top
+  once you scroll, the controls over the map and the buttons on a
+  listing. Never behind a paragraph, and never on every card in a list:
+  each blur is work for a cheap phone. It turns solid when the phone's
+  "Increase contrast" setting is on.
+- **The tab bar** is the same code on every tab page.
 - **Colours** are Zubia's, matching `web/app/globals.css` — green at
   three depths (`#1c771d` / `#124e13` / `#edf7ed`), a warm
   off-white page (`#f8f7f3`), clay (`#A8441F`) as the supporting hue,

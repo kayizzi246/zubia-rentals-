@@ -8,6 +8,8 @@ import 'package:flutter/material.dart' hide RepeatMode;
 // DO NOT REMOVE OR MODIFY THE CODE ABOVE!
 
 import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/services.dart';
@@ -282,6 +284,159 @@ class _Field extends StatelessWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════
+//  GLASS
+//
+//  Blur, a tint, and a rim that is bright where light would catch it.
+//  The rim is what makes it read as glass and not as a grey box.
+//
+//  Used only on what floats: the bars, the round buttons, the map
+//  controls, the tab bar. Panels you read from stay solid white.
+//  Glass behind a paragraph is harder to read, and every blur is work
+//  for a cheap phone.
+//
+//  With "Increase contrast" switched on in the phone's settings, the
+//  blur goes and the tint turns solid.
+// ═══════════════════════════════════════════════════════════════
+const Color _glassLight = Color(0xB3FFFFFF);
+const Color _glassDark = Color(0x94101F18);
+
+class _Glass extends StatelessWidget {
+  const _Glass({
+    required this.child,
+    this.radius = const BorderRadius.all(Radius.circular(24)),
+    this.dark = false,
+    this.tint,
+    this.blur = 22,
+    this.padding = EdgeInsets.zero,
+    this.lift = true,
+  });
+
+  final Widget child;
+  final BorderRadius radius;
+  final bool dark;
+  final Color? tint;
+  final double blur;
+  final EdgeInsets padding;
+  final bool lift;
+
+  @override
+  Widget build(BuildContext context) {
+    final solid = MediaQuery.of(context).highContrast;
+    final base = tint ?? (dark ? _glassDark : _glassLight);
+    final fill = solid ? base.withOpacity(1) : base;
+
+    Widget body = DecoratedBox(
+      decoration: BoxDecoration(color: fill, borderRadius: radius),
+      child: CustomPaint(
+        foregroundPainter: _RimPainter(radius, dark),
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+    if (!solid) {
+      body = BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+        child: body,
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        // Outer only. A normal shadow is also drawn underneath, where
+        // it shows through the glass as a dirty smudge.
+        boxShadow: lift
+            ? const [
+                BoxShadow(
+                    color: Color(0x2E102A1F),
+                    blurRadius: 22,
+                    offset: Offset(0, 6),
+                    blurStyle: BlurStyle.outer),
+              ]
+            : null,
+      ),
+      child: ClipRRect(borderRadius: radius, child: body),
+    );
+  }
+}
+
+class _RimPainter extends CustomPainter {
+  const _RimPainter(this.radius, this.dark);
+
+  final BorderRadius radius;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    canvas.drawRRect(
+      radius.toRRect(rect).deflate(0.6),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: dark
+              ? const [Color(0x99FFFFFF), Color(0x1AFFFFFF), Color(0x59FFFFFF)]
+              : const [Color(0xFFFFFFFF), Color(0x40FFFFFF), Color(0xCCFFFFFF)],
+          stops: const [0, 0.5, 1],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RimPainter old) =>
+      old.dark != dark || old.radius != radius;
+}
+
+/// The strip behind the clock. Nothing at the top of the page, then
+/// glass with the page's name in it once the list moves under it.
+class _TopGlass extends StatelessWidget {
+  const _TopGlass({required this.scroll, required this.title});
+
+  final ScrollController scroll;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.of(context).padding.top;
+    return AnimatedBuilder(
+      animation: scroll,
+      builder: (_, __) => IgnorePointer(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(
+              end: scroll.hasClients && scroll.offset > 40 ? 1 : 0),
+          duration: const Duration(milliseconds: 200),
+          // The glass thickens rather than fades. A blur inside an
+          // opacity does not blur.
+          builder: (_, t, __) => t == 0
+              ? const SizedBox.shrink()
+              : SizedBox(
+                  height: top + 52,
+                  child: _Glass(
+                    radius: const BorderRadius.vertical(
+                        bottom: Radius.circular(24)),
+                    tint: _white.withOpacity(0.78 * t),
+                    blur: 22 * t,
+                    lift: t > 0.6,
+                    padding: EdgeInsets.only(top: top),
+                    child: Center(
+                      child: Opacity(
+                        opacity: t,
+                        child: Text(title,
+                            style: _title(18, weight: FontWeight.w800)),
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
 //  THE WEB APP'S API
 // ═══════════════════════════════════════════════════════════════
 
@@ -414,6 +569,7 @@ class ZubiaProfile extends StatefulWidget {
 }
 
 class _ZubiaProfileState extends State<ZubiaProfile> {
+  final ScrollController _scroll = ScrollController();
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -441,6 +597,7 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
 
   @override
   void dispose() {
+    _scroll.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
@@ -519,8 +676,7 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
             mq.textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.2),
       ),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        // Light: the page opens on the green panel.
-        value: SystemUiOverlayStyle.light
+        value: SystemUiOverlayStyle.dark
             .copyWith(statusBarColor: Colors.transparent),
         child: Container(
           width: widget.width ?? mq.size.width,
@@ -533,14 +689,14 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
                 ListenableBuilder(
                   listenable: _SavedStore(),
                   builder: (context, _) => ListView(
-                    // Clamped, so pulling down cannot open a pale gap
-                    // above the green.
-                    physics: const ClampingScrollPhysics(),
+                    controller: _scroll,
+                    physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics()),
                     padding: EdgeInsets.only(
                         bottom: mq.padding.bottom + _tabBarHeight + 34),
                     children: [
                       _hero(mq.padding.top),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 14),
                       if (_signedIn) _accountCard() else _guestCard(),
                       _groupTitle('Property'),
                       _group([
@@ -592,6 +748,12 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
                 Positioned(
                   left: 0,
                   right: 0,
+                  top: 0,
+                  child: _TopGlass(scroll: _scroll, title: 'Profile'),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
                   bottom: 0,
                   child: _tabBar(),
                 ),
@@ -630,16 +792,8 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
     final first = name.isEmpty ? '' : name.split(' ').first;
     final saved = _SavedStore().ids.length;
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(_padH, top + 24, _padH, 24),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF0E3F10), _brand],
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
-      ),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(_padH, top + 18, _padH, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -651,10 +805,9 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
                   children: [
                     Text(
                       first.isNotEmpty ? 'Hi, $first' : 'Welcome to Zubia',
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: _title(29,
-                          weight: FontWeight.w900, color: _white),
+                      style: _title(30, weight: FontWeight.w900),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -663,8 +816,7 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
                           : 'Free for anyone looking for a home. Always.',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: _txt(15,
-                          color: const Color(0xFFDCEADD), height: 1.4),
+                      style: _txt(15, color: _mid, height: 1.4),
                     ),
                   ],
                 ),
@@ -674,10 +826,8 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
                 width: 56,
                 height: 56,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: _white.withOpacity(0.16),
-                  shape: BoxShape.circle,
-                ),
+                decoration: const BoxDecoration(
+                    color: _brand, shape: BoxShape.circle),
                 child: name.isEmpty
                     ? const Icon(Icons.person_rounded,
                         size: 28, color: _white)
@@ -686,7 +836,7 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
               ),
             ],
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 20),
           Row(
             children: [
               Expanded(
@@ -716,7 +866,8 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
           height: 54,
           decoration: BoxDecoration(
             color: _white,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(27),
+            boxShadow: _lift,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -739,7 +890,7 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: _white,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(22),
             boxShadow: _lift,
           ),
           child: child,
@@ -809,7 +960,7 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
             color: filled ? _brand : _brandPale,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(26),
           ),
           child: busy
               ? const SizedBox(
@@ -889,7 +1040,7 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
         child: Container(
           decoration: BoxDecoration(
             color: _white,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(22),
             boxShadow: _lift,
           ),
           clipBehavior: Clip.antiAlias,
@@ -1016,7 +1167,7 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: _ember,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(26),
                   ),
                   child: Text('Sign out',
                       style:
@@ -1033,7 +1184,7 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: _tile,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(26),
                   ),
                   child: Text('Cancel',
                       style: _txt(15, weight: FontWeight.w600, color: _ink)),
@@ -1053,30 +1204,28 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
   /// between them. Only _activeTab differs.
   Widget _tabBar() => ListenableBuilder(
         listenable: _SavedStore(),
-        builder: (_, __) => Container(
-          height: _tabBarHeight + MediaQuery.of(context).padding.bottom,
+        builder: (context, __) => Padding(
           padding: EdgeInsets.fromLTRB(
-              10, 0, 10, MediaQuery.of(context).padding.bottom),
-          decoration: const BoxDecoration(
-            color: _white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-            boxShadow: [
-              BoxShadow(
-                  color: Color(0x1F102A1F),
-                  blurRadius: 24,
-                  offset: Offset(0, -6)),
-            ],
-          ),
-          child: Row(
-            children: [
-              _tab(Icons.search_rounded, Icons.search_rounded, 'Search', 0, 0),
-              _tab(Icons.real_estate_agent_outlined, Icons.real_estate_agent,
-                  'Agents', 3, 0),
-              _tab(Icons.favorite_border_rounded, Icons.favorite_rounded,
-                  'Saved', 1, _SavedStore().ids.length),
-              _tab(Icons.person_outline_rounded, Icons.person_rounded,
-                  'Profile', 2, 0),
-            ],
+              12, 0, 12, math.max(MediaQuery.of(context).padding.bottom, 12)),
+          child: _Glass(
+            radius: const BorderRadius.all(Radius.circular(_tabBarHeight / 2)),
+            // Thicker than the other glass: photos of every brightness
+            // slide under these words.
+            tint: const Color(0xDEFFFFFF),
+            blur: 26,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                _tab(Icons.search_rounded, Icons.search_rounded, 'Search', 0,
+                    0),
+                _tab(Icons.real_estate_agent_outlined, Icons.real_estate_agent,
+                    'Agents', 3, 0),
+                _tab(Icons.favorite_border_rounded, Icons.favorite_rounded,
+                    'Saved', 1, _SavedStore().ids.length),
+                _tab(Icons.person_outline_rounded, Icons.person_rounded,
+                    'Profile', 2, 0),
+              ],
+            ),
           ),
         ),
       );
@@ -1089,7 +1238,7 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
     int badge,
   ) {
     final active = index == _activeTab;
-    final color = active ? _brand : _mid;
+    final color = active ? _brand : _inkSoft;
 
     return Expanded(
       child: Semantics(

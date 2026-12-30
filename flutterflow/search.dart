@@ -10,6 +10,7 @@ import 'package:flutter/material.dart' hide RepeatMode;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -220,15 +221,12 @@ const String _apiBase = 'https://zubia-rentals.vercel.app';
 //
 //  Flat and white, in the manner of the big property apps: hairline
 //  rules instead of boxes, bold section headings, generous air, one
-//  accent colour. Nothing frosted; the tab bar floats on a soft lift.
+//  accent colour. What floats over the map or the list is glass.
 //
-//  Green brand, amber for actions, taken value for value from
-//  web/app/globals.css so the phone and the website stay one product.
-//
-//  The rule matters more than the hue: if it is amber it is an action;
-//  if it is not an action it is not amber. Green carries links, trust
-//  marks and the selected filter. Clay stays muted for the move-in
-//  cost, so it never competes with the amber.
+//  Green carries every action, link and trust mark, taken value for
+//  value from web/app/globals.css so the phone and the website stay
+//  one product. No amber in the app. Clay stays muted for the move-in
+//  cost.
 // ═══════════════════════════════════════════════════════════════
 const Color _white = Color(0xFFFFFFFF);
 const Color _bg = Color(0xFFFFFFFF);
@@ -258,6 +256,10 @@ const Color _brandPale = Color(0xFFEDF7ED);
 
 const Color _clay = Color(0xFFA8441F);
 const Color _clayPale = Color(0xFFFBF1EC);
+
+/// For marks on a dark photo, where the brand green is too close to
+/// the dark behind it to read.
+const Color _mint = Color(0xFF9BD79C);
 
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 const double _tabBarHeight = 64;
@@ -369,6 +371,143 @@ const List<BoxShadow> _cardLift = [
 //  SHARED PIECES
 // ═══════════════════════════════════════════════════════════════
 
+// ═══════════════════════════════════════════════════════════════
+//  GLASS
+//
+//  Blur, a tint, and a rim that is bright where light would catch it.
+//  The rim is what makes it read as glass and not as a grey box.
+//
+//  Used only on what floats: the bars, the round buttons, the map
+//  controls, the tab bar. Panels you read from stay solid white.
+//  Glass behind a paragraph is harder to read, and every blur is work
+//  for a cheap phone.
+//
+//  With "Increase contrast" switched on in the phone's settings, the
+//  blur goes and the tint turns solid.
+// ═══════════════════════════════════════════════════════════════
+const Color _glassLight = Color(0xB3FFFFFF);
+const Color _glassDark = Color(0x94101F18);
+
+/// The controls over the map: thicker, because people type in them.
+const Color _controlGlass = Color(0xD1FFFFFF);
+
+class _Glass extends StatelessWidget {
+  const _Glass({
+    required this.child,
+    this.radius = const BorderRadius.all(Radius.circular(24)),
+    this.dark = false,
+    this.tint,
+    this.blur = 22,
+    this.padding = EdgeInsets.zero,
+    this.lift = true,
+  });
+
+  final Widget child;
+  final BorderRadius radius;
+  final bool dark;
+  final Color? tint;
+  final double blur;
+  final EdgeInsets padding;
+  final bool lift;
+
+  @override
+  Widget build(BuildContext context) {
+    final solid = MediaQuery.of(context).highContrast;
+    final base = tint ?? (dark ? _glassDark : _glassLight);
+    final fill = solid ? base.withOpacity(1) : base;
+
+    Widget body = DecoratedBox(
+      decoration: BoxDecoration(color: fill, borderRadius: radius),
+      child: CustomPaint(
+        foregroundPainter: _RimPainter(radius, dark),
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+    if (!solid) {
+      body = BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+        child: body,
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        // Outer only. A normal shadow is also drawn underneath, where
+        // it shows through the glass as a dirty smudge.
+        boxShadow: lift
+            ? const [
+                BoxShadow(
+                    color: Color(0x2E102A1F),
+                    blurRadius: 22,
+                    offset: Offset(0, 6),
+                    blurStyle: BlurStyle.outer),
+              ]
+            : null,
+      ),
+      child: ClipRRect(borderRadius: radius, child: body),
+    );
+  }
+}
+
+class _RimPainter extends CustomPainter {
+  const _RimPainter(this.radius, this.dark);
+
+  final BorderRadius radius;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    canvas.drawRRect(
+      radius.toRRect(rect).deflate(0.6),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: dark
+              ? const [Color(0x99FFFFFF), Color(0x1AFFFFFF), Color(0x59FFFFFF)]
+              : const [Color(0xFFFFFFFF), Color(0x40FFFFFF), Color(0xCCFFFFFF)],
+          stops: const [0, 0.5, 1],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RimPainter old) =>
+      old.dark != dark || old.radius != radius;
+}
+
+/// A price tag with a point under it.
+class _PinPainter extends CustomPainter {
+  const _PinPainter(this.fill);
+
+  final Color fill;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final body = size.height - 8;
+    final mid = size.width / 2;
+    final tag = Path()
+      ..addRRect(RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, 0, size.width, body), Radius.circular(body / 2)));
+    final tip = Path()
+      ..moveTo(mid - 7, body - 1)
+      ..lineTo(mid, size.height)
+      ..lineTo(mid + 7, body - 1)
+      ..close();
+    final path = Path.combine(PathOperation.union, tag, tip);
+    canvas.drawShadow(path, const Color(0xFF102A1F), 3, false);
+    canvas.drawPath(path, Paint()..color = fill);
+  }
+
+  @override
+  bool shouldRepaint(_PinPainter old) => old.fill != fill;
+}
+
 /// Anything tappable: it dims and scales very slightly. Restrained on
 /// purpose — a flat white page with bouncy buttons reads as a toy.
 class _Press extends StatefulWidget {
@@ -419,7 +558,7 @@ class _PressState extends State<_Press> {
       );
 }
 
-/// The one primary button: a full-width amber pill. Used for the main
+/// The one primary button: a full-width green pill. Used for the main
 /// action on a screen and nothing else.
 class _PillButton extends StatelessWidget {
   const _PillButton({
@@ -565,6 +704,45 @@ class _Chip extends StatelessWidget {
       );
 }
 
+/// The dots on a photo, in their own dark capsule. Five at most: past
+/// that they stop being countable.
+class _Dots extends StatelessWidget {
+  const _Dots({required this.count, required this.at});
+
+  final int count;
+  final int at;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = math.min(count, 5);
+    final first = (at - 2).clamp(0, count - shown).toInt();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0x80101F18),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = first; i < first + shown; i++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              curve: _ease,
+              margin: EdgeInsets.only(left: i == first ? 0 : 8),
+              width: i == at ? 9 : 6,
+              height: i == at ? 9 : 6,
+              decoration: BoxDecoration(
+                color: i == at ? _white : const Color(0xA6FFFFFF),
+                shape: BoxShape.circle,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// A card's photos, swiped in place.
 ///
 /// The cards used to draw a row of dots over one still photo, which
@@ -592,8 +770,6 @@ class _PhotoStripState extends State<_PhotoStrip> {
     );
     if (photos.isEmpty) return blank;
 
-    final dots = photos.length > 5 ? 5 : photos.length;
-
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -614,52 +790,15 @@ class _PhotoStripState extends State<_PhotoStrip> {
             ),
           ),
         ),
-        if (photos.length > 1) ...[
-          // White dots vanish on a white wall without this.
-          const Align(
-            alignment: Alignment.bottomCenter,
-            child: IgnorePointer(
-              child: SizedBox(
-                height: 48,
-                width: double.infinity,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0x00000000), Color(0x59000000)],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+        if (photos.length > 1)
           Positioned(
-            bottom: 11,
             left: 0,
             right: 0,
+            bottom: 12,
             child: IgnorePointer(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < dots; i++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: i == _at.clamp(0, dots - 1) ? 16 : 6,
-                      height: 6,
-                      margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                      decoration: BoxDecoration(
-                        color: i == _at.clamp(0, dots - 1)
-                            ? _white
-                            : _white.withOpacity(0.6),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                ],
-              ),
+              child: Center(child: _Dots(count: photos.length, at: _at)),
             ),
           ),
-        ],
       ],
     );
   }
@@ -1572,12 +1711,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                         return AnimatedContainer(
                           duration: const Duration(milliseconds: 160),
                           decoration: BoxDecoration(
-                            color: listing ? _white : Colors.transparent,
-                            border: Border(
-                              bottom: BorderSide(
-                                color: listing ? _line : Colors.transparent,
-                              ),
-                            ),
+                            color: listing ? _tile : _tile.withOpacity(0),
                           ),
                           child: child,
                         );
@@ -1607,7 +1741,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                           right: 0,
                           bottom: mq.padding.bottom +
                               _tabBarHeight +
-                              (show ? 22 : -60),
+                              (show ? 28 : -60),
                           child: AnimatedOpacity(
                             opacity: show ? 1 : 0,
                             duration: const Duration(milliseconds: 180),
@@ -1685,8 +1819,10 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
             ])
               Marker(
                 point: l.point!,
-                width: 86,
-                height: 38,
+                width: 92,
+                height: 44,
+                // The tip of the pin on the spot, not its middle.
+                alignment: Alignment.topCenter,
                 child: _MapPin(
                   label: _shortUgx(l.priceUGX),
                   selected: l.id == _selected,
@@ -1704,22 +1840,22 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   Widget _mapButton() => _Press(
         scale: 0.94,
         onTap: _showMap,
-        child: Container(
-          height: 44,
+        child: _Glass(
+          dark: true,
+          tint: const Color(0xCC101F18),
+          radius: const BorderRadius.all(Radius.circular(22)),
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          decoration: BoxDecoration(
-            color: _ink,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: _lift,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.map_outlined, size: 17, color: _white),
-              const SizedBox(width: 8),
-              Text('Map',
-                  style: _txt(15, weight: FontWeight.w600, color: _white)),
-            ],
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.map_outlined, size: 17, color: _white),
+                const SizedBox(width: 8),
+                Text('Map',
+                    style: _txt(15, weight: FontWeight.w700, color: _white)),
+              ],
+            ),
           ),
         ),
       );
@@ -1771,7 +1907,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
       child: Container(
         decoration: BoxDecoration(
           color: _white,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: _lift,
         ),
         clipBehavior: Clip.antiAlias,
@@ -1779,7 +1915,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
           children: [
             SizedBox(
               width: 116,
-              height: 104,
+              height: 116,
               child: photos.isEmpty
                   ? const ColoredBox(color: _tile)
                   : CachedNetworkImage(
@@ -1801,7 +1937,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                     Text(l.priceLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: _title(18, weight: FontWeight.w800)),
+                        style: _title(19, weight: FontWeight.w900)),
                     if (l.moveInTotal != null) ...[
                       const SizedBox(height: 2),
                       Text('Move in ${_fullUgx(l.moveInTotal!)}',
@@ -1959,7 +2095,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
           height: 5,
           margin: const EdgeInsets.only(top: 9, bottom: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFFC3D0C5),
+            color: const Color(0xFFD9D5CB),
             borderRadius: BorderRadius.circular(3),
           ),
         ),
@@ -2077,20 +2213,19 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   /// sits directly under the search field and never hides in a sheet.
   Widget _typeBar() => Padding(
         padding: EdgeInsets.fromLTRB(_padH, 0, _padH, 10),
-        child: Container(
-          height: 44,
+        child: _Glass(
+          radius: const BorderRadius.all(Radius.circular(22)),
+          tint: _controlGlass,
           padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: _white,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: _lift,
-          ),
-          child: Row(
-            children: [
-              _typeTab('rent', 'Rent'),
-              _typeTab('buy', 'Buy'),
-              _typeTab('land', 'Land'),
-            ],
+          child: SizedBox(
+            height: 36,
+            child: Row(
+              children: [
+                _typeTab('rent', 'Rent'),
+                _typeTab('buy', 'Buy'),
+                _typeTab('land', 'Land'),
+              ],
+            ),
           ),
         ),
       );
@@ -2108,7 +2243,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
             curve: _ease,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: on ? _brand : _white,
+              color: on ? _brand : _brand.withOpacity(0),
               borderRadius: BorderRadius.circular(18),
             ),
             child: Text(label,
@@ -2127,7 +2262,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
     _apply(_Filters(type: type, q: _filters.q, district: _filters.district));
   }
 
-  /// A floating white bar, the way every property app opens: one field,
+  /// A floating glass bar, the way every property app opens: one field,
   /// one filter button, nothing else competing.
   Widget _searchBar(double top) {
     final active = _filters.activeCount;
@@ -2137,63 +2272,69 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
       child: Row(
         children: [
           if (_pushed) ...[
-            _CircleBtn(
-              icon: Icons.arrow_back_rounded,
+            _Press(
+              scale: 0.9,
               onTap: () => Navigator.of(context).maybePop(),
+              child: const _Glass(
+                tint: _controlGlass,
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Icon(Icons.arrow_back_rounded, size: 21, color: _ink),
+                ),
+              ),
             ),
             const SizedBox(width: 10),
           ],
           Expanded(
-            child: Container(
-              height: 48,
+            child: _Glass(
+              tint: _controlGlass,
               padding: const EdgeInsets.only(left: 16, right: 6),
-              decoration: BoxDecoration(
-                color: _white,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: _lift,
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.search_rounded, size: 20, color: _mid),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: _query,
-                      textInputAction: TextInputAction.search,
-                      cursorColor: _brand,
-                      style: _txt(15, color: _ink),
-                      onSubmitted: (t) => _apply(_filters.copyWith(q: t.trim())),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        border: InputBorder.none,
-                        hintText: 'Area, district or landmark',
-                        hintStyle: _txt(15, color: _light),
+              child: SizedBox(
+                height: 48,
+                child: Row(
+                  children: [
+                    const Icon(Icons.search_rounded, size: 20, color: _brand),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: _query,
+                        textInputAction: TextInputAction.search,
+                        cursorColor: _brand,
+                        style: _txt(15, color: _ink),
+                        onSubmitted: (t) => _apply(_filters.copyWith(q: t.trim())),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          hintText: 'Area, district or landmark',
+                          hintStyle: _txt(15, color: _mid),
+                        ),
                       ),
                     ),
-                  ),
-                  // Listens to the field, so the X is there from the first
-                  // letter rather than from the next search.
-                  ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: _query,
-                    builder: (_, value, __) => value.text.isEmpty
-                        ? const SizedBox.shrink()
-                        : _Press(
-                            scale: 0.85,
-                            onTap: () {
-                              _query.clear();
-                              if (_filters.q.isNotEmpty) {
-                                _apply(_filters.copyWith(q: ''));
-                              }
-                            },
-                            child: const SizedBox(
-                              width: 40,
-                              height: 48,
-                              child: Icon(Icons.cancel_rounded,
-                                  size: 20, color: _light),
+                    // Listens to the field, so the X is there from the first
+                    // letter rather than from the next search.
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _query,
+                      builder: (_, value, __) => value.text.isEmpty
+                          ? const SizedBox.shrink()
+                          : _Press(
+                              scale: 0.85,
+                              onTap: () {
+                                _query.clear();
+                                if (_filters.q.isNotEmpty) {
+                                  _apply(_filters.copyWith(q: ''));
+                                }
+                              },
+                              child: const SizedBox(
+                                width: 40,
+                                height: 48,
+                                child: Icon(Icons.cancel_rounded,
+                                    size: 20, color: _light),
+                              ),
                             ),
-                          ),
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -2204,16 +2345,14 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: _white,
-                    shape: BoxShape.circle,
-                    boxShadow: _lift,
+                _Glass(
+                  tint: _controlGlass,
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Icon(Icons.tune_rounded,
+                        size: 21, color: active > 0 ? _brand : _ink),
                   ),
-                  child: Icon(Icons.tune_rounded,
-                      size: 21, color: active > 0 ? _brand : _ink),
                 ),
                 if (active > 0)
                   Positioned(
@@ -2287,7 +2426,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   // --- Results -----------------------------------------------------------
 
   Widget _results(ScrollController controller, double safeBottom) {
-    final bottom = safeBottom + (_pushed ? 28 : _tabBarHeight + 24);
+    final bottom = safeBottom + (_pushed ? 28 : _tabBarHeight + 34);
     final cardW = MediaQuery.sizeOf(context).width - _padH * 2;
 
     final List<Widget> items;
@@ -2473,7 +2612,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
           mainAxisSize: MainAxisSize.min,
           children: [
             AspectRatio(
-              aspectRatio: 16 / 10,
+              aspectRatio: 1.95,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -2485,7 +2624,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                   // there is one, sits under it.
                   Positioned(
                     left: 12,
-                    right: 52,
+                    right: 60,
                     top: 12,
                     child: IgnorePointer(
                       child: Wrap(
@@ -2509,8 +2648,8 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                     of saving it.
                   */
                   Positioned(
-                    right: 2,
-                    top: 2,
+                    right: 8,
+                    top: 8,
                     child: ListenableBuilder(
                       listenable: _SavedStore(),
                       builder: (_, __) {
@@ -2518,18 +2657,19 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                         return _Press(
                           scale: 0.82,
                           onTap: () => _SavedStore().toggle(l.id),
-                          child: SizedBox(
+                          child: Container(
                             width: 44,
                             height: 44,
+                            // Dark like the glass on the listing page, without the
+                            // blur: one on every card is too much for a cheap phone.
+                            decoration: const BoxDecoration(
+                                color: Color(0x80101F18), shape: BoxShape.circle),
                             child: Icon(
                               saved
                                   ? Icons.favorite_rounded
                                   : Icons.favorite_border_rounded,
-                              size: 27,
-                              color: saved ? _clay : _white,
-                              shadows: const [
-                                Shadow(color: Color(0x80000000), blurRadius: 6),
-                              ],
+                              size: 21,
+                              color: saved ? _mint : _white,
                             ),
                           ),
                         );
@@ -2550,7 +2690,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Text(l.priceLabel,
-                          style: _title(23, weight: FontWeight.w800)),
+                          style: _title(24, weight: FontWeight.w900)),
                       if (l.moveInTotal != null) ...[
                         const SizedBox(width: 8),
                         Expanded(
@@ -2581,8 +2721,11 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _factsLine(l),
-                        const SizedBox(height: 4),
+                        // A shop or an office has no rooms to count.
+                        if (l.facts.isNotEmpty) ...[
+                          _factsLine(l),
+                          const SizedBox(height: 4),
+                        ],
                         Text(l.address,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -2604,7 +2747,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   Widget _factsLine(_Listing l) {
     final parts = l.facts.split('  |  ');
     final plain = _txt(14.5, color: _body);
-    final bold = _txt(14.5, weight: FontWeight.w700, color: _ink);
+    final bold = _txt(14.5, weight: FontWeight.w800, color: _ink);
 
     return Text.rich(
       TextSpan(children: [
@@ -2776,30 +2919,28 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   /// between them. Only _activeTab differs.
   Widget _tabBar() => ListenableBuilder(
         listenable: _SavedStore(),
-        builder: (_, __) => Container(
-          height: _tabBarHeight + MediaQuery.of(context).padding.bottom,
+        builder: (context, __) => Padding(
           padding: EdgeInsets.fromLTRB(
-              10, 0, 10, MediaQuery.of(context).padding.bottom),
-          decoration: const BoxDecoration(
-            color: _white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-            boxShadow: [
-              BoxShadow(
-                  color: Color(0x1F102A1F),
-                  blurRadius: 24,
-                  offset: Offset(0, -6)),
-            ],
-          ),
-          child: Row(
-            children: [
-              _tab(Icons.search_rounded, Icons.search_rounded, 'Search', 0, 0),
-              _tab(Icons.real_estate_agent_outlined, Icons.real_estate_agent,
-                  'Agents', 3, 0),
-              _tab(Icons.favorite_border_rounded, Icons.favorite_rounded,
-                  'Saved', 1, _SavedStore().ids.length),
-              _tab(Icons.person_outline_rounded, Icons.person_rounded,
-                  'Profile', 2, 0),
-            ],
+              12, 0, 12, math.max(MediaQuery.of(context).padding.bottom, 12)),
+          child: _Glass(
+            radius: const BorderRadius.all(Radius.circular(_tabBarHeight / 2)),
+            // Thicker than the other glass: photos of every brightness
+            // slide under these words.
+            tint: const Color(0xDEFFFFFF),
+            blur: 26,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                _tab(Icons.search_rounded, Icons.search_rounded, 'Search', 0,
+                    0),
+                _tab(Icons.real_estate_agent_outlined, Icons.real_estate_agent,
+                    'Agents', 3, 0),
+                _tab(Icons.favorite_border_rounded, Icons.favorite_rounded,
+                    'Saved', 1, _SavedStore().ids.length),
+                _tab(Icons.person_outline_rounded, Icons.person_rounded,
+                    'Profile', 2, 0),
+              ],
+            ),
           ),
         ),
       );
@@ -2812,7 +2953,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
     int badge,
   ) {
     final active = index == _activeTab;
-    final color = active ? _brand : _mid;
+    final color = active ? _brand : _body;
 
     return Expanded(
       child: Semantics(
@@ -3310,9 +3451,8 @@ class _FiltersSheetState extends State<_FiltersSheet> {
 /// tap on a map — without it nothing on screen says which of forty
 /// pins you actually hit.
 ///
-/// `AnimatedScale` and `AnimatedContainer`, both built into Flutter. An
-/// animation package would be weight on the download for an effect two
-/// stock widgets already give.
+/// `AnimatedScale`, built into Flutter. An animation package would be
+/// weight on the download for an effect a stock widget already gives.
 class _MapPin extends StatelessWidget {
   const _MapPin({
     required this.label,
@@ -3330,62 +3470,42 @@ class _MapPin extends StatelessWidget {
   Widget build(BuildContext context) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Center(
+        child: Align(
+          alignment: Alignment.bottomCenter,
           child: AnimatedScale(
             scale: selected ? 1.18 : 1,
             duration: const Duration(milliseconds: 220),
             curve: _ease,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: _ease,
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-              decoration: BoxDecoration(
-                /*
-                  Brand green, matching .zb-pin on the website.
+            // The point is the place, so it grows from there.
+            alignment: Alignment.bottomCenter,
+            /*
+              Brand green, matching .zb-pin on the website, and the same
+              price tag as the map on the listing page.
 
-                  A pin looks like an action, but it is the same object
-                  on both surfaces, so it takes the same colour on both.
-                  Amber stays reserved for buttons.
-
-                  Chosen goes darker, not lighter. That flipped with the
-                  basemap: against the old dark tiles white was the only
-                  fill that read as "this one", and on the pale basemap
-                  a white pin is very nearly the map. Ink is now the
-                  darkest thing on screen, so it separates from the
-                  tiles and from the green pins either side of it.
-
-                  The fill does not have to out-contrast the basemap --
-                  the white border and the drop shadow do that work.
-                */
-                color: selected ? _ink : _brand,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: _white,
-                  width: 1.5,
-                ),
-                boxShadow: _lift,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (saved) ...[
-                    // White on both fills now that neither is light.
-                    // Clay was here for the white pin, and it only
-                    // manages 2.4:1 on ink. Saved is already carried
-                    // by the heart being filled rather than outlined.
-                    const Icon(Icons.favorite_rounded,
-                        size: 11, color: _white),
-                    const SizedBox(width: 4),
+              Chosen goes darker, not lighter: on this pale map a white
+              pin is very nearly the map.
+            */
+            child: CustomPaint(
+              painter: _PinPainter(selected ? _ink : _brand),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(11, 6, 11, 14),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (saved) ...[
+                      const Icon(Icons.favorite_rounded,
+                          size: 11, color: _white),
+                      const SizedBox(width: 4),
+                    ],
+                    Text(
+                      label,
+                      style: _txt(13,
+                          weight: FontWeight.w800,
+                          color: _white,
+                          height: 1.1),
+                    ),
                   ],
-                  Text(
-                    label,
-                    // White on primary 7.17:1; white on ink 17.40:1.
-                    style: _txt(12.5,
-                        weight: FontWeight.w700,
-                        color: _white,
-                        height: 1.1),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

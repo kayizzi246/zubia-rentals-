@@ -8,6 +8,8 @@ import 'package:flutter/material.dart' hide RepeatMode;
 // DO NOT REMOVE OR MODIFY THE CODE ABOVE!
 
 import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -53,6 +55,10 @@ const Color _brandPale = Color(0xFFEDF7ED);
 /// Mint, for marks that sit on a dark photo overlay, where the brand
 /// green is too close to the dark behind it to read.
 const Color _clay = Color(0xFFA8441F);
+
+/// For marks on a dark photo, where the brand green is too close to
+/// the dark behind it to read.
+const Color _mint = Color(0xFF9BD79C);
 
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 const double _tabBarHeight = 64;
@@ -192,6 +198,45 @@ class _PressableState extends State<_Pressable> {
       );
 }
 
+/// The dots on a photo, in their own dark capsule. Five at most: past
+/// that they stop being countable.
+class _Dots extends StatelessWidget {
+  const _Dots({required this.count, required this.at});
+
+  final int count;
+  final int at;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = math.min(count, 5);
+    final first = (at - 2).clamp(0, count - shown).toInt();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0x80101F18),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = first; i < first + shown; i++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              curve: _ease,
+              margin: EdgeInsets.only(left: i == first ? 0 : 8),
+              width: i == at ? 9 : 6,
+              height: i == at ? 9 : 6,
+              decoration: BoxDecoration(
+                color: i == at ? _white : const Color(0xA6FFFFFF),
+                shape: BoxShape.circle,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// A card's photos, swiped in place.
 ///
 /// The cards used to draw a row of dots over one still photo, which
@@ -219,8 +264,6 @@ class _PhotoStripState extends State<_PhotoStrip> {
     );
     if (photos.isEmpty) return blank;
 
-    final dots = photos.length > 5 ? 5 : photos.length;
-
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -241,53 +284,174 @@ class _PhotoStripState extends State<_PhotoStrip> {
             ),
           ),
         ),
-        if (photos.length > 1) ...[
-          // White dots vanish on a white wall without this.
-          const Align(
-            alignment: Alignment.bottomCenter,
-            child: IgnorePointer(
-              child: SizedBox(
-                height: 48,
-                width: double.infinity,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0x00000000), Color(0x59000000)],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+        if (photos.length > 1)
           Positioned(
-            bottom: 11,
             left: 0,
             right: 0,
+            bottom: 12,
             child: IgnorePointer(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < dots; i++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: i == _at.clamp(0, dots - 1) ? 16 : 6,
-                      height: 6,
-                      margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                      decoration: BoxDecoration(
-                        color: i == _at.clamp(0, dots - 1)
-                            ? _white
-                            : _white.withOpacity(0.6),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                ],
-              ),
+              child: Center(child: _Dots(count: photos.length, at: _at)),
             ),
           ),
-        ],
       ],
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  GLASS
+//
+//  Blur, a tint, and a rim that is bright where light would catch it.
+//  The rim is what makes it read as glass and not as a grey box.
+//
+//  Used only on what floats: the bars, the round buttons, the map
+//  controls, the tab bar. Panels you read from stay solid white.
+//  Glass behind a paragraph is harder to read, and every blur is work
+//  for a cheap phone.
+//
+//  With "Increase contrast" switched on in the phone's settings, the
+//  blur goes and the tint turns solid.
+// ═══════════════════════════════════════════════════════════════
+const Color _glassLight = Color(0xB3FFFFFF);
+const Color _glassDark = Color(0x94101F18);
+
+class _Glass extends StatelessWidget {
+  const _Glass({
+    required this.child,
+    this.radius = const BorderRadius.all(Radius.circular(24)),
+    this.dark = false,
+    this.tint,
+    this.blur = 22,
+    this.padding = EdgeInsets.zero,
+    this.lift = true,
+  });
+
+  final Widget child;
+  final BorderRadius radius;
+  final bool dark;
+  final Color? tint;
+  final double blur;
+  final EdgeInsets padding;
+  final bool lift;
+
+  @override
+  Widget build(BuildContext context) {
+    final solid = MediaQuery.of(context).highContrast;
+    final base = tint ?? (dark ? _glassDark : _glassLight);
+    final fill = solid ? base.withOpacity(1) : base;
+
+    Widget body = DecoratedBox(
+      decoration: BoxDecoration(color: fill, borderRadius: radius),
+      child: CustomPaint(
+        foregroundPainter: _RimPainter(radius, dark),
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+    if (!solid) {
+      body = BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+        child: body,
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        // Outer only. A normal shadow is also drawn underneath, where
+        // it shows through the glass as a dirty smudge.
+        boxShadow: lift
+            ? const [
+                BoxShadow(
+                    color: Color(0x2E102A1F),
+                    blurRadius: 22,
+                    offset: Offset(0, 6),
+                    blurStyle: BlurStyle.outer),
+              ]
+            : null,
+      ),
+      child: ClipRRect(borderRadius: radius, child: body),
+    );
+  }
+}
+
+class _RimPainter extends CustomPainter {
+  const _RimPainter(this.radius, this.dark);
+
+  final BorderRadius radius;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    canvas.drawRRect(
+      radius.toRRect(rect).deflate(0.6),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: dark
+              ? const [Color(0x99FFFFFF), Color(0x1AFFFFFF), Color(0x59FFFFFF)]
+              : const [Color(0xFFFFFFFF), Color(0x40FFFFFF), Color(0xCCFFFFFF)],
+          stops: const [0, 0.5, 1],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RimPainter old) =>
+      old.dark != dark || old.radius != radius;
+}
+
+/// A round control. Dark glass over a photo, which reads on a bright
+/// sky and a dark room alike; light glass over a map; a plain disc on
+/// a bar that is already glass.
+enum _Disc { dark, light, plain }
+
+class _RoundButton extends StatelessWidget {
+  const _RoundButton(
+    this.icon, {
+    required this.label,
+    required this.onTap,
+    this.disc = _Disc.light,
+    this.colour,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final _Disc disc;
+  final Color? colour;
+
+  @override
+  Widget build(BuildContext context) {
+    final face = SizedBox(
+      width: 44,
+      height: 44,
+      child: Icon(icon,
+          size: 21, color: colour ?? (disc == _Disc.dark ? _white : _ink)),
+    );
+    return Semantics(
+      button: true,
+      label: label,
+      child: _Pressable(
+        scale: 0.88,
+        onTap: onTap,
+        child: disc == _Disc.plain
+            ? DecoratedBox(
+                decoration: const BoxDecoration(
+                    color: Color(0x12102A1F), shape: BoxShape.circle),
+                child: face,
+              )
+            : _Glass(
+                dark: disc == _Disc.dark,
+                blur: 16,
+                radius: const BorderRadius.all(Radius.circular(22)),
+                child: face,
+              ),
+      ),
     );
   }
 }
@@ -586,6 +750,42 @@ Widget _avatar(_Agent a, double size) {
   );
 }
 
+/// Up to three of their own listings, so it shows what they have
+/// rather than a decoration.
+Widget _collage(_Agent a) {
+  const blank = ColoredBox(color: _hairline);
+  Widget shot(String url) => SizedBox.expand(
+        child: CachedNetworkImage(
+          imageUrl: url,
+          fit: BoxFit.cover,
+          memCacheWidth: 800,
+          placeholder: (_, __) => blank,
+          errorWidget: (_, __, ___) => blank,
+        ),
+      );
+
+  final p = a.photos;
+  if (p.isEmpty) return blank;
+  if (p.length == 1) return shot(p[0]);
+  return Row(
+    children: [
+      Expanded(flex: p.length == 2 ? 1 : 2, child: shot(p[0])),
+      const SizedBox(width: 3),
+      Expanded(
+        child: p.length == 2
+            ? shot(p[1])
+            : Column(
+                children: [
+                  Expanded(child: shot(p[1])),
+                  const SizedBox(height: 3),
+                  Expanded(child: shot(p[2])),
+                ],
+              ),
+      ),
+    ],
+  );
+}
+
 Widget _verifiedMark() => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -601,12 +801,12 @@ Widget _button(String label, IconData icon, bool filled, VoidCallback onTap) =>
       scale: 0.98,
       onTap: onTap,
       child: Container(
-        height: 50,
+        height: 52,
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: filled ? _brand : _brandPale,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(26),
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -687,7 +887,7 @@ Widget _message(IconData icon, String title, String body, String action,
       padding: const EdgeInsets.fromLTRB(24, 30, 24, 24),
       decoration: BoxDecoration(
         color: _white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         boxShadow: _lift,
       ),
       child: Column(
@@ -849,15 +1049,14 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
     // The header has to say how tall it is before it is laid out: two
     // lines of text, which grow with the phone's text size, then the
     // field and the space around them.
-    final hero = mq.padding.top + 118 + scaler.scale(62 * _ui);
+    final hero = mq.padding.top + 100 + scaler.scale(64 * _ui);
     _fold = hero - _HeadDelegate.folded(mq.padding.top);
     final agents = _agents;
 
     return MediaQuery(
       data: mq.copyWith(textScaler: scaler),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        // Light: green stays behind the clock however far you scroll.
-        value: SystemUiOverlayStyle.light
+        value: SystemUiOverlayStyle.dark
             .copyWith(statusBarColor: Colors.transparent),
         child: Container(
           width: widget.width ?? mq.size.width,
@@ -877,8 +1076,6 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
                     controller: _scroll,
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
-                    // Clamped, so pulling down cannot open a pale gap
-                    // above the green.
                     physics: const AlwaysScrollableScrollPhysics(
                         parent: ClampingScrollPhysics()),
                     slivers: [
@@ -933,12 +1130,12 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
           Text('Find an agent',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: _title(30, weight: FontWeight.w900, color: _white)),
+              style: _title(32, weight: FontWeight.w900)),
           const SizedBox(height: 5),
           Text('People with property on Zubia right now.',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: _txt(15, color: const Color(0xFFDCEADD))),
+              style: _txt(15, color: _mid)),
         ],
       );
 
@@ -947,7 +1144,8 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
         padding: const EdgeInsets.only(left: 16, right: 4),
         decoration: BoxDecoration(
           color: _white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: _lift,
         ),
         child: Row(
           children: [
@@ -1060,7 +1258,7 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
       for (var i = 0; i < 3; i++)
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
-          child: _Skeleton(w, 290, radius: 20),
+          child: _Skeleton(w, 290, radius: 22),
         ),
     ]);
   }
@@ -1110,7 +1308,7 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
         child: Container(
           decoration: BoxDecoration(
             color: _white,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(22),
             boxShadow: _lift,
           ),
           clipBehavior: Clip.antiAlias,
@@ -1149,14 +1347,14 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
                         Text(a.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: _title(21, weight: FontWeight.w800)),
+                            style: _title(23, weight: FontWeight.w900)),
                         const SizedBox(height: 7),
                         Text.rich(
                           TextSpan(children: [
                             TextSpan(
                                 text: a.listings,
                                 style: _txt(14.5,
-                                    weight: FontWeight.w700, color: _ink)),
+                                    weight: FontWeight.w800, color: _ink)),
                             TextSpan(
                                 text: '  |  ',
                                 style: _txt(14.5, color: _light)),
@@ -1194,63 +1392,23 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
         ),
       );
 
-  /// Up to three of their own listings, so the card shows what they
-  /// have rather than a decoration.
-  Widget _collage(_Agent a) {
-    const blank = ColoredBox(color: _hairline);
-    Widget shot(String url) => SizedBox.expand(
-          child: CachedNetworkImage(
-            imageUrl: url,
-            fit: BoxFit.cover,
-            memCacheWidth: 800,
-            placeholder: (_, __) => blank,
-            errorWidget: (_, __, ___) => blank,
-          ),
-        );
-
-    final p = a.photos;
-    if (p.isEmpty) return blank;
-    if (p.length == 1) return shot(p[0]);
-    return Row(
-      children: [
-        Expanded(flex: p.length == 2 ? 1 : 2, child: shot(p[0])),
-        const SizedBox(width: 3),
-        Expanded(
-          child: p.length == 2
-              ? shot(p[1])
-              : Column(
-                  children: [
-                    Expanded(child: shot(p[1])),
-                    const SizedBox(height: 3),
-                    Expanded(child: shot(p[2])),
-                  ],
-                ),
-        ),
-      ],
-    );
-  }
-
   /// For the agents reading their own directory.
   Widget _join() => Container(
         margin: const EdgeInsets.only(top: 6),
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF124E13), _brand],
-          ),
+          color: _white,
           borderRadius: BorderRadius.circular(22),
+          boxShadow: _lift,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Are you an agent?',
-                style: _title(21, weight: FontWeight.w800, color: _white)),
+                style: _title(20, weight: FontWeight.w800)),
             const SizedBox(height: 6),
             Text('List a place and you appear here. Your first one is free.',
-                style: _txt(14.5,
-                    color: const Color(0xFFDCEADD), height: 1.45)),
+                style: _txt(14.5, color: _mid, height: 1.45)),
             const SizedBox(height: 16),
             _Pressable(
               scale: 0.98,
@@ -1259,8 +1417,8 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
                 height: 50,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: _white,
-                  borderRadius: BorderRadius.circular(16),
+                  color: _brandPale,
+                  borderRadius: BorderRadius.circular(26),
                 ),
                 child: Text('List a property',
                     style:
@@ -1278,30 +1436,28 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
   /// between them. Only _activeTab differs.
   Widget _tabBar() => ListenableBuilder(
         listenable: _SavedStore(),
-        builder: (_, __) => Container(
-          height: _tabBarHeight + MediaQuery.of(context).padding.bottom,
+        builder: (context, __) => Padding(
           padding: EdgeInsets.fromLTRB(
-              10, 0, 10, MediaQuery.of(context).padding.bottom),
-          decoration: const BoxDecoration(
-            color: _white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-            boxShadow: [
-              BoxShadow(
-                  color: Color(0x1F102A1F),
-                  blurRadius: 24,
-                  offset: Offset(0, -6)),
-            ],
-          ),
-          child: Row(
-            children: [
-              _tab(Icons.search_rounded, Icons.search_rounded, 'Search', 0, 0),
-              _tab(Icons.real_estate_agent_outlined, Icons.real_estate_agent,
-                  'Agents', 3, 0),
-              _tab(Icons.favorite_border_rounded, Icons.favorite_rounded,
-                  'Saved', 1, _SavedStore().ids.length),
-              _tab(Icons.person_outline_rounded, Icons.person_rounded,
-                  'Profile', 2, 0),
-            ],
+              12, 0, 12, math.max(MediaQuery.of(context).padding.bottom, 12)),
+          child: _Glass(
+            radius: const BorderRadius.all(Radius.circular(_tabBarHeight / 2)),
+            // Thicker than the other glass: photos of every brightness
+            // slide under these words.
+            tint: const Color(0xDEFFFFFF),
+            blur: 26,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                _tab(Icons.search_rounded, Icons.search_rounded, 'Search', 0,
+                    0),
+                _tab(Icons.real_estate_agent_outlined, Icons.real_estate_agent,
+                    'Agents', 3, 0),
+                _tab(Icons.favorite_border_rounded, Icons.favorite_rounded,
+                    'Saved', 1, _SavedStore().ids.length),
+                _tab(Icons.person_outline_rounded, Icons.person_rounded,
+                    'Profile', 2, 0),
+              ],
+            ),
           ),
         ),
       );
@@ -1314,7 +1470,7 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
     int badge,
   ) {
     final active = index == _activeTab;
-    final color = active ? _brand : _mid;
+    final color = active ? _brand : _inkSoft;
 
     return Expanded(
       child: Semantics(
@@ -1389,9 +1545,9 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
   int get _activeTab => 3;
 }
 
-/// The green header. The title scrolls away and the search field stays,
+/// The top of the page. The title scrolls away and the search field stays,
 /// so the list has the screen and a name can still be typed from
-/// anywhere in it.
+/// anywhere in it. It turns to glass once the list moves under it.
 class _HeadDelegate extends SliverPersistentHeaderDelegate {
   _HeadDelegate({
     required this.max,
@@ -1425,23 +1581,33 @@ class _HeadDelegate extends SliverPersistentHeaderDelegate {
     // 0 open, 1 folded down to the search field.
     final t = travel <= 0 ? 1.0 : up / travel;
 
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF0E3F10), _brand],
-        ),
-        borderRadius:
-            BorderRadius.vertical(bottom: Radius.circular(28 - 8 * t)),
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: shrinkOffset > travel + 1 ? 1 : 0),
+      duration: const Duration(milliseconds: 200),
+      // The glass thickens rather than fades. A blur inside an opacity
+      // does not blur.
+      builder: (_, g, child) => Stack(
+        children: [
+          if (g > 0)
+            Positioned.fill(
+              child: _Glass(
+                radius:
+                    const BorderRadius.vertical(bottom: Radius.circular(24)),
+                tint: _white.withOpacity(0.78 * g),
+                blur: 22 * g,
+                lift: g > 0.6,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          child!,
+        ],
       ),
       child: Stack(
         children: [
           Positioned(
             left: side,
             right: side,
-            top: top + 22 - up,
+            top: top + 18 - up,
             // Gone before it reaches the clock.
             child: Opacity(
                 opacity: (1 - t * 1.8).clamp(0.0, 1.0), child: title),
@@ -1449,7 +1615,7 @@ class _HeadDelegate extends SliverPersistentHeaderDelegate {
           Positioned(
             left: side,
             right: side,
-            bottom: 22 - 10 * t,
+            bottom: 6 + 6 * t,
             height: _field,
             child: search,
           ),
@@ -1482,6 +1648,12 @@ class _AgentPage extends StatefulWidget {
 }
 
 class _AgentPageState extends State<_AgentPage> {
+  final ScrollController _scroll = ScrollController();
+
+  /// Whether the photos have scrolled away beneath the back button.
+  final ValueNotifier<bool> _past = ValueNotifier<bool>(false);
+  double _photoHeight = 0;
+
   late _Agent? _agent = widget.agent;
   List<_Listing> _listings = const [];
   bool _loading = true;
@@ -1490,8 +1662,17 @@ class _AgentPageState extends State<_AgentPage> {
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(
+        () => _past.value = _scroll.offset > _photoHeight - 120);
     _SavedStore().load();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _past.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -1561,94 +1742,90 @@ class _AgentPageState extends State<_AgentPage> {
     final a = _agent;
     final reachable = a != null && a.phone.isNotEmpty;
     final cardW = mq.size.width - _padH * 2;
+    _photoHeight = mq.size.height * 0.34;
 
     return MediaQuery(
       data: mq.copyWith(
         textScaler:
             mq.textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.2),
       ),
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light
-            .copyWith(statusBarColor: Colors.transparent),
+      child: ValueListenableBuilder<bool>(
+        valueListenable: _past,
+        // The clock is light over the photos and dark over the page.
+        builder: (_, past, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: (past ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light)
+              .copyWith(statusBarColor: Colors.transparent),
+          child: child!,
+        ),
         child: Scaffold(
           backgroundColor: _tile,
-          body: Column(
+          body: Stack(
             children: [
-              _bar(mq.padding.top),
-              Expanded(
-                child: ListenableBuilder(
-                  listenable: _SavedStore(),
-                  builder: (context, _) => ListView(
-                    physics: const ClampingScrollPhysics(),
-                    padding: EdgeInsets.only(
-                        bottom: 28 + (reachable ? 0 : mq.padding.bottom)),
-                    children: [
-                      if (a != null) _head(a),
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(_padH, 24, _padH, 0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (_error != null)
-                              _message(
-                                  Icons.cloud_off_rounded,
-                                  "Couldn't load their places",
-                                  _error!,
-                                  'Try again',
-                                  _load)
-                            else if (_loading)
-                              for (var i = 0; i < 2; i++)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 16),
-                                  child: _Skeleton(cardW, cardW * 0.92,
-                                      radius: 18),
-                                )
-                            else if (_listings.isEmpty)
-                              _message(
-                                  Icons.home_outlined,
-                                  'Nothing listed now',
-                                  '${widget.name} has no live places at the '
-                                      'moment.',
-                                  'Check again',
-                                  _load)
-                            else ...[
-                              Text(
-                                  _listings.length == 1
-                                      ? 'Their listing'
-                                      : 'Their ${_listings.length} listings',
-                                  style:
-                                      _title(21, weight: FontWeight.w800)),
-                              const SizedBox(height: 14),
-                              for (final l in _listings)
-                                Padding(
-                                  key: ValueKey(l.id),
-                                  padding: const EdgeInsets.only(bottom: 16),
-                                  child: _card(l),
-                                ),
-                            ],
+              ListenableBuilder(
+                listenable: _SavedStore(),
+                builder: (context, _) => ListView(
+                  controller: _scroll,
+                  physics: const BouncingScrollPhysics(
+                      parent: AlwaysScrollableScrollPhysics()),
+                  padding: EdgeInsets.only(
+                      bottom: mq.padding.bottom + (reachable ? 112 : 28)),
+                  children: [
+                    _top(a),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(_padH, 24, _padH, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (_error != null)
+                            _message(
+                                Icons.cloud_off_rounded,
+                                "Couldn't load their places",
+                                _error!,
+                                'Try again',
+                                _load)
+                          else if (_loading)
+                            for (var i = 0; i < 2; i++)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: _Skeleton(cardW, cardW * 0.92,
+                                    radius: 18),
+                              )
+                          else if (_listings.isEmpty)
+                            _message(
+                                Icons.home_outlined,
+                                'Nothing listed now',
+                                '${widget.name} has no live places at the '
+                                    'moment.',
+                                'Check again',
+                                _load)
+                          else ...[
+                            Text(
+                                _listings.length == 1
+                                    ? 'Their listing'
+                                    : 'Their ${_listings.length} listings',
+                                style:
+                                    _title(21, weight: FontWeight.w800)),
+                            const SizedBox(height: 14),
+                            for (final l in _listings)
+                              Padding(
+                                key: ValueKey(l.id),
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: _card(l),
+                              ),
                           ],
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
+              Positioned(left: 0, right: 0, top: 0, child: _bar(mq.padding.top)),
               if (reachable)
-                Container(
-                  decoration: const BoxDecoration(
-                    color: _white,
-                    borderRadius:
-                        BorderRadius.vertical(top: Radius.circular(22)),
-                    boxShadow: [
-                      BoxShadow(
-                          color: Color(0x1F102A1F),
-                          blurRadius: 24,
-                          offset: Offset(0, -6)),
-                    ],
-                  ),
-                  padding: EdgeInsets.fromLTRB(
-                      _padH, 14, _padH, mq.padding.bottom + 14),
-                  child: _contact(context, a),
+                Positioned(
+                  left: 12,
+                  right: 12,
+                  bottom: math.max(mq.padding.bottom, 12),
+                  child: _reachBar(a),
                 ),
             ],
           ),
@@ -1657,107 +1834,198 @@ class _AgentPageState extends State<_AgentPage> {
     );
   }
 
-  /// Its height is rounded up to a whole pixel. At a fraction of one,
-  /// the page showed through as a pale line above the green panel.
-  double _barHeight(double top) {
-    final dpr = MediaQuery.of(context).devicePixelRatio;
-    return ((top + 56) * dpr).ceilToDouble() / dpr;
-  }
+  /// Only the back button over the photos. Below them it turns to
+  /// glass, with the name in it.
+  Widget _bar(double top) => ValueListenableBuilder<bool>(
+        valueListenable: _past,
+        builder: (_, past, __) => TweenAnimationBuilder<double>(
+          tween: Tween<double>(end: past ? 1 : 0),
+          duration: const Duration(milliseconds: 200),
+          builder: (_, t, child) => Stack(
+            children: [
+              if (t > 0)
+                Positioned.fill(
+                  child: _Glass(
+                    radius: const BorderRadius.vertical(
+                        bottom: Radius.circular(24)),
+                    tint: _white.withOpacity(0.78 * t),
+                    blur: 22 * t,
+                    lift: t > 0.6,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              child!,
+            ],
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(_padH, top + 8, _padH, 8),
+            child: Row(
+              children: [
+                _RoundButton(Icons.arrow_back_rounded,
+                    label: 'Back',
+                    disc: past ? _Disc.plain : _Disc.dark,
+                    onTap: () => Navigator.of(context).maybePop()),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 180),
+                    opacity: past ? 1 : 0,
+                    child: Text(_agent?.name ?? widget.name,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _title(18, weight: FontWeight.w800)),
+                  ),
+                ),
+                const SizedBox(width: 54),
+              ],
+            ),
+          ),
+        ),
+      );
 
-  Widget _bar(double top) => Container(
-        height: _barHeight(top),
-        color: const Color(0xFF0E3F10),
-        padding: EdgeInsets.fromLTRB(_padH - 6, top + 6, _padH - 6, 6),
+  /// Their own photos to the top edge, and a white sheet lifted over
+  /// them, as on a listing.
+  Widget _top(_Agent? a) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Pull down and the photos grow to fill the space.
+          AnimatedBuilder(
+            animation: _scroll,
+            builder: (_, child) {
+              final o = _scroll.hasClients ? _scroll.offset : 0.0;
+              return Positioned(
+                left: 0,
+                right: 0,
+                top: o < 0 ? o : math.min(o * 0.3, 120.0),
+                height: _photoHeight + (o < 0 ? -o : 0.0),
+                child: child!,
+              );
+            },
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                a == null ? const ColoredBox(color: _hairline) : _collage(a),
+                // Keeps the clock legible on a pale sky.
+                const Align(
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(
+                    height: 110,
+                    width: double.infinity,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0x66101F18), Color(0x00101F18)],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.only(top: _photoHeight - 26),
+            child: _head(a),
+          ),
+        ],
+      );
+
+  Widget _head(_Agent? a) => Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          color: _white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+        padding: EdgeInsets.fromLTRB(_padH, 10, _padH, 22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD9D5CB),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                if (a != null) ...[
+                  _avatar(a, 68),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(a?.name ?? widget.name,
+                          style: _title(26, weight: FontWeight.w900)),
+                      if (a != null) ...[
+                        const SizedBox(height: 5),
+                        Text('${a.typeLabel} in ${a.districts.join(', ')}',
+                            style: _txt(15, color: _mid, height: 1.35)),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (a != null) ...[
+              const SizedBox(height: 14),
+              Text.rich(
+                TextSpan(children: [
+                  TextSpan(
+                      text: a.listings,
+                      style: _txt(16.5, weight: FontWeight.w800, color: _ink)),
+                  TextSpan(text: '  |  ', style: _txt(16.5, color: _light)),
+                  TextSpan(text: a.prices, style: _txt(16.5)),
+                ]),
+              ),
+              if (a.verified) ...[
+                const SizedBox(height: 10),
+                _verifiedMark(),
+              ],
+            ],
+          ],
+        ),
+      );
+
+  /// Call and WhatsApp in a capsule of glass, the same bar as the one
+  /// on a listing.
+  Widget _reachBar(_Agent a) => _Glass(
+        radius: const BorderRadius.all(Radius.circular(35)),
+        blur: 26,
+        padding: const EdgeInsets.all(9),
         child: Row(
           children: [
             Semantics(
               button: true,
-              label: 'Back',
+              label: 'Call',
               child: _Pressable(
-                scale: 0.88,
-                onTap: () => Navigator.of(context).maybePop(),
+                scale: 0.94,
+                onTap: () => _call(context, a),
                 child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: _white.withOpacity(0.16),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.arrow_back_rounded,
-                      size: 21, color: _white),
+                  width: 52,
+                  height: 52,
+                  decoration: const BoxDecoration(
+                      color: _white, shape: BoxShape.circle),
+                  child:
+                      const Icon(Icons.call_rounded, size: 22, color: _brand),
                 ),
               ),
             ),
+            const SizedBox(width: 8),
             Expanded(
-              child: Text('Agent',
-                  textAlign: TextAlign.center,
-                  style: _title(17, color: _white)),
-            ),
-            const SizedBox(width: 44),
-          ],
-        ),
-      );
-
-  Widget _head(_Agent a) => Container(
-        padding: EdgeInsets.fromLTRB(_padH, 14, _padH, 24),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF0E3F10), _brand],
-          ),
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-        ),
-        child: Column(
-          children: [
-            _avatar(a, 88),
-            const SizedBox(height: 12),
-            Text(a.name,
-                textAlign: TextAlign.center,
-                style: _title(26, weight: FontWeight.w900, color: _white)),
-            const SizedBox(height: 6),
-            Text(
-                '${a.verified ? 'Verified ' : ''}'
-                '${a.verified ? a.typeLabel.toLowerCase() : a.typeLabel}'
-                ' in ${a.districts.join(', ')}',
-                textAlign: TextAlign.center,
-                style:
-                    _txt(15, color: const Color(0xFFDCEADD), height: 1.4)),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              decoration: BoxDecoration(
-                color: _white,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Row(
-                children: [
-                  _stat('${a.count}',
-                      a.count == 1 ? 'Live listing' : 'Live listings'),
-                  Container(width: 1, height: 34, color: _hairline),
-                  _stat(a.prices, a.low == a.high ? 'Price' : 'Prices', 2),
-                ],
-              ),
+              child: _button('WhatsApp', Icons.chat_rounded, true,
+                  () => _whatsApp(context, a)),
             ),
           ],
-        ),
-      );
-
-  Widget _stat(String value, String label, [int flex = 1]) => Expanded(
-        flex: flex,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Column(
-            children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child:
-                    Text(value, style: _title(18, weight: FontWeight.w800)),
-              ),
-              const SizedBox(height: 3),
-              Text(label, style: _txt(13, color: _mid)),
-            ],
-          ),
         ),
       );
 
@@ -1791,14 +2059,14 @@ class _AgentPageState extends State<_AgentPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             AspectRatio(
-              aspectRatio: 16 / 10,
+              aspectRatio: 1.95,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
                   _PhotoStrip(photos: l.photos),
                   Positioned(
                     left: 12,
-                    right: 52,
+                    right: 60,
                     top: 12,
                     child: IgnorePointer(
                       child: Wrap(
@@ -1812,26 +2080,27 @@ class _AgentPageState extends State<_AgentPage> {
                     ),
                   ),
                   Positioned(
-                    right: 2,
-                    top: 2,
+                    right: 8,
+                    top: 8,
                     child: Semantics(
                       button: true,
                       label: saved ? 'Remove from saved' : 'Save',
                       child: _Pressable(
                         scale: 0.82,
                         onTap: () => _SavedStore().toggle(l.id),
-                        child: SizedBox(
+                        child: Container(
                           width: 44,
                           height: 44,
+                          // Dark like the glass on the listing page, without the
+                          // blur: one on every card is too much for a cheap phone.
+                          decoration: const BoxDecoration(
+                              color: Color(0x80101F18), shape: BoxShape.circle),
                           child: Icon(
                             saved
                                 ? Icons.favorite_rounded
                                 : Icons.favorite_border_rounded,
-                            size: 27,
-                            color: saved ? _clay : _white,
-                            shadows: const [
-                              Shadow(color: Color(0x80000000), blurRadius: 6),
-                            ],
+                            size: 21,
+                            color: saved ? _mint : _white,
                           ),
                         ),
                       ),
@@ -1848,7 +2117,7 @@ class _AgentPageState extends State<_AgentPage> {
                   Row(
                     children: [
                       Text(l.priceLabel,
-                          style: _title(23, weight: FontWeight.w800)),
+                          style: _title(24, weight: FontWeight.w900)),
                       if (l.moveInTotal != null) ...[
                         const SizedBox(width: 8),
                         Expanded(
@@ -1864,8 +2133,11 @@ class _AgentPageState extends State<_AgentPage> {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  _factsLine(l),
-                  const SizedBox(height: 4),
+                  // A shop or an office has no rooms to count.
+                  if (l.facts.isNotEmpty) ...[
+                    _factsLine(l),
+                    const SizedBox(height: 4),
+                  ],
                   Text(l.address,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1894,7 +2166,7 @@ class _AgentPageState extends State<_AgentPage> {
   Widget _factsLine(_Listing l) {
     final parts = l.facts.split('  |  ');
     final plain = _txt(14.5, color: _inkSoft);
-    final bold = _txt(14.5, weight: FontWeight.w700, color: _ink);
+    final bold = _txt(14.5, weight: FontWeight.w800, color: _ink);
 
     return Text.rich(
       TextSpan(children: [
