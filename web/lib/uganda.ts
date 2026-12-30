@@ -307,7 +307,9 @@ export function listingMoveInTerms(listing: Listing): MoveInTerms {
  * seller never stated must not look like one they did.
  */
 export function moveInIsAssumed(listing: Listing): boolean {
-  return listing.moveIn === null;
+  // Loose on purpose: null from the database, undefined on a listing
+  // that never had the field. Both mean nobody said.
+  return listing.moveIn == null;
 }
 
 /** Cash this listing needs before the keys change hands. */
