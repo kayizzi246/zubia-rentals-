@@ -31,7 +31,7 @@ export default function PrivacyPage() {
       <h2>Who we share it with</h2>
       <p>
         Our service providers, who store data for us: Supabase (database and sign-in) and our website host. Map tiles
-        come from OpenStreetMap. [Payment provider to be added when payments launch.]
+        come from Mapbox. [Payment provider to be added when payments launch.]
       </p>
 
       <h2 id="cookies">Cookies and local storage</h2>

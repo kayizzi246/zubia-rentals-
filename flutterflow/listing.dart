@@ -7,11 +7,11 @@ import 'package:flutter/material.dart' hide RepeatMode;
 // Begin custom widget code
 // DO NOT REMOVE OR MODIFY THE CODE ABOVE!
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/gestures.dart'
     show PointerDeviceKind, PointerScrollEvent, PointerSignalEvent;
 import 'package:flutter/services.dart';
@@ -136,7 +136,7 @@ Color get _toast =>
 
 /// Behind the map while it loads.
 Color get _mapBg =>
-    _dark ? const Color(0xFF242826) : const Color(0xFFF2F3F4);
+    _dark ? const Color(0xFF292929) : const Color(0xFFECE8E6);
 
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 
@@ -150,10 +150,8 @@ double _ui = 1.0;
 //  Roboto on Android), which meant the phone and the website were
 //  visibly different products side by side. They are one product.
 //
-//  google_fonts fetches Geist once and caches it on the device. The
-//  first launch on a cold device with no network falls back to the
-//  system font for that session — a legible fallback, not a blank
-//  screen — and picks Geist up on the next launch.
+//  ZubiaSearch.loadGeist fetches it once and keeps it on the phone.
+//  Until it is there, text is in the system font.
 // ══════════════════════════════════════════════════════════════
 
 double _trackingFor(double s) {
@@ -165,10 +163,6 @@ double _trackingFor(double s) {
   return 0.008;
 }
 
-/// Whether the resolved google_fonts actually carries Geist. Null
-/// until the first call has found out. See _font below.
-bool? _geistAvailable;
-
 TextStyle _font(
   double size, {
   FontWeight weight = FontWeight.w400,
@@ -177,43 +171,14 @@ TextStyle _font(
 }) {
   final s = size * _ui;
 
-  final base = TextStyle(
+  return TextStyle(
+    fontFamily: 'Geist',
     fontSize: s,
     fontWeight: weight,
     color: color ?? _inkSoft,
     height: height,
     letterSpacing: s * _trackingFor(s),
   );
-
-  /*
-    getFont('Geist'), not GoogleFonts.geist.
-
-    GoogleFonts.geist is a generated static member, and it only exists
-    in versions of google_fonts new enough to have been regenerated
-    since Geist was published. FlutterFlow resolves its own version,
-    which was older, so the build failed outright with "Member not
-    found: 'GoogleFonts.geist'" - not at runtime, at compile time, on
-    all four widgets at once.
-
-    getFont() takes the family as a string and looks it up in the
-    manifest, so this compiles against any version. If the resolved
-    version's manifest has no Geist it throws, and the catch hands
-    back the same TextStyle without a family - the system font, which
-    is what the app looked like before Geist anyway. A wrong-looking
-    font is a far smaller problem than an app that will not build.
-
-    The answer is remembered rather than thrown and caught on every
-    string drawn on every frame.
-  */
-  if (_geistAvailable == false) return base;
-  try {
-    final styled = GoogleFonts.getFont('Geist', textStyle: base);
-    _geistAvailable = true;
-    return styled;
-  } catch (_) {
-    _geistAvailable = false;
-    return base;
-  }
 }
 
 TextStyle _title(double size,
@@ -1032,14 +997,14 @@ class _ListingCardState extends State<_ListingCard> {
                   Text(l.priceLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: _title(24, weight: FontWeight.w900)),
+                      style: _title(20, weight: FontWeight.w900)),
                   const SizedBox(height: 5),
-                  _factsLine(l, size: 14.5, maxLines: 1),
+                  _factsLine(l, size: 12.5, maxLines: 1),
                   const SizedBox(height: 2),
                   Text(l.address,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: _txt(14.5, color: _inkSoft, height: 1.4)),
+                      style: _txt(12.5, color: _inkSoft, height: 1.4)),
                 ],
               ),
             ),
@@ -1079,56 +1044,34 @@ Widget _agePill(String listedAgo) => Container(
 // ═══════════════════════════════════════════════════════════════
 //  THE MAP
 //
-//  Drawn here from ordinary map tiles, with cached_network_image doing
-//  the downloading. No map package, so nothing new to declare in
-//  FlutterFlow and no version of one to fall out with.
+//  Mapbox tiles, drawn here with cached_network_image doing the
+//  downloading. No map package, so nothing new to declare in
+//  FlutterFlow. Free up to a monthly number of tile requests: see the
+//  README, "The map is Mapbox".
 // ═══════════════════════════════════════════════════════════════
 
-/// Mapbox token, starting "pk.". Optional.
+/// Mapbox public token. It starts "pk." and is meant to be seen: every
+/// phone that draws the map sends it. Never put a secret "sk." one here.
+/// The same token is in search.dart and web/lib/mapStyle.ts.
+const String _mapboxToken =
+    'pk.eyJ1Ijoia2F5aXp6aWZ4MTIzIiwiYSI6ImNteWE0N3NqZTB4OG8yenV0OHRsZzkxM2oifQ.-zdZ0_Fgch5ckUvqW-RoKw';
+
+/// One tile. Mapbox counts requests, not megabytes, so these are the
+/// 512 ones: each covers four times the ground of an ordinary tile and
+/// still counts once. WebP is less than half the download of PNG.
 ///
-/// Empty: OpenStreetMap's own tiles. Free and fine for building and a
-/// small launch, but they are run by volunteers, come with no promise
-/// of staying up, and may be cut off for an app that uses them heavily.
-///
-/// Set: sharper Mapbox streets, and a satellite button appears. Get
-/// one before a real launch. Mapbox bills by the tile past its free
-/// allowance, and asks for its logo as well as the credit line below.
-const String _mapboxToken = '';
-
-bool get _hasMapbox => _mapboxToken.isNotEmpty;
-
-/// Softens OpenStreetMap's colours so the prices stand out. The same
-/// numbers as Search and the website: see _mapFilter in search.dart.
-ColorFilter get _mapFilter {
-  // At night the streets are turned over: dark land, paler roads, and
-  // the names light enough to read.
-  if (_dark) {
-    const lr = 0.213, lg = 0.715, lb = 0.072;
-    const s = 0.25, k = -0.8, o = 237.0;
-    const r = lr * (1 - s), g = lg * (1 - s), b = lb * (1 - s);
-    return const ColorFilter.matrix(<double>[
-      k * (r + s), k * g, k * b, 0, o,
-      k * r, k * (g + s), k * b, 0, o,
-      k * r, k * g, k * (b + s), 0, o,
-      0, 0, 0, 1, 0,
-    ]);
-  }
-
-  const lr = 0.213, lg = 0.715, lb = 0.072;
-  const s = 0.45, k = 1.06 * 0.93, o = 1.06 * 127.5 * (1 - 0.93);
-  const r = lr * (1 - s), g = lg * (1 - s), b = lb * (1 - s);
-  return const ColorFilter.matrix(<double>[
-    k * (r + s), k * g, k * b, 0, o,
-    k * r, k * (g + s), k * b, 0, o,
-    k * r, k * g, k * (b + s), 0, o,
-    0, 0, 0, 1, 0,
-  ]);
+/// The photo is soft at any size, so only the streets come at [sharp].
+String _mapUrl(Object z, Object x, Object y,
+    {required bool satellite, required bool sharp}) {
+  final style = satellite
+      ? 'satellite-streets-v12'
+      : _dark
+          ? 'dark-v11'
+          : 'streets-v12';
+  final size = sharp && !satellite ? '@2x' : '';
+  return 'https://api.mapbox.com/styles/v1/mapbox/$style/tiles/512/'
+      '$z/$x/$y$size.webp?access_token=$_mapboxToken';
 }
-
-/// OpenStreetMap blocks apps that do not say who they are.
-const Map<String, String> _tileHeaders = {
-  'User-Agent': 'ZubiaRentals/1.0 (+https://zubia-rentals.vercel.app)',
-};
 
 /// How far from the dot a place may really be, in metres. Drawn as the
 /// shaded circle.
@@ -1165,7 +1108,6 @@ class _TileMap extends StatefulWidget {
     required this.home,
     required this.places,
     required this.selectedId,
-    this.zoom = 14,
     this.satellite = false,
     this.interactive = true,
     this.focusDy = 0,
@@ -1177,7 +1119,6 @@ class _TileMap extends StatefulWidget {
   /// Every place to mark, [home] included.
   final List<_Listing> places;
   final String selectedId;
-  final double zoom;
   final bool satellite;
   final bool interactive;
 
@@ -1192,10 +1133,10 @@ class _TileMap extends StatefulWidget {
 
 class _TileMapState extends State<_TileMap>
     with SingleTickerProviderStateMixin {
-  late double _zoom = widget.zoom;
+  double _zoom = 14;
   late double _x = _mercX(widget.home.lng);
   late double _y =
-      _mercY(widget.home.lat) + widget.focusDy / _worldPx(widget.zoom);
+      _mercY(widget.home.lat) + widget.focusDy / _worldPx(14);
 
   // Made in initState and not lazily: a map that never moved would
   // otherwise create it for the first time inside dispose, and throw.
@@ -1207,6 +1148,12 @@ class _TileMapState extends State<_TileMap>
   Offset _doubleTapAt = Offset.zero;
   Size _size = Size.zero;
 
+  /// The tiles on the map, oldest first, so a new zoom draws over the
+  /// one before it. Only _fill adds to it, and only once the map is
+  /// still: every tile asked for is counted.
+  final List<(int, int, int)> _tiles = [];
+  Timer? _still;
+
   @override
   void initState() {
     super.initState();
@@ -1215,8 +1162,54 @@ class _TileMapState extends State<_TileMap>
 
   @override
   void dispose() {
+    _still?.cancel();
     _move.dispose();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(_TileMap old) {
+    super.didUpdateWidget(old);
+    if (old.satellite != widget.satellite) {
+      _tiles.clear();
+      _fill(_x, _y, _zoom);
+    }
+  }
+
+  /// Fetches what is missing once the map has stopped being moved, or
+  /// what it is gliding towards.
+  void _moved() {
+    _still?.cancel();
+    _still = Timer(const Duration(milliseconds: 160), () {
+      if (!mounted) return;
+      setState(() => _move.isAnimating
+          ? _fill(_x1, _y1, _z1)
+          : _fill(_x, _y, _zoom));
+    });
+  }
+
+  /// Adds the tiles that cover the map at this place and zoom.
+  void _fill(double x, double y, double zoom) {
+    // Tiles are 512 across, so one step behind the map's own zoom.
+    // Stretched a little further than shrunk, which takes fewer.
+    final z = math.max(0, (zoom - 1.2).round());
+    final n = 1 << z;
+    final px = 512 * math.pow(2, zoom - 1 - z).toDouble();
+    final left = x * n * px - _size.width / 2;
+    final top = y * n * px - _size.height / 2;
+    final x0 = math.max(0, (left / px).floor());
+    final x1 = math.min(n - 1, ((left + _size.width) / px).floor());
+    final y0 = math.max(0, (top / px).floor());
+    final y1 = math.min(n - 1, ((top + _size.height) / px).floor());
+
+    final wanted = [
+      for (var i = x0; i <= x1; i++)
+        for (var j = y0; j <= y1; j++) (z, i, j),
+    ];
+    _tiles
+      ..removeWhere(wanted.contains)
+      ..addAll(wanted);
+    if (_tiles.length > 48) _tiles.removeRange(0, _tiles.length - 48);
   }
 
   void _step() {
@@ -1237,6 +1230,7 @@ class _TileMapState extends State<_TileMap>
     _z1 = zoom.clamp(_minZoom, _maxZoom).toDouble();
     _move.duration = Duration(milliseconds: ms);
     _move.forward(from: 0);
+    _moved();
   }
 
   void flyTo(_Listing l, {double? zoom}) {
@@ -1272,6 +1266,7 @@ class _TileMapState extends State<_TileMap>
       _x = (_anchorX - d.dx / _worldPx(z)).clamp(0.0, 1.0).toDouble();
       _y = (_anchorY - d.dy / _worldPx(z)).clamp(0.0, 1.0).toDouble();
     });
+    _moved();
   }
 
   /// Let go while moving, and it carries on a little.
@@ -1295,26 +1290,21 @@ class _TileMapState extends State<_TileMap>
       _y = (_y + d.dy * k).clamp(0.0, 1.0).toDouble();
       _zoom = z;
     });
+    _moved();
   }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, c) {
-          _size = c.biggest;
-          // A coarse layer underneath, so a slow connection shows a
-          // blurred map while the sharp one arrives, not a blank.
-          final streets = Stack(
-            clipBehavior: Clip.hardEdge,
-            children: [..._tiles(-3), ..._tiles(0)],
-          );
+          if (_size != c.biggest) {
+            _size = c.biggest;
+            _fill(_x, _y, _zoom);
+          }
+          final sharp = MediaQuery.devicePixelRatioOf(context) > 1.2;
           final tiles = Stack(
             clipBehavior: Clip.hardEdge,
             children: [
-              Positioned.fill(
-                child: _hasMapbox
-                    ? streets
-                    : ColorFiltered(colorFilter: _mapFilter, child: streets),
-              ),
+              for (final t in _tiles) _picture(t, sharp),
               _area(),
             ],
           );
@@ -1348,48 +1338,26 @@ class _TileMapState extends State<_TileMap>
         },
       );
 
-  List<Widget> _tiles(int coarser) {
-    // Mapbox tiles are 512 across, OpenStreetMap's are 256.
-    final tilePx = _hasMapbox ? 512.0 : 256.0;
-    final offset = _hasMapbox ? 1 : 0;
-    final z = math.max(0, (_zoom - offset).round() + coarser);
+  Widget _picture((int, int, int) tile, bool sharp) {
+    final (z, x, y) = tile;
+    final px = 512 * math.pow(2, _zoom - 1 - z).toDouble();
     final n = 1 << z;
-    final px = tilePx * math.pow(2, _zoom - offset - z).toDouble();
-    final left = _x * n * px - _size.width / 2;
-    final top = _y * n * px - _size.height / 2;
-
-    final x0 = math.max(0, (left / px).floor());
-    final x1 = math.min(n - 1, ((left + _size.width) / px).floor());
-    final y0 = math.max(0, (top / px).floor());
-    final y1 = math.min(n - 1, ((top + _size.height) / px).floor());
-
-    return [
-      for (var x = x0; x <= x1; x++)
-        for (var y = y0; y <= y1; y++)
-          Positioned(
-            key: ValueKey('${widget.satellite}/$z/$x/$y'),
-            left: x * px - left,
-            top: y * px - top,
-            // A hair over, or the seams show as thin lines.
-            width: px + 0.6,
-            height: px + 0.6,
-            child: Image(
-              image: CachedNetworkImageProvider(_tileUrl(z, x, y),
-                  headers: _tileHeaders),
-              fit: BoxFit.fill,
-              gaplessPlayback: true,
-              excludeFromSemantics: true,
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-            ),
-          ),
-    ];
-  }
-
-  String _tileUrl(int z, int x, int y) {
-    if (!_hasMapbox) return 'https://tile.openstreetmap.org/$z/$x/$y.png';
-    final style = widget.satellite ? 'satellite-streets-v12' : 'streets-v12';
-    return 'https://api.mapbox.com/styles/v1/mapbox/$style/tiles/512/'
-        '$z/$x/$y@2x?access_token=$_mapboxToken';
+    return Positioned(
+      key: ValueKey((widget.satellite, _dark, tile)),
+      left: (x - _x * n) * px + _size.width / 2,
+      top: (y - _y * n) * px + _size.height / 2,
+      // A hair over, or the seams show as thin lines.
+      width: px + 0.6,
+      height: px + 0.6,
+      child: Image(
+        image: CachedNetworkImageProvider(
+            _mapUrl(z, x, y, satellite: widget.satellite, sharp: sharp)),
+        fit: BoxFit.fill,
+        gaplessPlayback: true,
+        excludeFromSemantics: true,
+        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      ),
+    );
   }
 
   Offset _at(_Listing l) {
@@ -1543,28 +1511,37 @@ class _PinPainter extends CustomPainter {
   bool shouldRepaint(_PinPainter old) => old.fill != fill;
 }
 
-/// Who the map belongs to. A condition of using it, so it stays.
+/// The Mapbox logo and who the map belongs to. Both are conditions of
+/// using it, so they stay.
 class _MapCredit extends StatelessWidget {
   const _MapCredit();
 
   @override
   Widget build(BuildContext context) => GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => _launch(Uri.parse(_hasMapbox
-            ? 'https://www.mapbox.com/about/maps/'
-            : 'https://www.openstreetmap.org/copyright')),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-          decoration: BoxDecoration(
-            color: _white.withOpacity(0.85),
-            borderRadius: BorderRadius.circular(7),
-          ),
-          child: Text(
-            _hasMapbox
-                ? '© Mapbox © OpenStreetMap'
-                : '© OpenStreetMap contributors',
-            style: _txt(10.5, color: _inkSoft),
-          ),
+        onTap: () => _launch(Uri.parse('https://www.mapbox.com/about/maps/')),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image(
+              image: CachedNetworkImageProvider(
+                  Uri.parse(_apiBase).resolve('/mapbox-logo.png').toString()),
+              width: 88,
+              height: 23,
+              semanticLabel: 'Mapbox',
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: _white.withOpacity(0.82),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text('© Mapbox © OpenStreetMap',
+                  style: _txt(10, color: _inkSoft, height: 1.2)),
+            ),
+          ],
         ),
       );
 }
@@ -1682,16 +1659,13 @@ class _MapScreenState extends State<_MapScreen> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    if (_hasMapbox)
-                      _RoundButton(
-                        _satellite
-                            ? Icons.map_outlined
-                            : Icons.satellite_alt_outlined,
-                        label: _satellite ? 'Street map' : 'Satellite',
-                        onTap: () => setState(() => _satellite = !_satellite),
-                      )
-                    else
-                      const SizedBox(width: 44),
+                    _RoundButton(
+                      _satellite
+                          ? Icons.map_outlined
+                          : Icons.satellite_alt_outlined,
+                      label: _satellite ? 'Street map' : 'Satellite',
+                      onTap: () => setState(() => _satellite = !_satellite),
+                    ),
                   ],
                 ),
               ),
@@ -1832,7 +1806,7 @@ class _MapScreenState extends State<_MapScreen> {
                       Text(l.priceLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: _title(19, weight: FontWeight.w900)),
+                          style: _title(17, weight: FontWeight.w900)),
                       const SizedBox(height: 4),
                       _factsLine(l, size: 13, maxLines: 1),
                       const SizedBox(height: 1),
@@ -1961,6 +1935,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
   @override
   void initState() {
     super.initState();
+    ZubiaSearch.loadGeist();
     _loadLook().then((changed) {
       if (changed && mounted) setState(() {});
     });
@@ -2461,7 +2436,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
               runSpacing: 2,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(l.priceLabel, style: _title(34, weight: FontWeight.w900)),
+                Text(l.priceLabel, style: _title(28, weight: FontWeight.w900)),
                 if (l.isRent && l.moveInTotal != null)
                   Text(
                     '${l.moveInAssumed ? 'Usually ' : ''}'
@@ -2504,7 +2479,7 @@ class _ZubiaListingState extends State<ZubiaListing> {
                             textAlign: TextAlign.center,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: _title(18.5, weight: FontWeight.w900)),
+                            style: _title(17, weight: FontWeight.w900)),
                       ),
                     ),
                     ListenableBuilder(
@@ -2803,7 +2778,6 @@ class _ZubiaListingState extends State<ZubiaListing> {
                                     home: l,
                                     places: [l, ..._nearby],
                                     selectedId: l.id,
-                                    zoom: 13.6,
                                     interactive: false,
                                   )
                                 : ColoredBox(color: _hairline),

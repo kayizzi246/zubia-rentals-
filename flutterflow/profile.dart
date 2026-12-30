@@ -8,10 +8,8 @@ import 'package:flutter/material.dart' hide RepeatMode;
 // DO NOT REMOVE OR MODIFY THE CODE ABOVE!
 
 import 'dart:convert';
-import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -123,10 +121,8 @@ double _ui = 1.0;
 //  Roboto on Android), which meant the phone and the website were
 //  visibly different products side by side. They are one product.
 //
-//  google_fonts fetches Geist once and caches it on the device. The
-//  first launch on a cold device with no network falls back to the
-//  system font for that session — a legible fallback, not a blank
-//  screen — and picks Geist up on the next launch.
+//  ZubiaSearch.loadGeist fetches it once and keeps it on the phone.
+//  Until it is there, text is in the system font.
 // ══════════════════════════════════════════════════════════════
 
 double _trackingFor(double s) {
@@ -138,10 +134,6 @@ double _trackingFor(double s) {
   return 0.008;
 }
 
-/// Whether the resolved google_fonts actually carries Geist. Null
-/// until the first call has found out. See _font below.
-bool? _geistAvailable;
-
 TextStyle _font(
   double size, {
   FontWeight weight = FontWeight.w400,
@@ -150,43 +142,14 @@ TextStyle _font(
 }) {
   final s = size * _ui;
 
-  final base = TextStyle(
+  return TextStyle(
+    fontFamily: 'Geist',
     fontSize: s,
     fontWeight: weight,
     color: color ?? _inkSoft,
     height: height,
     letterSpacing: s * _trackingFor(s),
   );
-
-  /*
-    getFont('Geist'), not GoogleFonts.geist.
-
-    GoogleFonts.geist is a generated static member, and it only exists
-    in versions of google_fonts new enough to have been regenerated
-    since Geist was published. FlutterFlow resolves its own version,
-    which was older, so the build failed outright with "Member not
-    found: 'GoogleFonts.geist'" - not at runtime, at compile time, on
-    every widget at once.
-
-    getFont() takes the family as a string and looks it up in the
-    manifest, so this compiles against any version. If the resolved
-    version's manifest has no Geist it throws, and the catch hands
-    back the same TextStyle without a family - the system font, which
-    is what the app looked like before Geist anyway. A wrong-looking
-    font is a far smaller problem than an app that will not build.
-
-    The answer is remembered rather than thrown and caught on every
-    string drawn on every frame.
-  */
-  if (_geistAvailable == false) return base;
-  try {
-    final styled = GoogleFonts.getFont('Geist', textStyle: base);
-    _geistAvailable = true;
-    return styled;
-  } catch (_) {
-    _geistAvailable = false;
-    return base;
-  }
 }
 
 TextStyle _title(double size,
@@ -650,6 +613,7 @@ class _ZubiaProfileState extends State<ZubiaProfile> {
   @override
   void initState() {
     super.initState();
+    ZubiaSearch.loadGeist();
     _loadLook().then((changed) {
       if (changed && mounted) setState(() {});
     });

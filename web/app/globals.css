@@ -339,46 +339,6 @@
 }
 
 /*
-  The pale basemap, made rather than fetched.
-
-  Raw OpenStreetMap is loud: saturated green parks, yellow and orange
-  trunk roads, pink motorways. Draining most of the colour and lifting
-  the whole thing toward white turns it into a quiet canvas, so the
-  price pins carry the only strong colour on screen.
-
-  Worked out against OSM's palette rather than guessed:
-
-    land  #f2efe9 -> rgb(247,245,243)   near-white
-    parks #c8facc -> rgb(226,248,228)   soft pale green
-    water #aad3df -> rgb(195,213,219)   pale blue-grey
-
-  The order is saturate, contrast, brightness, and it is not
-  interchangeable. A browser clamps to 0-255 after every function in
-  the chain; the phone app composes the same three into one matrix,
-  where there is no intermediate to clamp. Put brightness in the
-  middle and white overflows mid-chain in the browser only, and the
-  two drift 9/255 apart on every white pixel -- which on this map
-  means every road. Contrast below 1 compresses toward mid-grey and
-  can never overflow, so with it in the middle the only clamp is the
-  final one, which both do identically. Checked swatch by swatch,
-  including pure green and pure blue: zero difference on all of them.
-
-  Honest limit: this is a filter over raster tiles, so it can lighten
-  and desaturate but cannot recolour one feature on its own. OSM's
-  trunk roads are warm, and they come out pale cream rather than the
-  cool blue-grey a vector style would give them. Matching that exactly
-  needs vector tiles with a custom theme (MapTiler, Protomaps), which
-  is the same move the TODO in lib/mapStyle.ts already calls for.
-
-  Scoped to Leaflet's tile pane on purpose. Leaflet keeps markers in a
-  separate pane, so filtering the whole map would wash the pins out
-  along with the streets.
-*/
-.zb-map--muted .leaflet-tile-pane {
-  filter: saturate(0.45) contrast(0.93) brightness(1.06);
-}
-
-/*
   Leaflet's own zoom buttons, big enough to hit with a thumb.
 
   Only the listing-page map (components/listing/LocationMap.tsx) uses
@@ -410,19 +370,17 @@
 }
 
 /*
-  The map credit, behind an "i" (see lib/map.ts).
-
-  OpenStreetMap data is ODbL and attribution is a condition of using
-  it, so this is not decoration and cannot be deleted. What it does
-  not have to be is a bar of text across the corner of every map -
-  OSM accepts the credit behind a clearly marked control where space
-  is tight, which on a phone it always is. The same credit is also in
-  the site footer - but not on /search, which is full-bleed map and
-  has no footer, so this control stands on its own there.
-
-  44px of tappable area around a 26px dot: it is a real control and
-  gets a real target, like everything else on the site.
+  The map credit, behind an "i", and the Mapbox logo (see lib/map.ts).
+  Both are conditions of using the map and cannot be deleted. /search
+  has no footer, so there they are the only credit.
 */
+.zb-mapbox {
+  display: block;
+  width: 88px;
+  height: 23px;
+  margin: 0 0 6px 8px !important;
+  background: url("/mapbox-logo.svg") no-repeat center / contain;
+}
 .zb-credit {
   display: flex;
   align-items: flex-end;

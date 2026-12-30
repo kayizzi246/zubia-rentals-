@@ -1,6 +1,6 @@
 "use client";
 
-// Interactive map of listings: Leaflet + OpenStreetMap tiles (free, no key).
+// Interactive map of listings: Leaflet + Mapbox tiles.
 // Uses Leaflet directly (not react-leaflet): the map is created once in an
 // effect and fully removed on cleanup, which is safe when React mounts it
 // twice (dev mode) or moves it. Pins are updated in place, not re-created.
@@ -10,10 +10,11 @@ import L from "leaflet";
 import { LocateFixed, Minus, Plus, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { SatelliteButton } from "@/components/ui/SatelliteButton";
 import { formatListingPrice, formatPriceShort, formatSize } from "@/lib/format";
 import { addBaseTiles } from "@/lib/map";
-import { MAP_BACKDROP, MAP_MUTED_CLASS } from "@/lib/mapStyle";
+import { MAP_BACKDROP, type MapLook } from "@/lib/mapStyle";
 import type { Listing } from "@/lib/types";
 
 export interface ListingsMapProps {
@@ -33,15 +34,17 @@ function pinIcon(listing: Listing, active: boolean) {
   });
 }
 
-function fitTo(map: L.Map, listings: Listing[]) {
+function fitTo(map: L.Map, listings: Listing[], animate = true) {
   if (listings.length === 0) return;
   const bounds = L.latLngBounds(listings.map((l) => [l.lat, l.lng] as L.LatLngTuple));
-  map.fitBounds(bounds, { padding: [56, 56], maxZoom: 14 });
+  map.fitBounds(bounds, { padding: [56, 56], maxZoom: 14, animate });
 }
 
 export default function ListingsMap({ listings, selectedId, hoveredId, onSelect }: ListingsMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const setLookRef = useRef<((look: MapLook) => void) | null>(null);
+  const [look, setLook] = useState<MapLook>("streets");
   const markersRef = useRef(new Map<string, { marker: L.Marker; listing: Listing }>());
   const onSelectRef = useRef(onSelect);
   useEffect(() => {
@@ -68,11 +71,14 @@ export default function ListingsMap({ listings, selectedId, hoveredId, onSelect 
   */
   const userMovedRef = useRef(false);
   const programmaticRef = useRef(false);
+  /** Results changed while the map was hidden: frame them when it shows. */
+  const refitRef = useRef(false);
 
   const fitAndRemember = (map: L.Map, list: Listing[]) => {
     programmaticRef.current = true;
     fitTo(map, list);
     userMovedRef.current = false;
+    refitRef.current = false;
   };
 
   // Listings without coordinates can't be shown on the map.
@@ -85,12 +91,16 @@ export default function ListingsMap({ listings, selectedId, hoveredId, onSelect 
     mappableRef.current = mappable;
   }, [mappable]);
 
+  const lookRef = useRef(look);
+  useEffect(() => {
+    lookRef.current = look;
+  }, [look]);
+
   // 1. Create the map once; remove it completely on unmount.
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     const map = L.map(el, { center: KAMPALA, zoom: 11, zoomControl: false });
-    addBaseTiles(map);
     map.on("click", () => onSelectRef.current(null)); // empty map closes the mini card
 
     map.on("zoomstart", () => {
@@ -112,12 +122,32 @@ export default function ListingsMap({ listings, selectedId, hoveredId, onSelect 
       phone list/map toggle — both of which then nudged the map for no
       reason the person could see.
     */
-    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize({ pan: false });
+      /*
+        The tiles wait for the map to be on screen and framed. On a phone
+        it starts hidden behind the list, and most people never open it;
+        on a computer, adding them first would load Kampala and then load
+        the results over it. Mapbox counts both.
+      */
+      if (el.clientWidth === 0) return;
+      if (setLookRef.current) {
+        // The filters changed while the list was covering the map.
+        if (refitRef.current) fitAndRemember(map, mappableRef.current);
+        return;
+      }
+      programmaticRef.current = true;
+      fitTo(map, mappableRef.current, false);
+      programmaticRef.current = false;
+      setLookRef.current = addBaseTiles(map);
+      setLookRef.current(lookRef.current);
+    });
     observer.observe(el);
     const markers = markersRef.current;
     return () => {
       observer.disconnect();
       markers.clear();
+      setLookRef.current = null;
       map.remove();
       mapRef.current = null;
     };
@@ -147,10 +177,14 @@ export default function ListingsMap({ listings, selectedId, hoveredId, onSelect 
       markers.set(l.id, { marker, listing: l });
     }
 
-    // Only frame the pins if the person has not framed them themselves.
-    if (!userMovedRef.current) fitAndRemember(map, current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the
-    // id list, not the array identity, so hovering a card does not refit.
+    // Only frame the pins if the person has not framed them themselves,
+    // and not before the tiles exist: the observer above does the first.
+    if (setLookRef.current && !userMovedRef.current) {
+      if (containerRef.current?.clientWidth) fitAndRemember(map, current);
+      else refitRef.current = true;
+    }
+    // Keyed on the id list, not the array identity, so hovering a card
+    // does not refit.
   }, [resultsKey]);
 
   // 3. Highlight the hovered or selected pin.
@@ -162,6 +196,11 @@ export default function ListingsMap({ listings, selectedId, hoveredId, onSelect 
     });
   }, [selectedId, hoveredId, resultsKey]);
 
+  // 4. Streets or satellite.
+  useEffect(() => {
+    setLookRef.current?.(look);
+  }, [look]);
+
   const overlayButton =
     "flex items-center justify-center rounded-full bg-white text-ink shadow-md ring-1 ring-black/10 hover:bg-surface";
 
@@ -171,7 +210,7 @@ export default function ListingsMap({ listings, selectedId, hoveredId, onSelect 
     <div className="relative isolate h-full w-full">
       <div
         ref={containerRef}
-        className={`h-full w-full ${MAP_MUTED_CLASS}`}
+        className="h-full w-full"
         style={{ background: MAP_BACKDROP }}
       />
 
@@ -191,6 +230,7 @@ export default function ListingsMap({ listings, selectedId, hoveredId, onSelect 
       </div>
 
       <div className="absolute bottom-24 right-3 z-[500] flex flex-col gap-2 lg:bottom-8">
+        <SatelliteButton look={look} onChange={setLook} />
         <button type="button" aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()} className={`${overlayButton} size-11`}>
           <Plus className="size-5" />
         </button>

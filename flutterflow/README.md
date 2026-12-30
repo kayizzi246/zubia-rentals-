@@ -25,9 +25,10 @@ hosts `openTab`, so every other page depends on it.
 
 **The widgets refer to each other, so none compiles until all six
 exist.** Adding `ZubiaTabBar` to a project that has the five pages: create
-it first, with its three packages, then paste the new code over Search,
+it first, with its package, then paste the new code over Search,
 Agents, Saved and Profile. Those four name `ZubiaTabBar` and will not
-build without it. Listing has no tab bar and does not change.
+build without it. All five pages and the bar name `ZubiaSearch`, so paste
+that one next.
 
 ---
 
@@ -43,9 +44,8 @@ the box of every widget that needs it.
 | Package | Used for | Needed by |
 |---|---|---|
 | `http` | every API call | the five pages |
-| `cached_network_image` | listing photos, cached on disk | search, listing, saved, agents |
+| `cached_network_image` | listing photos, and Geist, cached on disk | search, listing, saved, agents |
 | `shared_preferences` | the saved-listing ids | the five pages |
-| `google_fonts: ^9.0.0` | **Geist**, the website's typeface | **all six** |
 | `liquid_glass_widgets: ^1.35.0` | the glass of the tab bar. Needs Flutter 3.41 | **tab_bar only** |
 | `flutter_map: ^8.3.2` | the map on the landing page | **search only** |
 | `latlong2: ^0.10.1` | `LatLng` for the map | **search only** |
@@ -58,29 +58,12 @@ the package …` for any that is missing from the box of a widget that
 imports it, and FlutterFlow will not tell you which widget — so when
 that error appears, check this table rather than guessing.
 
-- **`google_fonts` goes in all six boxes.** Every widget has its own
-  `_font()`; they cannot share one, because FlutterFlow compiles each
-  custom widget separately.
-
-  It fetches Geist once and caches it on the device. A cold first
-  launch with no network falls back to the system font for that
-  session and picks Geist up next time — legible, not blank.
-
-  > **The code calls `GoogleFonts.getFont('Geist')`, not
-  > `GoogleFonts.geist`. Leave it that way.** `GoogleFonts.geist` is a
-  > generated static member that only exists in versions of the package
-  > regenerated since Geist was published. FlutterFlow resolved an older
-  > one and the build died at compile time on all four widgets:
-  >
-  > ```
-  > Error: Member not found: 'GoogleFonts.geist'.
-  > ```
-  >
-  > `getFont()` takes the family as a string, so it compiles against any
-  > version. If the version FlutterFlow resolves has no Geist in its
-  > manifest it throws at runtime, and `_font()` catches that and hands
-  > back the system font instead — the app still runs, it just looks
-  > like it did before Geist. Pin `^9.0.0` if you want the real thing.
+- **`google_fonts` is not used, and can be taken out of every box.** The
+  version FlutterFlow resolves is from before Geist was added: the pages
+  fell back to Roboto and the tab bar crashed. `ZubiaSearch.loadGeist`
+  fetches the same five files itself, about 190 KB, and the image cache
+  keeps them on the phone. Every page calls it when it opens. With no
+  network on the first launch the text is in the system font.
 
 - **`url_launcher` needs one line of Android config** that pub cannot
   add for you. Without it `launchUrl` returns false on Android 11 and
@@ -159,62 +142,32 @@ Try using '_'" — **ignore it, and do not apply that fix.** It is
 correct for the SDK on your machine and it breaks the FlutterFlow
 build.
 
-### Before real users: your own map tiles
+### The map is Mapbox
 
-The map points at OpenStreetMap's public tile servers, which are free
-and need no key. Their usage policy is aimed at modest, non-commercial
-traffic, so **swap `_tileUrl` in `search.dart` for your own tile source
-or a paid provider before launch**, or the tiles will be cut off.
+Streets by day, Dark in dark mode, Satellite behind a button. The public
+token (`pk.…`) is in three places and has to match: `_mapboxToken` in
+`search.dart` and `listing.dart`, and `MAPBOX_TOKEN` in
+`web/lib/mapStyle.ts`. Never paste a secret `sk.` token in any of them.
 
-Tiles are also the heaviest thing this app downloads, on connections
-paid for by the megabyte. The map opens at one sensible zoom and the
-results sheet covers most of it on purpose, so an ordinary search
-fetches one screen of tiles and no more.
+**What keeps it free.** Mapbox counts tile requests and gives a number
+of them away each month. Watch the count on the Statistics page of the
+Mapbox account. To keep it low:
 
-**The attribution is not optional.** OpenStreetMap's licence requires
-the data to be credited wherever the map is shown, which is what the
-`© OpenStreetMap` chip above the sheet is for. If you move to another
-tile source, credit that one instead — do not simply delete it.
+- tiles are 512px, so a screen takes a quarter of the usual number;
+- nothing loads until the map stops moving, and nothing outside Uganda
+  and its borders is requested at all;
+- Search waits for the first results, so it never draws the wrong place;
+- the listing's map loads only when somebody scrolls near it;
+- satellite loads only when its button is pressed.
 
-### Tuning the map's colour
+If the monthly allowance runs out the map goes plain and the price pins
+stay, so everything else keeps working.
 
-Raw OSM tiles are bright: green parks, yellow trunk roads, pink
-motorways. A price pin lands on them invisibly, so the tiles go through
-a colour matrix and the pins carry the only strong colour on screen —
-which is how every property app does it.
+**The logo and the credit are not optional.** `_MapCredit` draws both.
+Mapbox's terms require them wherever the map is shown.
 
-Four constants at the top of `search.dart` control it:
-
-```dart
-const _MapStyle _mapStyle = _MapStyle.muted;  // muted | standard
-const double _mapColour   = 0.45;  // 0 = grey, 1 = OSM's own palette
-const double _mapBright   = 1.06;  // lifts the map toward white
-const double _mapContrast = 0.93;  // flattens it behind the pins
-```
-
-There is no pale tile server behind this — it is OSM's ordinary tiles
-with the colour pulled out on the device. The website does exactly the
-same thing with a CSS filter (`.zb-map--muted .leaflet-tile-pane` in
-`web/app/globals.css`), and **the three numbers are deliberately the
-same on both.** Change one, change the other, or the phone and the
-site stop looking like the same product.
-
-CSS runs `saturate`, `contrast` and `brightness` as three passes;
-Flutter takes a single 4×5 matrix, so `_mapFilter` composes them by
-hand into one. The arithmetic and why it is equivalent are written out
-above that getter.
-
-Turn `_mapColour` up if you want more of the city legible, down for a
-quieter backdrop. The filter is applied to the tile layer only, never
-to the whole map — filtering the markers too would wash the price pins
-out along with everything else.
-
-A filter can lighten and desaturate, but it cannot recolour one map
-feature on its own. OSM's trunk roads are warm, so they come out pale
-cream rather than the cool blue-grey that Google's greyscale style
-gives them. Closing that last gap needs vector tiles with a custom
-theme (MapTiler, Protomaps) — the same move the tile `TODO` already
-calls for.
+To change the look, change the style names in `_mapUrl`: `light-v11`,
+`outdoors-v12` and `navigation-night-v1` also work.
 
 `cached_network_image` matters more than it looks: photos are the
 heaviest thing the app downloads, and data here is paid for by the
@@ -320,6 +273,7 @@ So everything shared hangs off a class:
 | `ZubiaSearch.openType` | `search.dart` | whoever opens a typed search | `ZubiaSearch` on open |
 | `ZubiaSearch.openTab(context, i)` | `search.dart` | every tab bar. 0 Search, 1 Saved, 2 Profile, 3 Agents | — |
 | `ZubiaTabBar.at(slot, dark:, saved:)` | `tab_bar.dart` | Search, Agents, Saved and Profile. Left to right: 0 Search, 1 Agents, 2 Saved, 3 Profile | — |
+| `ZubiaSearch.loadGeist()` | `search.dart` | every page, when it opens | — |
 | `ZubiaAgents.openAgent(context, name)` | `agents.dart` | the seller on a listing | — |
 | `ZubiaListing.openWeb(path)` | `listing.dart` | Profile's rows, e.g. `'/help'`; Agents, for `tel:` and WhatsApp | — |
 
@@ -462,7 +416,7 @@ property apps open.
   dropped at 0,0 in the Gulf of Guinea. It still appears in the list.
 
 The listing page draws its own small map (`_TileMap`) from the same
-tiles and the same colours, without flutter_map, so its Dependencies box
+tiles, without flutter_map, so its Dependencies box
 does not change. It loads only when somebody scrolls near it.
 
 ## 8. The design system

@@ -2,72 +2,47 @@
   How the maps look — and deliberately free of any Leaflet import.
 
   Leaflet touches `window` the moment it is imported, so anything that
-  pulls it in cannot be rendered on the server. The map component itself
-  is loaded with `ssr: false` for that reason, but its loading fallback
-  and the page around it are ordinary server-rendered React, and they
-  still need the backdrop colour.
+  pulls it in cannot be rendered on the server. The loading fallbacks
+  are server-rendered and still need the backdrop colour, so the plain
+  values live here and lib/map.ts, which imports Leaflet, reads them.
 
-  So the plain values live here and lib/map.ts, which does import
-  Leaflet, reads them from this file.
-
-  Kept in step with the phone app's search.dart, which washes the same
-  tiles out the same way.
+  The phone app uses the same styles: _mapUrl in flutterflow/search.dart
+  and _TileMap in flutterflow/listing.dart.
 */
 
-export type MapStyle = "muted" | "standard";
+/**
+ * Mapbox public token. It starts "pk." and is meant to be seen: every
+ * browser that draws the map sends it. Never put a secret "sk." token
+ * here.
+ */
+const MAPBOX_TOKEN =
+  "pk.eyJ1Ijoia2F5aXp6aWZ4MTIzIiwiYSI6ImNteWE0N3NqZTB4OG8yenV0OHRsZzkxM2oifQ.-zdZ0_Fgch5ckUvqW-RoKw";
+
+export type MapLook = "streets" | "satellite";
+
+const STYLES: Record<MapLook, string> = {
+  streets: "streets-v12",
+  satellite: "satellite-streets-v12",
+};
 
 /**
- * The one line to change.
+ * Where the tiles come from.
  *
- * `muted` is the default: a pale, low-contrast basemap, the look every
- * property portal uses. It replaced a dark basemap — inverting the
- * tiles gave a strong-looking map, but it fought the rest of the site,
- * which is white, and a night-time map under a daytime page reads as a
- * widget borrowed from somewhere else.
+ * Mapbox counts requests, not megabytes, so the tiles are the 512px
+ * ones: each covers four times the ground of an ordinary 256px tile
+ * and still counts once. WebP is less than half the download of PNG.
  */
-export const MAP_STYLE: MapStyle = "muted";
+export function mapTileUrl(look: MapLook, sharp: boolean) {
+  return (
+    `https://api.mapbox.com/styles/v1/mapbox/${STYLES[look]}/tiles/512/` +
+    `{z}/{x}/{y}${sharp ? "@2x" : ""}.webp?access_token=${MAPBOX_TOKEN}`
+  );
+}
 
-/*
-  OpenStreetMap's own tiles, for both styles.
-
-  There is no second URL here any more. CARTO's light and dark basemaps
-  were used until they began returning a single "API KEY REQUIRED"
-  placeholder for every tile — the request still answers 200 with a
-  valid PNG, which is exactly why a status check did not catch it. Every
-  coordinate came back byte-identical.
-
-  So the look is made here instead of fetched: the same OSM tiles,
-  desaturated and lifted in the browser. No key, no second provider,
-  and nothing to expire.
-
-  TODO(maps): OSM's tiles are free and aimed at modest traffic. Before
-  launch, move to a provider with a production free tier (MapTiler,
-  Mapbox) or self-host, or they will be cut off.
-*/
-export const MAP_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-
-/**
- * Credit for the tiles — a licence requirement, not decoration.
- *
- * OpenStreetMap only, now that no second party draws them. Filtering
- * someone's tiles in a browser does not make them a new work.
- */
+/** Credit for the tiles — a licence requirement, not decoration. */
 export const MAP_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  '&copy; <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noreferrer">Mapbox</a> ' +
+  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
 
-/**
- * What turns raw OSM into the pale basemap.
- *
- * Applied to Leaflet's tile pane only — see .zb-map--muted in
- * globals.css. Filtering the whole map would wash out the price pins
- * along with the streets.
- */
-export const MAP_MUTED_CLASS = MAP_STYLE === "muted" ? "zb-map--muted" : "";
-
-/**
- * What shows behind the tiles before they arrive.
- *
- * Close to the filtered land colour, so a tile that has not loaded is
- * a gap in the detail rather than a flash of a different map.
- */
-export const MAP_BACKDROP = MAP_STYLE === "muted" ? "#f2f3f4" : "#eef2f8";
+/** The land colour of the streets, so a missing tile is not a flash. */
+export const MAP_BACKDROP = "#ece8e6";

@@ -4,6 +4,15 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // The app shows this logo on its own maps, from another origin.
+  async headers() {
+    return [
+      {
+        source: "/mapbox-logo.png",
+        headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
+      },
+    ];
+  },
   images: {
     /*
       next/image defaults to quality 75, which is visibly soft on

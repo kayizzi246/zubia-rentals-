@@ -12,7 +12,6 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -38,169 +37,48 @@ import 'package:share_plus/share_plus.dart';
 // ═══════════════════════════════════════════════════════════════
 
 // ═══════════════════════════════════════════════════════════════
-//  HOW THE MAP LOOKS
+//  THE MAP
 //
-//  Changing the map's whole appearance is one line: _mapStyle. No
-//  extra package is involved — a basemap is just a URL that serves
-//  PNG tiles, and all three of these are rendered from the same
-//  OpenStreetMap data, styled differently.
+//  Mapbox: Streets by day, Dark in dark mode, and Satellite behind a
+//  button. Free up to a monthly number of tile requests, so everything
+//  about the map is set to make as few of them as it can. See the
+//  README, "The map is Mapbox".
 // ═══════════════════════════════════════════════════════════════
 
-enum _MapStyle {
-  /// Pale, low-contrast land with just enough green and blue left to
-  /// read as a map. The look every property portal uses, and the one
-  /// the price pins sit on best.
-  muted,
+/// Mapbox public token. It starts "pk." and is meant to be seen: every
+/// phone that draws the map sends it. Never put a secret "sk." one here.
+/// The same token is in listing.dart and web/lib/mapStyle.ts.
+const String _mapboxToken =
+    'pk.eyJ1Ijoia2F5aXp6aWZ4MTIzIiwiYSI6ImNteWE0N3NqZTB4OG8yenV0OHRsZzkxM2oifQ.-zdZ0_Fgch5ckUvqW-RoKw';
 
-  /// OpenStreetMap's own palette — green parks, yellow trunk roads.
-  /// The most legible as a map and the busiest behind pins.
-  standard,
+/// One tile. Mapbox counts requests, not megabytes, so these are the
+/// 512 ones: each covers four times the ground of an ordinary tile and
+/// still counts once. WebP is less than half the download of PNG.
+///
+/// The photo is soft at any size, so only the streets come at [sharp].
+String _mapUrl(Object z, Object x, Object y,
+    {required bool satellite, required bool sharp}) {
+  final style = satellite
+      ? 'satellite-streets-v12'
+      : _dark
+          ? 'dark-v11'
+          : 'streets-v12';
+  final size = sharp && !satellite ? '@2x' : '';
+  return 'https://api.mapbox.com/styles/v1/mapbox/$style/tiles/512/'
+      '$z/$x/$y$size.webp?access_token=$_mapboxToken';
 }
 
-/// The one line to change.
-///
-/// This was `dark` for a while. Inverting the tiles made a strong map,
-/// but it fought everything around it: the sheet, the cards and the
-/// website are all white, and a night-time map under a daytime app
-/// reads as a widget borrowed from somewhere else.
-const _MapStyle _mapStyle = _MapStyle.muted;
+/// Uganda and a margin around it. Nothing outside is ever requested.
+final LatLngBounds _mapArea =
+    LatLngBounds(const ll.LatLng(-4.5, 26), const ll.LatLng(7.5, 38.5));
 
-/*
-  OpenStreetMap's own tiles, for both styles.
-
-  There is no second URL here any more. CARTO's dark basemap was used
-  until it began returning a single "API KEY REQUIRED" placeholder for
-  every tile — the request still answers 200 with a valid PNG, which is
-  exactly why a status check did not catch it. Every coordinate came
-  back byte-identical.
-
-  So the look is made here instead of fetched: the same tiles,
-  desaturated and lifted on the device. No key, no second provider,
-  and nothing to expire.
-
-  Tiles are still the heaviest thing this app downloads. The map opens
-  at one sensible zoom and the sheet covers most of it on purpose, so
-  an ordinary search fetches a screen's worth and no more.
-
-  Before real users arrive, move to your own tile source or a paid
-  plan, or OSM will cut them off.
-*/
-const String _tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-
-/// Credit for the tiles — a licence requirement, not decoration.
-/// OpenStreetMap only, now that no second party draws them: filtering
-/// someone's tiles on a phone does not make them a new work.
-const String _tileCredit = '© OpenStreetMap';
-
-/// Sent with every tile request, as OSM's policy asks.
-const String _tileAgent = 'ug.zubia.app';
+/// New tiles load once the map has been still this long, not at every
+/// step of a drag or a pinch.
+final TileUpdateTransformer _whenStill =
+    TileUpdateTransformers.debounce(const Duration(milliseconds: 180));
 
 /// Where the map looks when there is nothing to centre on yet.
 const ll.LatLng _kampala = ll.LatLng(0.3476, 32.5825);
-
-/*
-  The three numbers that make the basemap, and they are deliberately
-  the same three the website uses.
-
-  web/app/globals.css applies `saturate(0.45) contrast(0.93)
-  brightness(1.06)` to Leaflet's tile pane. These are those values. If
-  you change one here, change it there too, or the phone and the site
-  stop looking like the same product.
-*/
-
-/// How much colour the tiles keep: 0 grey, 1 untouched.
-const double _mapColour = 0.45;
-
-/// Lifts the whole map toward white.
-const double _mapBright = 1.06;
-
-/// Flattens it, so nothing on the basemap competes with a pin.
-const double _mapContrast = 0.93;
-
-/// The filter that makes the map.
-///
-/// CSS applies saturate, then contrast, then brightness as three
-/// passes. Flutter takes one 4x5 matrix, so the three are composed by
-/// hand into a single pass:
-///
-///   out = brightness(contrast(saturate(v)))
-///       = b * (c * (M · v) + 127.5 * (1 - c))
-///       = (b * c) * (M · v) + b * 127.5 * (1 - c)
-///
-/// So every coefficient scales by b*c and the offset is a constant.
-/// Brightness contributes no offset of its own because it is a pure
-/// multiply; contrast pivots around mid-grey, which is where the
-/// 127.5 comes from.
-///
-/// That order is load-bearing, and it is why contrast sits in the
-/// middle on the website too. A browser clamps to 0-255 after every
-/// function in its chain, and this matrix has no intermediate to
-/// clamp. Contrast below 1 compresses toward mid-grey and so can
-/// never overflow, which leaves the final brightness as the only
-/// place either side clips — and a final clamp is the same in both.
-/// Put brightness in the middle instead and white overflows in the
-/// browser but not here, so every road pixel lands 9/255 apart.
-/// Checked swatch by swatch against the CSS chain, pure green and
-/// pure blue included: zero difference on all of them.
-///
-/// Applied to the tile layer only. Filtering the whole map would wash
-/// out the price pins along with the streets.
-ColorFilter get _mapFilter {
-  // At night the streets are turned over: dark land, paler roads, and
-  // the names light enough to read.
-  if (_dark) {
-    const lr = 0.213, lg = 0.715, lb = 0.072;
-    const s = 0.25, k = -0.8, o = 237.0;
-    const r = lr * (1 - s), g = lg * (1 - s), b = lb * (1 - s);
-    return const ColorFilter.matrix(<double>[
-      k * (r + s), k * g, k * b, 0, o,
-      k * r, k * (g + s), k * b, 0, o,
-      k * r, k * g, k * (b + s), 0, o,
-      0, 0, 0, 1, 0,
-    ]);
-  }
-
-  if (_mapStyle == _MapStyle.standard) {
-    return const ColorFilter.matrix(<double>[
-      1, 0, 0, 0, 0,
-      0, 1, 0, 0, 0,
-      0, 0, 1, 0, 0,
-      0, 0, 0, 1, 0,
-    ]);
-  }
-
-  // sRGB luminance weights, so grey comes out neutral, not tinted.
-  const lr = 0.213, lg = 0.715, lb = 0.072;
-  const s = _mapColour;
-
-  // Saturation coefficients. Each row sums to 1, so white stays white.
-  const rr = lr + (1 - lr) * s, rg = lg - lg * s, rb = lb - lb * s;
-  const gr = lr - lr * s, gg = lg + (1 - lg) * s, gb = lb - lb * s;
-  const br = lr - lr * s, bg = lg - lg * s, bb = lb + (1 - lb) * s;
-
-  const k = _mapBright * _mapContrast;
-  const o = _mapBright * 127.5 * (1 - _mapContrast);
-
-  return const ColorFilter.matrix(<double>[
-    k * rr, k * rg, k * rb, 0, o,
-    k * gr, k * gg, k * gb, 0, o,
-    k * br, k * bg, k * bb, 0, o,
-    0, 0, 0, 1, 0,
-  ]);
-}
-
-/// What shows behind the tiles before they arrive.
-///
-/// Close to the filtered land colour, so a tile that has not loaded
-/// reads as missing detail rather than a flash of a different map.
-///
-/// Written as a switch over every style rather than a test for one, so
-/// adding a style makes this fail to compile until it is given a
-/// backdrop — rather than silently falling through to the wrong one.
-Color get _mapBackdrop => switch (_mapStyle) {
-      _MapStyle.muted => _mapBg,
-      _MapStyle.standard => _tile,
-    };
 
 // ═══════════════════════════════════════════════════════════════
 //  WHERE THE WEB APP LIVES
@@ -336,7 +214,7 @@ Color get _toast =>
 
 /// Behind the map while it loads.
 Color get _mapBg =>
-    _dark ? const Color(0xFF242826) : const Color(0xFFF2F3F4);
+    _dark ? const Color(0xFF292929) : const Color(0xFFECE8E6);
 
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 
@@ -353,10 +231,8 @@ double _ui = 1.0;
 //  Roboto on Android), which meant the phone and the website were
 //  visibly different products side by side. They are one product.
 //
-//  google_fonts fetches Geist once and caches it on the device. The
-//  first launch on a cold device with no network falls back to the
-//  system font for that session — a legible fallback, not a blank
-//  screen — and picks Geist up on the next launch.
+//  ZubiaSearch.loadGeist, further down, fetches it once and keeps it on
+//  the phone. Until it is there, text is in the system font.
 // ══════════════════════════════════════════════════════════════
 
 double _trackingFor(double s) {
@@ -367,10 +243,6 @@ double _trackingFor(double s) {
   return 0.0;
 }
 
-/// Whether the resolved google_fonts actually carries Geist. Null
-/// until the first call has found out. See _font below.
-bool? _geistAvailable;
-
 TextStyle _font(
   double size, {
   FontWeight weight = FontWeight.w400,
@@ -379,43 +251,14 @@ TextStyle _font(
 }) {
   final s = size * _ui;
 
-  final base = TextStyle(
+  return TextStyle(
+    fontFamily: 'Geist',
     fontSize: s,
     fontWeight: weight,
     color: color ?? _body,
     height: height,
     letterSpacing: s * _trackingFor(s),
   );
-
-  /*
-    getFont('Geist'), not GoogleFonts.geist.
-
-    GoogleFonts.geist is a generated static member, and it only exists
-    in versions of google_fonts new enough to have been regenerated
-    since Geist was published. FlutterFlow resolves its own version,
-    which was older, so the build failed outright with "Member not
-    found: 'GoogleFonts.geist'" - not at runtime, at compile time, on
-    every widget at once.
-
-    getFont() takes the family as a string and looks it up in the
-    manifest, so this compiles against any version. If the resolved
-    version's manifest has no Geist it throws, and the catch hands
-    back the same TextStyle without a family - the system font, which
-    is what the app looked like before Geist anyway. A wrong-looking
-    font is a far smaller problem than an app that will not build.
-
-    The answer is remembered rather than thrown and caught on every
-    string drawn on every frame.
-  */
-  if (_geistAvailable == false) return base;
-  try {
-    final styled = GoogleFonts.getFont('Geist', textStyle: base);
-    _geistAvailable = true;
-    return styled;
-  } catch (_) {
-    _geistAvailable = false;
-    return base;
-  }
 }
 
 TextStyle _title(double size,
@@ -1357,6 +1200,41 @@ class _SavedStore extends ChangeNotifier {
 //  THE WIDGET
 // ═══════════════════════════════════════════════════════════════
 
+/// The Mapbox logo and who the map belongs to. Both are conditions of
+/// using it, so they stay.
+class _MapCredit extends StatelessWidget {
+  const _MapCredit();
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => ZubiaListing.openWeb('https://www.mapbox.com/about/maps/'),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image(
+              image: CachedNetworkImageProvider(
+                  Uri.parse(_apiBase).resolve('/mapbox-logo.png').toString()),
+              width: 88,
+              height: 23,
+              semanticLabel: 'Mapbox',
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: _white.withOpacity(0.82),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text('© Mapbox © OpenStreetMap',
+                  style: _txt(10, color: _mid, height: 1.2)),
+            ),
+          ],
+        ),
+      );
+}
+
 /// Results, with the filters that produced them.
 ///
 /// A list, not a map. A map looks impressive and is the wrong default
@@ -1380,6 +1258,47 @@ class ZubiaSearch extends StatefulWidget {
   ///       MaterialPageRoute(builder: (_) => const ZubiaSearch()),
   ///     );
   static String openType = 'rent';
+
+  static Future<void>? _geist;
+
+  /// Fetches Geist, once however many pages ask.
+  ///
+  /// The same files the google_fonts package downloads. Not through that
+  /// package: the version FlutterFlow resolves is from before Geist was
+  /// added, and has nothing under the name.
+  ///
+  /// The image cache keeps them on the phone, so this is about 190 KB on
+  /// the first launch and nothing after. A launch with no network stays
+  /// in the system font and the next page asks again.
+  static Future<void> loadGeist() => _geist ??= _fetchGeist();
+
+  static Future<void> _fetchGeist() async {
+    // 400, 600, 700, 800 and 900.
+    const files = [
+      '9395a6ae81b7adcee545bbb12b7157b0610e4ddf70addd60f269660a2d9c03a8',
+      'ffe8883690d925a36a581b6180f0c510cf64579303259b7344b0165bcdf3338c',
+      '715488b684a339d6e87b347d64f774fd5a62677bc00c91dfd51f4f2485b9406b',
+      'cd8c20e0431ddacc34f608b7bd15f5d412c3585867c70f3c1a089080c42cb51d',
+      '370903d8413ee4b18c218cdda7011cea19d470714ae3ad4701eab77607837d92',
+    ];
+    try {
+      final cache = CachedNetworkImageProvider.defaultCacheManager;
+      // All of them or none: with some missing, bold would be faked.
+      final fonts = await Future.wait(files.map((name) async {
+        final file = await cache
+            .getSingleFile('https://fonts.gstatic.com/s/a/$name.ttf');
+        return ByteData.sublistView(await file.readAsBytes());
+      }));
+      final loader = FontLoader('Geist');
+      for (final font in fonts) {
+        loader.addFont(Future.value(font));
+      }
+      await loader.load();
+    } catch (e) {
+      debugPrint('Geist: $e');
+      _geist = null;
+    }
+  }
 
   /// Opens one of the four tab pages, replacing the current one.
   ///
@@ -1458,6 +1377,12 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   /// not try to move a map that is not there yet.
   bool _mapReady = false;
 
+  /// Set by the first answer. The tiles wait for it: fetched any sooner,
+  /// they are of the wrong place and have to be fetched again.
+  bool _placed = false;
+
+  bool _satellite = false;
+
   /// The pin someone has tapped, if any. Tapping a pin previews the
   /// place rather than opening it: on a map you are comparing, and
   /// being thrown into a full page for every pin you poke at is how
@@ -1490,6 +1415,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   @override
   void initState() {
     super.initState();
+    ZubiaSearch.loadGeist();
     _loadLook().then((changed) {
       if (changed && mounted) setState(() {});
     });
@@ -1603,6 +1529,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
         _total = (data['total'] as num?)?.toInt() ?? 0;
         _hasMore = data['hasMore'] as bool? ?? false;
         _loading = false;
+        _placed = true;
       });
       _recentre();
     } on _ApiError catch (e) {
@@ -1610,6 +1537,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
       setState(() {
         _error = e.message;
         _loading = false;
+        _placed = true;
       });
     }
   }
@@ -1733,28 +1661,30 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                   // the bottom of it and can be dragged up over the lot.
                   Positioned.fill(child: _mapView()),
 
-                  // The credit, which the tile licences require. It
-                  // rides just above the sheet instead of sitting at a
-                  // fixed height, or the sheet buries it the moment
-                  // anyone drags it up.
+                  // The credit, and the way to satellite. They ride just
+                  // above the sheet instead of sitting at a fixed
+                  // height, or the sheet buries them the moment anyone
+                  // drags it up.
                   ValueListenableBuilder<double>(
                     valueListenable: _extent,
                     builder: (_, e, __) => Positioned(
                       left: 10,
+                      right: 14,
                       bottom: mq.size.height * e + 8,
-                      child: AnimatedOpacity(
+                      child: IgnorePointer(
                         // Pointless once the map is covered.
-                        opacity: e > _listMode ? 0 : 1,
-                        duration: const Duration(milliseconds: 150),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: _white.withOpacity(0.82),
-                            borderRadius: BorderRadius.circular(4),
+                        ignoring: e > _listMode,
+                        child: AnimatedOpacity(
+                          opacity: e > _listMode ? 0 : 1,
+                          duration: const Duration(milliseconds: 150),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              const _MapCredit(),
+                              const Spacer(),
+                              if (_selected == null) _satelliteButton(),
+                            ],
                           ),
-                          child: Text(_tileCredit,
-                              style: _txt(10, color: _mid, height: 1.2)),
                         ),
                       ),
                     ),
@@ -1873,9 +1803,10 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
       options: MapOptions(
         initialCenter: _kampala,
         initialZoom: 12,
-        minZoom: 5,
+        minZoom: 7,
         maxZoom: 18,
-        backgroundColor: _mapBackdrop,
+        cameraConstraint: CameraConstraint.containCenter(bounds: _mapArea),
+        backgroundColor: _mapBg,
         // Tapping bare map puts the preview away, the way tapping off
         // anything ought to close it.
         onTap: (_, __) {
@@ -1895,15 +1826,21 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
         },
       ),
       children: [
-        // The filter wraps the tiles only, never the whole map:
-        // washing out the pins too would lose the one strong colour.
-        ColorFiltered(
-          colorFilter: _mapFilter,
-          child: TileLayer(
-            urlTemplate: _tileUrl,
-            userAgentPackageName: _tileAgent,
+        // Newer versions of flutter_map draw a grid where there is no map
+        // yet. Plain land instead.
+        ColoredBox(color: _mapBg, child: const SizedBox.expand()),
+        if (_placed)
+          TileLayer(
+            urlTemplate: _mapUrl('{z}', '{x}', '{y}',
+                satellite: _satellite,
+                sharp: MediaQuery.devicePixelRatioOf(context) > 1.2),
+            tileDimension: 512,
+            zoomOffset: -1,
+            tileBounds: _mapArea,
+            panBuffer: 0,
+            tileUpdateTransformer: _whenStill,
+            userAgentPackageName: 'ug.zubia.app',
           ),
-        ),
         MarkerLayer(
           markers: [
             // The chosen pin is built last so it draws over its
@@ -1931,6 +1868,29 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
       ],
     );
   }
+
+  Widget _satelliteButton() => Semantics(
+        button: true,
+        label: _satellite ? 'Street map' : 'Satellite',
+        child: _Press(
+          scale: 0.88,
+          onTap: () => setState(() => _satellite = !_satellite),
+          child: _Glass(
+            blur: 16,
+            radius: const BorderRadius.all(Radius.circular(22)),
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(
+                  _satellite
+                      ? Icons.map_outlined
+                      : Icons.satellite_alt_outlined,
+                  size: 21,
+                  color: _ink),
+            ),
+          ),
+        ),
+      );
 
   /// The dark pill that sends you back to the map.
   Widget _mapButton() => _Press(
@@ -2033,7 +1993,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                     Text(l.priceLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: _title(19, weight: FontWeight.w900)),
+                        style: _title(17, weight: FontWeight.w900)),
                     if (l.moveInTotal != null) ...[
                       const SizedBox(height: 2),
                       Text('Move in ${_fullUgx(l.moveInTotal!)}',
@@ -2085,19 +2045,32 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   // --- The results sheet -------------------------------------------------
 
   Widget _sheet(ScrollController controller, double safeBottom) {
-    return Container(
-      decoration: BoxDecoration(
-        // A tint, not white. The result cards are white with a
-        // hairline round them, and a white card on a white sheet is
-        // only that hairline - which is the first thing to disappear
-        // on a cheap screen outdoors.
-        color: _tile,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(color: Color(0x1F0E1C16), blurRadius: 20, offset: Offset(0, -4)),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
+    return ValueListenableBuilder<double>(
+      valueListenable: _extent,
+      builder: (_, e, child) {
+        // Rounded over the map, square once it meets the controls: up
+        // there the corners would cut two notches in a plain page.
+        final open = ((_sheetHigh - e) / 0.1).clamp(0.0, 1.0).toDouble();
+        return Container(
+          decoration: BoxDecoration(
+            // A tint, not white. The result cards are white with a
+            // hairline round them, and a white card on a white sheet is
+            // only that hairline - which is the first thing to disappear
+            // on a cheap screen outdoors.
+            color: _tile,
+            borderRadius:
+                BorderRadius.vertical(top: Radius.circular(24 * open)),
+            boxShadow: [
+              BoxShadow(
+                  color: const Color(0xFF0E1C16).withOpacity(0.12 * open),
+                  blurRadius: 20,
+                  offset: const Offset(0, -4)),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: child,
+        );
+      },
       child: _results(controller, safeBottom),
     );
   }
@@ -2786,7 +2759,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Text(l.priceLabel,
-                          style: _title(24, weight: FontWeight.w900)),
+                          style: _title(20, weight: FontWeight.w900)),
                       if (l.moveInTotal != null) ...[
                         const SizedBox(width: 8),
                         Expanded(
@@ -2794,7 +2767,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                             'Move in UGX ${_shortUgx(l.moveInTotal!)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: _txt(13,
+                            style: _txt(12,
                                 weight: FontWeight.w600, color: _clay),
                           ),
                         ),
@@ -2825,7 +2798,7 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
                         Text(l.address,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: _txt(14.5, color: _mid)),
+                            style: _txt(12.5, color: _mid)),
                       ],
                     ),
                   ),
@@ -2842,13 +2815,13 @@ class _ZubiaSearchState extends State<ZubiaSearch> {
   /// on a rental, the numbers on a sale.
   Widget _factsLine(_Listing l) {
     final parts = l.facts.split('  |  ');
-    final plain = _txt(14.5, color: _body);
-    final bold = _txt(14.5, weight: FontWeight.w800, color: _ink);
+    final plain = _txt(12.5, color: _body);
+    final bold = _txt(12.5, weight: FontWeight.w800, color: _ink);
 
     return Text.rich(
       TextSpan(children: [
         for (var i = 0; i < parts.length; i++) ...[
-          if (i > 0) TextSpan(text: '  |  ', style: _txt(14.5, color: _light)),
+          if (i > 0) TextSpan(text: '  |  ', style: _txt(12.5, color: _light)),
           if (i == 0 && l.isRent)
             TextSpan(text: parts[i], style: bold)
           else ...[

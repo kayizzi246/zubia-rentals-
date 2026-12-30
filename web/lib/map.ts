@@ -1,42 +1,69 @@
 import L from "leaflet";
-import { MAP_ATTRIBUTION, MAP_TILE_URL } from "@/lib/mapStyle";
+import { MAP_ATTRIBUTION, mapTileUrl, type MapLook } from "@/lib/mapStyle";
 
 /*
   Shared Leaflet settings for every map on the site.
 
   This module imports Leaflet, which touches `window`, so it can only be
   reached from code that runs in the browser. Anything server-rendered
-  that needs the look — the loading fallback, the container's backdrop —
-  imports from lib/mapStyle.ts instead, which has no Leaflet in it.
+  that needs the look imports from lib/mapStyle.ts instead.
+
+  Mapbox is free up to a monthly number of tile requests. Everything
+  here is set so that a visit uses as few of them as it can.
 */
 
-export function addBaseTiles(map: L.Map) {
-  L.tileLayer(MAP_TILE_URL, {
-    attribution: MAP_ATTRIBUTION,
-    maxZoom: 19,
-  }).addTo(map);
+/** Uganda and a margin around it. Nothing outside is ever requested. */
+const BOUNDS = L.latLngBounds([-4.5, 26], [7.5, 38.5]);
 
+const MIN_ZOOM = 7;
+const MAX_ZOOM = 18;
+
+function tileLayer(look: MapLook) {
+  // The photo is soft at any size; only the streets need the sharp tile.
+  const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+  const sharp = look === "streets" && L.Browser.retina && !saveData;
+  return L.tileLayer(mapTileUrl(look, sharp), {
+    tileSize: 512,
+    zoomOffset: -1,
+    minZoom: MIN_ZOOM,
+    maxZoom: MAX_ZOOM,
+    bounds: BOUNDS,
+    // Load once the map stops, and not at every zoom level on the way.
+    updateWhenIdle: true,
+    updateWhenZooming: false,
+    keepBuffer: 1,
+  });
+}
+
+/** Adds the map picture and its credit. Returns the streets/satellite switch. */
+export function addBaseTiles(map: L.Map): (look: MapLook) => void {
+  map.setMinZoom(MIN_ZOOM);
+  map.setMaxZoom(MAX_ZOOM);
+  map.setMaxBounds(BOUNDS);
+
+  let layer = tileLayer("streets").addTo(map);
+  let current: MapLook = "streets";
+  addCredit(map);
+
+  return (look) => {
+    if (look === current) return;
+    current = look;
+    layer.remove();
+    layer = tileLayer(look).addTo(map);
+  };
+}
+
+function addCredit(map: L.Map) {
   /*
-    The credit goes behind an "i", the way Apple Maps and Mapbox do it.
+    The credit goes behind an "i", with the Mapbox logo opposite.
 
-    It cannot simply be deleted. OpenStreetMap data is ODbL and
-    attribution is a condition of using it, so a map with no credit
-    anywhere is a licence breach rather than a clean design. But
-    nothing in the licence says it has to be a bar of text printed
-    across the corner of every map: OSM's own guidance accepts the
-    credit behind a clearly marked control where space is tight, which
-    on a phone-sized map it always is.
+    Neither can be deleted: both are conditions of using the map. The
+    default bar of text goes, a 26px "i" takes its place, and pressing it
+    shows the credit as real links. The site footer repeats it, but
+    /search has no footer, so this control has to carry it alone.
 
-    So: the default bar goes, a 26px "i" takes its place, and pressing
-    it shows the credit as a real link to the copyright page. The same
-    credit also sits in the site footer, so it is findable without
-    pressing anything - though not on /search, which is full-bleed map
-    and has no footer at all. That page is exactly why this control has
-    to carry the credit itself rather than lean on the footer.
-
-    Built as a Leaflet control rather than an absolutely positioned
-    div, so it keeps the map's own stacking and pointer handling and
-    cannot end up under a tile or swallow a drag.
+    Built as Leaflet controls rather than absolutely positioned divs, so
+    they keep the map's own stacking and pointer handling.
   */
   map.attributionControl.remove();
 
@@ -72,4 +99,19 @@ export function addBaseTiles(map: L.Map) {
   });
 
   new Credit().addTo(map);
+
+  const Logo = L.Control.extend({
+    options: { position: "bottomleft" as L.ControlPosition },
+
+    onAdd() {
+      const link = L.DomUtil.create("a", "zb-mapbox");
+      link.href = "https://www.mapbox.com/";
+      link.target = "_blank";
+      link.rel = "noreferrer";
+      link.setAttribute("aria-label", "Mapbox");
+      return link;
+    },
+  });
+
+  new Logo().addTo(map);
 }

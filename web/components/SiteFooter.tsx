@@ -229,18 +229,18 @@ export async function SiteFooter() {
           <span>
             © <CopyrightYear /> Zubia
           </span>
-          {/*
-            Map credit, on every page.
-
-            The maps no longer print this across their own corner - it
-            is behind the ⓘ button there instead. OpenStreetMap data is
-            ODbL and attribution is a condition of using it, so it has
-            to be findable without pressing anything too. Here it is,
-            on every page that has a footer. /search has none, which is
-            why the control on the map carries the credit itself.
-          */}
+          {/* A condition of using the maps, repeated where nothing has to be
+              pressed to find it. */}
           <span>
             Maps{" "}
+            <a
+              href="https://www.mapbox.com/about/maps/"
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:text-white"
+            >
+              © Mapbox
+            </a>{" "}
             <a
               href="https://www.openstreetmap.org/copyright"
               target="_blank"
@@ -248,8 +248,7 @@ export async function SiteFooter() {
               className="underline hover:text-white"
             >
               © OpenStreetMap
-            </a>{" "}
-            contributors
+            </a>
           </span>
         </div>
       </div>

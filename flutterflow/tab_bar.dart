@@ -11,7 +11,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as lg;
 
 // ═══════════════════════════════════════════════════════════════
@@ -48,25 +47,13 @@ lg.LiquidGlassSettings _glass(bool dark) => dark
 Color _lens(bool dark) =>
     dark ? const Color(0x2E7CCB7E) : const Color(0x211C771D);
 
-/// Null until the first label has found out.
-bool? _geistAvailable;
-
-/// Geist, or the phone's own font. FlutterFlow can resolve a google_fonts
-/// from before Geist was added, and asking that one for it throws. The
-/// error box then covers the whole page.
-TextStyle _label(double size, FontWeight weight, [Color? color]) {
-  final base = TextStyle(
-      fontSize: size, fontWeight: weight, color: color, height: 1.1);
-  if (_geistAvailable == false) return base;
-  try {
-    final styled = GoogleFonts.getFont('Geist', textStyle: base);
-    _geistAvailable = true;
-    return styled;
-  } catch (_) {
-    _geistAvailable = false;
-    return base;
-  }
-}
+/// Geist comes from ZubiaSearch.loadGeist, which every page calls.
+TextStyle _label(double size, FontWeight weight, [Color? color]) => TextStyle(
+    fontFamily: 'Geist',
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: 1.1);
 
 const List<(IconData, IconData, String)> _tabs = [
   (Icons.search_rounded, Icons.search_rounded, 'Search'),

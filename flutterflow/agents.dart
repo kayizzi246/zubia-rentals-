@@ -11,7 +11,6 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -135,10 +134,8 @@ double _ui = 1.0;
 //  Roboto on Android), which meant the phone and the website were
 //  visibly different products side by side. They are one product.
 //
-//  google_fonts fetches Geist once and caches it on the device. The
-//  first launch on a cold device with no network falls back to the
-//  system font for that session — a legible fallback, not a blank
-//  screen — and picks Geist up on the next launch.
+//  ZubiaSearch.loadGeist fetches it once and keeps it on the phone.
+//  Until it is there, text is in the system font.
 // ══════════════════════════════════════════════════════════════
 
 double _trackingFor(double s) {
@@ -150,10 +147,6 @@ double _trackingFor(double s) {
   return 0.008;
 }
 
-/// Whether the resolved google_fonts actually carries Geist. Null
-/// until the first call has found out. See _font below.
-bool? _geistAvailable;
-
 TextStyle _font(
   double size, {
   FontWeight weight = FontWeight.w400,
@@ -162,43 +155,14 @@ TextStyle _font(
 }) {
   final s = size * _ui;
 
-  final base = TextStyle(
+  return TextStyle(
+    fontFamily: 'Geist',
     fontSize: s,
     fontWeight: weight,
     color: color ?? _inkSoft,
     height: height,
     letterSpacing: s * _trackingFor(s),
   );
-
-  /*
-    getFont('Geist'), not GoogleFonts.geist.
-
-    GoogleFonts.geist is a generated static member, and it only exists
-    in versions of google_fonts new enough to have been regenerated
-    since Geist was published. FlutterFlow resolves its own version,
-    which was older, so the build failed outright with "Member not
-    found: 'GoogleFonts.geist'" - not at runtime, at compile time, on
-    every widget at once.
-
-    getFont() takes the family as a string and looks it up in the
-    manifest, so this compiles against any version. If the resolved
-    version's manifest has no Geist it throws, and the catch hands
-    back the same TextStyle without a family - the system font, which
-    is what the app looked like before Geist anyway. A wrong-looking
-    font is a far smaller problem than an app that will not build.
-
-    The answer is remembered rather than thrown and caught on every
-    string drawn on every frame.
-  */
-  if (_geistAvailable == false) return base;
-  try {
-    final styled = GoogleFonts.getFont('Geist', textStyle: base);
-    _geistAvailable = true;
-    return styled;
-  } catch (_) {
-    _geistAvailable = false;
-    return base;
-  }
 }
 
 TextStyle _title(double size,
@@ -1031,6 +995,7 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
   @override
   void initState() {
     super.initState();
+    ZubiaSearch.loadGeist();
     _loadLook().then((changed) {
       if (changed && mounted) setState(() {});
     });
@@ -1427,12 +1392,12 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
                           TextSpan(children: [
                             TextSpan(
                                 text: a.listings,
-                                style: _txt(14.5,
+                                style: _txt(12.5,
                                     weight: FontWeight.w800, color: _ink)),
                             TextSpan(
                                 text: '  |  ',
-                                style: _txt(14.5, color: _light)),
-                            TextSpan(text: a.prices, style: _txt(14.5)),
+                                style: _txt(12.5, color: _light)),
+                            TextSpan(text: a.prices, style: _txt(12.5)),
                           ]),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1447,7 +1412,7 @@ class _ZubiaAgentsState extends State<ZubiaAgents> {
                               child: Text(a.districts.join(', '),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: _txt(14.5, color: _mid)),
+                                  style: _txt(12.5, color: _mid)),
                             ),
                           ],
                         ),
@@ -1621,6 +1586,7 @@ class _AgentPageState extends State<_AgentPage> {
   @override
   void initState() {
     super.initState();
+    ZubiaSearch.loadGeist();
     _loadLook().then((changed) {
       if (changed && mounted) setState(() {});
     });
@@ -2080,7 +2046,7 @@ class _AgentPageState extends State<_AgentPage> {
                   Row(
                     children: [
                       Text(l.priceLabel,
-                          style: _title(24, weight: FontWeight.w900)),
+                          style: _title(20, weight: FontWeight.w900)),
                       if (l.moveInTotal != null) ...[
                         const SizedBox(width: 8),
                         Expanded(
@@ -2088,7 +2054,7 @@ class _AgentPageState extends State<_AgentPage> {
                             'Move in UGX ${_shortUgx(l.moveInTotal!)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: _txt(13,
+                            style: _txt(12,
                                 weight: FontWeight.w600, color: _clay),
                           ),
                         ),
@@ -2104,7 +2070,7 @@ class _AgentPageState extends State<_AgentPage> {
                   Text(l.address,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: _txt(14.5, color: _mid)),
+                      style: _txt(12.5, color: _mid)),
                 ],
               ),
             ),
@@ -2128,13 +2094,13 @@ class _AgentPageState extends State<_AgentPage> {
   /// on a rental, the numbers on a sale.
   Widget _factsLine(_Listing l) {
     final parts = l.facts.split('  |  ');
-    final plain = _txt(14.5, color: _inkSoft);
-    final bold = _txt(14.5, weight: FontWeight.w800, color: _ink);
+    final plain = _txt(12.5, color: _inkSoft);
+    final bold = _txt(12.5, weight: FontWeight.w800, color: _ink);
 
     return Text.rich(
       TextSpan(children: [
         for (var i = 0; i < parts.length; i++) ...[
-          if (i > 0) TextSpan(text: '  |  ', style: _txt(14.5, color: _light)),
+          if (i > 0) TextSpan(text: '  |  ', style: _txt(12.5, color: _light)),
           if (i == 0 && l.isRent)
             TextSpan(text: parts[i], style: bold)
           else ...[
